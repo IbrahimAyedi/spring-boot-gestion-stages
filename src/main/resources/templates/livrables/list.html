@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Gestion des livrables</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container">
+
+    <!-- Navigation -->
+    <nav class="breadcrumb">
+
+        <a th:href="@{/stages}">
+            Stages
+        </a>
+
+        <span> / Livrables</span>
+
+    </nav>
+
+    <!-- En-tête -->
+    <div class="page-header">
+
+        <div>
+            <h1>Gestion des livrables</h1>
+
+            <p>
+                Stage :
+                <strong th:text="${stage.sujet}"></strong>
+            </p>
+        </div>
+
+        <a class="btn btn-primary"
+           th:href="@{/stages/{sid}/livrables/nouveau(sid=${stageId})}">
+            + Ajouter un livrable
+        </a>
+
+    </div>
+
+    <!-- Message de succès -->
+    <div class="alert alert-success"
+         th:if="${succes}"
+         th:text="${succes}">
+    </div>
+
+    <!-- Message d'erreur -->
+    <div class="alert alert-error"
+         th:if="${erreur}"
+         th:text="${erreur}">
+    </div>
+
+    <!-- Tableau -->
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Titre</th>
+                    <th>Description</th>
+                    <th>Date de dépôt</th>
+                    <th>Document</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <!-- Liste des livrables -->
+                <tr th:each="livrable : ${livrables}">
+
+                    <td th:text="${livrable.id}"></td>
+
+                    <td th:text="${livrable.titre}"></td>
+
+                    <td class="compte-rendu"
+                        th:text="${livrable.description}">
+                    </td>
+
+                    <td th:text="${#temporals.format(
+                        livrable.dateDepot,
+                        'dd/MM/yyyy HH:mm'
+                    )}">
+                    </td>
+
+                    <!-- Lien du document -->
+                    <td>
+
+                        <a th:if="${livrable.lien != null
+                            and !#strings.isEmpty(livrable.lien)}"
+                           th:href="${livrable.lien}"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            Consulter
+                        </a>
+
+                        <span th:if="${livrable.lien == null
+                            or #strings.isEmpty(livrable.lien)}">
+                            Aucun lien
+                        </span>
+
+                    </td>
+
+                    <!-- Actions -->
+                    <td>
+                        <div class="actions">
+
+                            <!-- Modifier -->
+                            <a class="btn btn-edit"
+                               th:href="@{/stages/{sid}/livrables/{id}/modifier(sid=${stageId},id=${livrable.id})}">
+                                Modifier
+                            </a>
+
+                            <!-- Supprimer -->
+                            <form method="post"
+                                  th:action="@{/stages/{sid}/livrables/{id}/supprimer(sid=${stageId},id=${livrable.id})}"
+                                  onsubmit="return confirm('Supprimer ce livrable ?');">
+
+                                <button type="submit"
+                                        class="btn btn-delete">
+                                    Supprimer
+                                </button>
+
+                            </form>
+
+                        </div>
+                    </td>
+
+                </tr>
+
+                <!-- Aucun livrable -->
+                <tr th:if="${#lists.isEmpty(livrables)}">
+                    <td colspan="6" class="empty">
+                        Aucun livrable déposé pour ce stage.
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</main>
+
+</body>
+</html>

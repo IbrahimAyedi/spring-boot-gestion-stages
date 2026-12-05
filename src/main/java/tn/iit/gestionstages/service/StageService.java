@@ -1,0 +1,259 @@
+
+package tn.iit.gestionstages.service;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import tn.iit.gestionstages.entity.Stage;
+import tn.iit.gestionstages.entity.Etudiant;
+import tn.iit.gestionstages.entity.Enseignant;
+import tn.iit.gestionstages.entity.Entreprise;
+
+import tn.iit.gestionstages.repository.StageRepository;
+import tn.iit.gestionstages.repository.EtudiantRepository;
+import tn.iit.gestionstages.repository.EnseignantRepository;
+import tn.iit.gestionstages.repository.EntrepriseRepository;
+import tn.iit.gestionstages.repository.ReunionRepository;
+import tn.iit.gestionstages.repository.ObservationRepository;
+import tn.iit.gestionstages.repository.EtapeStageRepository;
+import tn.iit.gestionstages.repository.LivrableRepository;
+
+import tn.iit.gestionstages.exception.ResourceNotFoundException;
+import tn.iit.gestionstages.exception.BusinessConflictException;
+
+@Service
+public class StageService {
+
+    private final StageRepository stageRepository;
+    private final EtudiantRepository etudiantRepository;
+    private final EnseignantRepository enseignantRepository;
+    private final EntrepriseRepository entrepriseRepository;
+
+    private final ReunionRepository reunionRepository;
+    private final ObservationRepository observationRepository;
+    private final EtapeStageRepository etapeStageRepository;
+    private final LivrableRepository livrableRepository;
+
+    public StageService(
+            StageRepository stageRepository,
+            EtudiantRepository etudiantRepository,
+            EnseignantRepository enseignantRepository,
+            EntrepriseRepository entrepriseRepository,
+            ReunionRepository reunionRepository,
+            ObservationRepository observationRepository,
+            EtapeStageRepository etapeStageRepository,
+            LivrableRepository livrableRepository) {
+
+        this.stageRepository = stageRepository;
+        this.etudiantRepository = etudiantRepository;
+        this.enseignantRepository = enseignantRepository;
+        this.entrepriseRepository = entrepriseRepository;
+        this.reunionRepository = reunionRepository;
+        this.observationRepository = observationRepository;
+        this.etapeStageRepository = etapeStageRepository;
+        this.livrableRepository = livrableRepository;
+    }
+
+    // ===== LISTER LES STAGES =====
+
+    public List<Stage> listerStages() {
+
+        return stageRepository.findAll(
+            Sort.by(Sort.Direction.DESC, "dateDebut")
+        );
+    }
+
+    // ===== CHERCHER UN STAGE =====
+
+    public Optional<Stage> chercherStage(Long id) {
+
+        return stageRepository.findById(id);
+    }
+
+    // ===== AJOUTER UN STAGE =====
+
+    @Transactional
+    public Stage ajouterStage(
+            Stage donnees,
+            Long etudiantId,
+            Long enseignantId,
+            Long entrepriseId) {
+
+        validerStage(donnees);
+
+        Stage stage = new Stage();
+
+        remplirStage(stage, donnees);
+
+        affecterRelations(
+            stage,
+            etudiantId,
+            enseignantId,
+            entrepriseId
+        );
+
+        return stageRepository.save(stage);
+    }
+
+    // ===== MODIFIER UN STAGE =====
+
+    @Transactional
+    public Stage modifierStage(
+            Long id,
+            Stage donnees,
+            Long etudiantId,
+            Long enseignantId,
+            Long entrepriseId) {
+
+        Stage existant = stageRepository.findById(id)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        "Stage introuvable"
+                    )
+                );
+
+        validerStage(donnees);
+
+        remplirStage(existant, donnees);
+
+        affecterRelations(
+            existant,
+            etudiantId,
+            enseignantId,
+            entrepriseId
+        );
+
+        return stageRepository.save(existant);
+    }
+
+    // ===== SUPPRIMER UN STAGE =====
+
+    @Transactional
+    public void supprimerStage(Long id) {
+
+        Stage stage = stageRepository.findById(id)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        "Stage introuvable"
+                    )
+                );
+
+        boolean aReunions =
+            !reunionRepository
+                .findByStage_IdOrderByDateReunionDesc(id)
+                .isEmpty();
+
+        boolean aObservations =
+            !observationRepository
+                .findByStage_IdOrderByDateObservationDesc(id)
+                .isEmpty();
+
+        boolean aEtapes =
+            !etapeStageRepository
+                .findByStage_IdOrderByOrdreAsc(id)
+                .isEmpty();
+
+        boolean aLivrables =
+            !livrableRepository
+                .findByStage_IdOrderByDateDepotDesc(id)
+                .isEmpty();
+
+        if (aReunions || aObservations
+                || aEtapes || aLivrables) {
+
+            throw new BusinessConflictException(
+                "Impossible de supprimer ce stage : "
+                + "il possède des éléments de suivi"
+            );
+        }
+
+        stageRepository.delete(stage);
+    }
+
+    // ===== COPIER LES INFORMATIONS =====
+
+    private void remplirStage(
+            Stage stage,
+            Stage donnees) {
+
+        stage.setSujet(donnees.getSujet());
+        stage.setDateDebut(donnees.getDateDebut());
+        stage.setDateFin(donnees.getDateFin());
+    }
+
+    // ===== AFFECTER LES RELATIONS =====
+
+    private void affecterRelations(
+            Stage stage,
+            Long etudiantId,
+            Long enseignantId,
+            Long entrepriseId) {
+
+        if (etudiantId == null
+                || enseignantId == null
+                || entrepriseId == null) {
+
+            throw new IllegalArgumentException(
+                "Étudiant, enseignant et entreprise "
+                + "sont obligatoires"
+            );
+        }
+
+        Etudiant etudiant =
+            etudiantRepository.findById(etudiantId)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        "Étudiant introuvable"
+                    )
+                );
+
+        Enseignant enseignant =
+            enseignantRepository.findById(enseignantId)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        "Enseignant introuvable"
+                    )
+                );
+
+        Entreprise entreprise =
+            entrepriseRepository.findById(entrepriseId)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException(
+                        "Entreprise introuvable"
+                    )
+                );
+
+        stage.setEtudiant(etudiant);
+        stage.setEnseignant(enseignant);
+        stage.setEntreprise(entreprise);
+    }
+
+    // ===== VALIDATION METIER =====
+
+    private void validerStage(Stage stage) {
+
+        if (stage == null
+                || stage.getSujet() == null
+                || stage.getSujet().isBlank()
+                || stage.getDateDebut() == null
+                || stage.getDateFin() == null) {
+
+            throw new IllegalArgumentException(
+                "Sujet et dates sont obligatoires"
+            );
+        }
+
+        if (stage.getDateFin()
+                .isBefore(stage.getDateDebut())) {
+
+            throw new IllegalArgumentException(
+                "La date de fin doit être "
+                + "postérieure ou égale à la date de début"
+            );
+        }
+    }
+}

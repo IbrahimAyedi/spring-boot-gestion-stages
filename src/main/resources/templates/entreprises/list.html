@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Gestion des entreprises</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container">
+
+    <!-- Navigation -->
+    <nav class="breadcrumb">
+        <a th:href="@{/}">Accueil</a>
+        <span> / Entreprises</span>
+    </nav>
+
+    <!-- En-tête -->
+    <div class="page-header">
+
+        <div>
+            <h1>Gestion des entreprises</h1>
+
+            <p>
+                Liste des entreprises d'accueil
+                des étudiants en stage
+            </p>
+        </div>
+
+        <!-- Ajouter une entreprise -->
+        <a class="btn btn-primary"
+           th:href="@{/entreprises/nouveau}">
+            + Ajouter une entreprise
+        </a>
+
+    </div>
+
+    <!-- Message de succès -->
+    <div class="alert alert-success"
+         th:if="${succes}"
+         th:text="${succes}">
+    </div>
+
+    <!-- Message d'erreur -->
+    <div class="alert alert-error"
+         th:if="${erreur}"
+         th:text="${erreur}">
+    </div>
+
+    <!-- Tableau -->
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nom</th>
+                    <th>Adresse</th>
+                    <th>Email</th>
+                    <th>Téléphone</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <!-- Afficher les entreprises -->
+                <tr th:each="entreprise : ${entreprises}">
+
+                    <td th:text="${entreprise.id}"></td>
+
+                    <td th:text="${entreprise.nom}"></td>
+
+                    <td th:text="${entreprise.adresse}"></td>
+
+                    <td th:text="${entreprise.email}"></td>
+
+                    <td th:text="${entreprise.telephone}"></td>
+
+                    <!-- Actions -->
+                    <td>
+
+                        <div class="actions">
+
+                            <!-- Modifier -->
+                            <a class="btn btn-edit"
+                               th:href="@{/entreprises/{id}/modifier(id=${entreprise.id})}">
+                                Modifier
+                            </a>
+
+                            <!-- Supprimer -->
+                            <form method="post"
+                                  th:action="@{/entreprises/{id}/supprimer(id=${entreprise.id})}"
+                                  onsubmit="return confirm('Voulez-vous vraiment supprimer cette entreprise ?');">
+
+                                <button type="submit"
+                                        class="btn btn-delete">
+                                    Supprimer
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                <!-- Si aucune entreprise -->
+                <tr th:if="${#lists.isEmpty(entreprises)}">
+
+                    <td colspan="6" class="empty">
+                        Aucune entreprise enregistrée.
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</main>
+
+</body>
+</html>

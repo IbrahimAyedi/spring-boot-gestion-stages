@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Suivi des étapes</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container">
+
+    <nav class="breadcrumb">
+        <a th:href="@{/stages}">Stages</a>
+        <span> / Étapes</span>
+    </nav>
+
+    <div class="page-header">
+        <div>
+            <h1>Suivi des étapes</h1>
+
+            <p>
+                Stage :
+                <strong th:text="${stage.sujet}"></strong>
+            </p>
+        </div>
+
+        <a class="btn btn-primary"
+           th:href="@{/stages/{sid}/etapes/nouveau(sid=${stageId})}">
+            + Ajouter une étape
+        </a>
+    </div>
+
+    <div class="alert alert-success"
+         th:if="${succes}"
+         th:text="${succes}">
+    </div>
+
+    <div class="alert alert-error"
+         th:if="${erreur}"
+         th:text="${erreur}">
+    </div>
+
+    <div class="table-wrapper">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Ordre</th>
+                    <th>Titre</th>
+                    <th>Description</th>
+                    <th>Statut</th>
+                    <th>Date validation</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr th:each="etape : ${etapes}">
+
+                    <td th:text="${etape.ordre}"></td>
+
+                    <td th:text="${etape.titre}"></td>
+
+                    <td class="compte-rendu"
+                        th:text="${etape.description}">
+                    </td>
+
+                    <td>
+                        <span class="statut"
+                              th:classappend="${etape.statut.name() == 'VALIDEE'}
+                                ? ' statut-validee'
+                                : (${etape.statut.name() == 'EN_COURS'}
+                                    ? ' statut-encours'
+                                    : ' statut-afaire')"
+                              th:text="${etape.statut}">
+                        </span>
+                    </td>
+
+                    <td th:text="${etape.dateValidation != null}
+                        ? ${#temporals.format(
+                            etape.dateValidation,
+                            'dd/MM/yyyy'
+                          )}
+                        : '-'">
+                    </td>
+
+                    <td>
+                        <div class="actions">
+
+                            <a class="btn btn-edit"
+                               th:href="@{/stages/{sid}/etapes/{id}/modifier(sid=${stageId},id=${etape.id})}">
+                                Modifier
+                            </a>
+
+                            <form method="post"
+                                  th:action="@{/stages/{sid}/etapes/{id}/supprimer(sid=${stageId},id=${etape.id})}"
+                                  onsubmit="return confirm('Supprimer cette étape ?');">
+
+                                <button type="submit"
+                                        class="btn btn-delete">
+                                    Supprimer
+                                </button>
+                            </form>
+
+                        </div>
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(etapes)}">
+                    <td colspan="6" class="empty">
+                        Aucune étape pour ce stage.
+                    </td>
+                </tr>
+
+            </tbody>
+        </table>
+
+    </div>
+
+</main>
+
+</body>
+</html>

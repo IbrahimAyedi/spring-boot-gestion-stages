@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Formulaire enseignant</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container container-small">
+
+    <nav class="breadcrumb">
+        <a th:href="@{/enseignants}">Enseignants</a>
+        <span> / Formulaire</span>
+    </nav>
+
+    <h1 th:text="${editId != null}
+        ? 'Modifier un enseignant'
+        : 'Ajouter un enseignant'">
+        Formulaire enseignant
+    </h1>
+
+    <p class="description">
+        Complétez les informations de l'enseignant.
+    </p>
+
+    <!-- Formulaire Ajouter / Modifier -->
+    <form method="post"
+          th:object="${enseignantForm}"
+          th:action="${editId != null}
+            ? @{/enseignants/{id}/modifier(id=${editId})}
+            : @{/enseignants}">
+
+        <!-- Erreurs métier -->
+        <div class="alert alert-error"
+             th:if="${#fields.hasGlobalErrors()}">
+
+            <p th:each="err : ${#fields.globalErrors()}"
+               th:text="${err}">
+            </p>
+
+        </div>
+
+        <!-- Nom -->
+        <div class="form-group">
+            <label for="nom">Nom *</label>
+
+            <input id="nom"
+                   type="text"
+                   th:field="*{nom}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('nom')}"
+               th:errors="*{nom}">
+            </p>
+        </div>
+
+        <!-- Prénom -->
+        <div class="form-group">
+            <label for="prenom">Prénom *</label>
+
+            <input id="prenom"
+                   type="text"
+                   th:field="*{prenom}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('prenom')}"
+               th:errors="*{prenom}">
+            </p>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+            <label for="email">Email *</label>
+
+            <input id="email"
+                   type="email"
+                   th:field="*{email}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('email')}"
+               th:errors="*{email}">
+            </p>
+        </div>
+
+        <!-- Spécialité -->
+        <div class="form-group">
+            <label for="specialite">Spécialité</label>
+
+            <input id="specialite"
+                   type="text"
+                   placeholder="Ex : Génie Logiciel"
+                   th:field="*{specialite}">
+        </div>
+
+        <!-- Actions -->
+        <div class="form-actions">
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Enregistrer
+            </button>
+
+            <a class="btn btn-secondary"
+               th:href="@{/enseignants}">
+                Annuler
+            </a>
+
+        </div>
+
+    </form>
+
+</main>
+
+</body>
+</html>

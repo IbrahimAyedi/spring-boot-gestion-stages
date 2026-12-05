@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Formulaire livrable</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container container-small">
+
+    <!-- Navigation -->
+    <nav class="breadcrumb">
+
+        <a th:href="@{/stages/{sid}/livrables(sid=${stageId})}">
+            Livrables
+        </a>
+
+        <span> / Formulaire</span>
+
+    </nav>
+
+    <!-- Titre dynamique -->
+    <h1 th:text="${editId != null}
+        ? 'Modifier un livrable'
+        : 'Ajouter un livrable'">
+        Formulaire livrable
+    </h1>
+
+    <p class="description">
+        Stage :
+        <strong th:text="${stage.sujet}"></strong>
+    </p>
+
+    <!-- Formulaire -->
+    <form method="post"
+          th:object="${livrableForm}"
+          th:action="${editId != null}
+            ? @{/stages/{sid}/livrables/{id}/modifier(sid=${stageId},id=${editId})}
+            : @{/stages/{sid}/livrables(sid=${stageId})}">
+
+        <!-- Erreurs métier -->
+        <div class="alert alert-error"
+             th:if="${#fields.hasGlobalErrors()}">
+
+            <p th:each="err : ${#fields.globalErrors()}"
+               th:text="${err}">
+            </p>
+
+        </div>
+
+        <p class="field-error"
+           th:if="${#fields.hasErrors('contenuPresent')}"
+           th:errors="*{contenuPresent}">
+        </p>
+
+        <!-- Titre -->
+        <div class="form-group">
+
+            <label for="titre">
+                Titre du livrable *
+            </label>
+
+            <input id="titre"
+                   type="text"
+                   maxlength="255"
+                   placeholder="Ex : Rapport d'analyse"
+                   th:field="*{titre}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('titre')}"
+               th:errors="*{titre}">
+            </p>
+
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+
+            <label for="description">
+                Description
+            </label>
+
+            <textarea id="description"
+                      rows="5"
+                      maxlength="2000"
+                      placeholder="Description du document..."
+                      th:field="*{description}">
+            </textarea>
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('description')}"
+               th:errors="*{description}">
+            </p>
+
+        </div>
+
+        <!-- Lien -->
+        <div class="form-group">
+
+            <label for="lien">
+                Lien du document
+            </label>
+
+            <input id="lien"
+                   type="url"
+                   maxlength="1000"
+                   placeholder="https://drive.google.com/..."
+                   th:field="*{lien}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('lien')}"
+               th:errors="*{lien}">
+            </p>
+
+            <small>
+                Ajoutez le lien d'un document
+                Google Drive, GitHub ou autre.
+            </small>
+
+        </div>
+
+        <!-- Information date -->
+        <p class="description"
+           th:if="${editId == null}">
+            La date de dépôt sera enregistrée
+            automatiquement.
+        </p>
+
+        <!-- Boutons -->
+        <div class="form-actions">
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Enregistrer
+            </button>
+
+            <a class="btn btn-secondary"
+               th:href="@{/stages/{sid}/livrables(sid=${stageId})}">
+                Annuler
+            </a>
+
+        </div>
+
+    </form>
+
+</main>
+
+</body>
+</html>
