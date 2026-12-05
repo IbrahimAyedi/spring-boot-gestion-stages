@@ -30,10 +30,44 @@ target/
 .idea/
 *.iml
 
+# Eclipse
+.classpath
+.project
+.settings/
+
+# Visual Studio Code
+.vscode/
+
 # Environment and secrets
 .env
 .env.*
 !.env.example
+*.clixml
+*.vault
+.local-secrets/
 
 # Maven Wrapper
 !.mvn/wrapper/maven-wrapper.jar
+
+# Local deployment data, logs and backups
+/backups/
+/deployment-backups/
+/logs/
+*.log.*
+*.bak
+*.backup
+*.dump
+*.sql.gz
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Private keys and certificate stores
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore

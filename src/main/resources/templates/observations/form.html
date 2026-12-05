@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Formulaire observation</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container container-small">
+
+    <!-- Navigation -->
+    <nav class="breadcrumb">
+        <a th:href="${returnUrl}">
+            Observations
+        </a>
+        <span> / Formulaire</span>
+    </nav>
+
+    <!-- Titre dynamique -->
+    <h1 th:text="${editId != null}
+        ? 'Modifier une observation'
+        : 'Ajouter une observation'">
+        Formulaire observation
+    </h1>
+
+    <p class="description">
+        Stage :
+        <strong th:text="${stage.sujet}"></strong>
+    </p>
+
+    <form method="post"
+          th:object="${observationForm}"
+          th:action="${editId != null}
+            ? @{/stages/{sid}/observations/{id}/modifier(sid=${stageId},id=${editId})}
+            : @{/stages/{sid}/observations(sid=${stageId})}">
+
+        <!-- Erreurs métier -->
+        <div class="alert alert-error"
+             th:if="${#fields.hasGlobalErrors()}">
+
+            <p th:each="err : ${#fields.globalErrors()}"
+               th:text="${err}"></p>
+
+        </div>
+
+        <!-- Date -->
+        <div class="form-group">
+
+            <label for="dateObservation">
+                Date et heure *
+            </label>
+
+            <input id="dateObservation"
+                   type="datetime-local"
+                   step="60"
+                   th:field="*{dateObservation}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('dateObservation')}"
+               th:errors="*{dateObservation}">
+            </p>
+
+        </div>
+
+        <!-- Observation -->
+        <div class="form-group">
+
+            <label for="contenu">
+                Observation *
+            </label>
+
+            <textarea id="contenu"
+                      rows="6"
+                      maxlength="2000"
+                      placeholder="Décrivez l'avancement du stage..."
+                      th:field="*{contenu}">
+            </textarea>
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('contenu')}"
+               th:errors="*{contenu}">
+            </p>
+
+        </div>
+
+        <!-- Recommandation -->
+        <div class="form-group">
+
+            <label for="recommandation">
+                Recommandation
+            </label>
+
+            <textarea id="recommandation"
+                      rows="5"
+                      maxlength="2000"
+                      placeholder="Conseils et actions à réaliser..."
+                      th:field="*{recommandation}">
+            </textarea>
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('recommandation')}"
+               th:errors="*{recommandation}">
+            </p>
+
+        </div>
+
+        <!-- Boutons -->
+        <div class="form-actions">
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Enregistrer
+            </button>
+
+            <a class="btn btn-secondary"
+               th:href="${returnUrl}">
+                Retour
+            </a>
+
+        </div>
+
+    </form>
+
+</main>
+
+</body>
+</html>

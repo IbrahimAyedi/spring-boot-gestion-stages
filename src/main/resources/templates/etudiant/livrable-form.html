@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Déposer un livrable</title>
+    <link rel="stylesheet" th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+<main class="container container-small">
+    <nav class="breadcrumb">
+        <a th:href="@{/mon-stage}">Espace étudiant</a>
+        <span> / </span>
+        <a th:href="@{/mon-stage/{stageId}(stageId=${stageId})}">Détails du stage</a>
+        <span> / Dépôt</span>
+    </nav>
+
+    <h1>Déposer un livrable</h1>
+    <p class="description">
+        Stage : <strong th:text="${stage.sujet}"></strong>
+    </p>
+
+    <form method="post"
+          th:object="${livrableForm}"
+          th:action="@{/mon-stage/{stageId}/livrables(stageId=${stageId})}">
+        <div class="alert alert-error" th:if="${#fields.hasGlobalErrors()}">
+            <p th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+        </div>
+
+        <p class="field-error"
+           th:if="${#fields.hasErrors('contenuPresent')}"
+           th:errors="*{contenuPresent}"></p>
+
+        <div class="form-group">
+            <label for="titre">Titre du livrable *</label>
+            <input id="titre" type="text" maxlength="255" th:field="*{titre}">
+            <p class="field-error"
+               th:if="${#fields.hasErrors('titre')}"
+               th:errors="*{titre}"></p>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" rows="5" maxlength="2000"
+                      th:field="*{description}"></textarea>
+            <p class="field-error"
+               th:if="${#fields.hasErrors('description')}"
+               th:errors="*{description}"></p>
+        </div>
+
+        <div class="form-group">
+            <label for="lien">Lien HTTP ou HTTPS du document</label>
+            <input id="lien" type="url" maxlength="1000"
+                   placeholder="https://..." th:field="*{lien}">
+            <p class="field-error"
+               th:if="${#fields.hasErrors('lien')}"
+               th:errors="*{lien}"></p>
+            <small>Un titre et une description ou un lien sont requis. Aucun fichier n'est téléversé.</small>
+        </div>
+
+        <p class="description">La date de dépôt sera enregistrée automatiquement.</p>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Déposer</button>
+            <a class="btn btn-secondary"
+               th:href="@{/mon-stage/{stageId}(stageId=${stageId})}">Annuler</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

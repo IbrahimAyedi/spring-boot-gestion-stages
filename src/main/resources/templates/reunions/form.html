@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Formulaire réunion</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container container-small">
+
+    <nav class="breadcrumb">
+        <a th:href="${returnUrl}">
+            Réunions
+        </a>
+        <span> / Formulaire</span>
+    </nav>
+
+    <h1 th:text="${editId != null}
+        ? 'Modifier une réunion'
+        : 'Ajouter une réunion'">
+        Formulaire réunion
+    </h1>
+
+    <p class="description">
+        Suivi du stage :
+        <strong th:text="${stage.sujet}"></strong>
+    </p>
+
+    <form method="post"
+          th:object="${reunionForm}"
+          th:action="${editId != null}
+          ? @{/stages/{sid}/reunions/{rid}/modifier(sid=${stageId},rid=${editId})}
+          : @{/stages/{sid}/reunions(sid=${stageId})}">
+
+        <!-- Erreurs métier -->
+        <div class="alert alert-error"
+             th:if="${#fields.hasGlobalErrors()}">
+
+            <p th:each="err : ${#fields.globalErrors()}"
+               th:text="${err}">
+            </p>
+
+        </div>
+
+        <!-- Sujet -->
+        <div class="form-group">
+
+            <label for="sujet">Sujet de la réunion *</label>
+
+            <input id="sujet"
+                   type="text"
+                   placeholder="Ex : Réunion de suivi n°1"
+                   th:field="*{sujet}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('sujet')}"
+               th:errors="*{sujet}">
+            </p>
+
+        </div>
+
+        <!-- Date et heure -->
+        <div class="form-group">
+
+            <label for="dateReunion">
+                Date et heure *
+            </label>
+
+            <input id="dateReunion"
+                   type="datetime-local"
+                   step="60"
+                   th:field="*{dateReunion}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('dateReunion')}"
+               th:errors="*{dateReunion}">
+            </p>
+
+        </div>
+
+        <!-- Compte rendu -->
+        <div class="form-group">
+
+            <label for="compteRendu">
+                Compte rendu
+            </label>
+
+            <textarea id="compteRendu"
+                      rows="6"
+                      placeholder="Décisions, remarques et actions à réaliser..."
+                      th:field="*{compteRendu}">
+            </textarea>
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('compteRendu')}"
+               th:errors="*{compteRendu}">
+            </p>
+
+        </div>
+
+        <!-- Actions -->
+        <div class="form-actions">
+
+            <button type="submit" class="btn btn-primary">
+                Enregistrer
+            </button>
+
+            <a class="btn btn-secondary"
+               th:href="${returnUrl}">
+                Retour
+            </a>
+
+        </div>
+
+    </form>
+
+</main>
+
+</body>
+</html>

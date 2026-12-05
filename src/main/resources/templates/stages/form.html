@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Formulaire stage</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container container-small">
+
+    <!-- Navigation -->
+    <nav class="breadcrumb">
+        <a th:href="@{/stages}">Stages</a>
+        <span> / Formulaire</span>
+    </nav>
+
+    <!-- Titre dynamique -->
+    <h1 th:text="${editId != null}
+        ? 'Modifier un stage'
+        : 'Ajouter un stage'">
+        Formulaire stage
+    </h1>
+
+    <p class="description">
+        Informations du stage et affectation
+        de l'enseignant encadrant.
+    </p>
+
+    <!-- Aide si les listes sont vides -->
+    <div class="alert alert-error"
+         th:if="${#lists.isEmpty(etudiants)
+             or #lists.isEmpty(enseignants)
+             or #lists.isEmpty(entreprises)}">
+
+        Avant de créer un stage, il faut enregistrer
+        au moins un étudiant, un enseignant
+        et une entreprise.
+
+        <p>
+            <a th:href="@{/etudiants}">Étudiants</a> |
+            <a th:href="@{/enseignants}">Enseignants</a> |
+            <a th:href="@{/entreprises}">Entreprises</a>
+        </p>
+    </div>
+
+    <!-- Formulaire -->
+    <form method="post"
+          th:object="${stageForm}"
+          th:action="${editId != null}
+             ? @{/stages/{id}/modifier(id=${editId})}
+             : @{/stages}">
+
+        <!-- Erreurs métier -->
+        <div class="alert alert-error"
+             th:if="${#fields.hasGlobalErrors()}">
+
+            <p th:each="err : ${#fields.globalErrors()}"
+               th:text="${err}">
+            </p>
+        </div>
+
+        <!-- Sujet -->
+        <div class="form-group">
+
+            <label for="sujet">Sujet du stage *</label>
+
+            <input id="sujet"
+                   type="text"
+                   placeholder="Ex : Application de gestion"
+                   th:field="*{sujet}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('sujet')}"
+               th:errors="*{sujet}">
+            </p>
+        </div>
+
+        <!-- Étudiant -->
+        <div class="form-group">
+
+            <label for="etudiantId">Étudiant *</label>
+
+            <select id="etudiantId"
+                    th:field="*{etudiantId}">
+
+                <option value="">
+                    -- Choisir un étudiant --
+                </option>
+
+                <option th:each="e : ${etudiants}"
+                        th:value="${e.id}"
+                        th:text="${e.prenom + ' ' + e.nom
+                            + ' (' + e.matricule + ')'}">
+                </option>
+            </select>
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('etudiantId')}"
+               th:errors="*{etudiantId}">
+            </p>
+        </div>
+
+        <!-- Enseignant -->
+        <div class="form-group">
+
+            <label for="enseignantId">
+                Enseignant encadrant *
+            </label>
+
+            <select id="enseignantId"
+                    th:field="*{enseignantId}">
+
+                <option value="">
+                    -- Choisir un enseignant --
+                </option>
+
+                <option th:each="e : ${enseignants}"
+                        th:value="${e.id}"
+                        th:text="${e.prenom + ' ' + e.nom}">
+                </option>
+            </select>
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('enseignantId')}"
+               th:errors="*{enseignantId}">
+            </p>
+        </div>
+
+        <!-- Entreprise -->
+        <div class="form-group">
+
+            <label for="entrepriseId">
+                Entreprise d'accueil *
+            </label>
+
+            <select id="entrepriseId"
+                    th:field="*{entrepriseId}">
+
+                <option value="">
+                    -- Choisir une entreprise --
+                </option>
+
+                <option th:each="e : ${entreprises}"
+                        th:value="${e.id}"
+                        th:text="${e.nom}">
+                </option>
+            </select>
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('entrepriseId')}"
+               th:errors="*{entrepriseId}">
+            </p>
+        </div>
+
+        <!-- Date début -->
+        <div class="form-group">
+
+            <label for="dateDebut">
+                Date de début *
+            </label>
+
+            <input id="dateDebut"
+                   type="date"
+                   th:field="*{dateDebut}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('dateDebut')}"
+               th:errors="*{dateDebut}">
+            </p>
+        </div>
+
+        <!-- Date fin -->
+        <div class="form-group">
+
+            <label for="dateFin">
+                Date de fin *
+            </label>
+
+            <input id="dateFin"
+                   type="date"
+                   th:field="*{dateFin}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('dateFin')}"
+               th:errors="*{dateFin}">
+            </p>
+        </div>
+
+        <!-- Boutons -->
+        <div class="form-actions">
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Enregistrer
+            </button>
+
+            <a th:href="@{/stages}"
+               class="btn btn-secondary">
+                Annuler
+            </a>
+        </div>
+
+    </form>
+
+</main>
+
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi de mon stage</title>
+    <link rel="stylesheet" th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+<main class="container">
+    <nav class="breadcrumb">
+        <a th:href="@{/mon-stage}">Espace étudiant</a>
+        <span> / Suivi du stage</span>
+    </nav>
+
+    <div class="alert alert-success" th:if="${succes}" th:text="${succes}"></div>
+    <div class="alert alert-error" th:if="${erreur}" th:text="${erreur}"></div>
+
+    <section class="page-header">
+        <div>
+            <h1 th:text="${stage.sujet}">Sujet du stage</h1>
+            <p>
+                Du <strong th:text="${stage.dateDebut}"></strong>
+                au <strong th:text="${stage.dateFin}"></strong>
+            </p>
+        </div>
+    </section>
+
+    <section class="section">
+        <h2>Progression</h2>
+        <div class="alert alert-info" th:if="${#lists.isEmpty(etapes)}">
+            Aucune étape de progression n'est enregistrée.
+        </div>
+        <div class="table-wrapper" th:unless="${#lists.isEmpty(etapes)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Ordre</th>
+                    <th>Étape</th>
+                    <th>Description</th>
+                    <th>Statut</th>
+                    <th>Date de validation</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="etape : ${etapes}">
+                    <td th:text="${etape.ordre}"></td>
+                    <td th:text="${etape.titre}"></td>
+                    <td th:text="${etape.description}"></td>
+                    <td th:text="${etape.statut}"></td>
+                    <td th:text="${etape.dateValidation != null ? etape.dateValidation : '-'}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="section">
+        <h2>Livrables</h2>
+        <p>
+            <a class="btn btn-primary"
+               th:href="@{/mon-stage/{stageId}/livrables/nouveau(stageId=${stage.id})}">
+                Déposer un livrable
+            </a>
+        </p>
+        <div class="alert alert-info" th:if="${#lists.isEmpty(livrables)}">
+            Aucun livrable n'est disponible pour ce stage.
+        </div>
+        <div class="table-wrapper" th:unless="${#lists.isEmpty(livrables)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Titre</th>
+                    <th>Description</th>
+                    <th>Date de dépôt</th>
+                    <th>Document</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="livrable : ${livrables}">
+                    <td th:text="${livrable.titre}"></td>
+                    <td th:text="${livrable.description}"></td>
+                    <td th:text="${#temporals.format(livrable.dateDepot, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td>
+                        <a th:if="${livrable.lien != null and (livrable.lien.startsWith('http://') or livrable.lien.startsWith('https://'))}"
+                           th:href="${livrable.lien}"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            Consulter
+                        </a>
+                        <span th:if="${livrable.lien == null or !(livrable.lien.startsWith('http://') or livrable.lien.startsWith('https://'))}">
+                            Aucun lien
+                        </span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>
