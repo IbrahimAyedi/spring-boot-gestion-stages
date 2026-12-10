@@ -235,7 +235,7 @@ class SecurityConfigTest {
 
     private MockHttpServletRequestBuilder formulaireEtudiant(MockHttpServletRequestBuilder request,
             MockHttpSession session) throws Exception {
-        return avecCsrf(request, session).param("matricule", "TEST-7")
+        return avecCsrf(request, session).param("matricule", "001234")
                 .param("nom", "Exemple").param("prenom", "Alice").param("email", "alice@example.test");
     }
 }
