@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ErreurEtudiant from "./ErreurEtudiant";
 
 const champs = [
   {
@@ -28,7 +29,7 @@ export default function EtudiantForm({
   );
 
   const [erreurs, setErreurs] = useState({});
-  const [erreurServeur, setErreurServeur] = useState("");
+  const [erreurServeur, setErreurServeur] = useState(null);
   const [enregistrement, setEnregistrement] = useState(false);
   const soumissionEnCours = useRef(false);
   const champMatricule = useRef(null);
@@ -50,7 +51,7 @@ export default function EtudiantForm({
       [name]: "",
     }));
 
-    setErreurServeur("");
+    setErreurServeur(null);
   }
 
   function collerMatricule(event) {
@@ -115,13 +116,13 @@ export default function EtudiantForm({
 
     soumissionEnCours.current = true;
     setEnregistrement(true);
-    setErreurServeur("");
+    setErreurServeur(null);
 
     try {
       const resultat = await onSave(donnees);
       onSaved(resultat);
     } catch (error) {
-      setErreurServeur(error.message);
+      setErreurServeur(error);
     } finally {
       soumissionEnCours.current = false;
       setEnregistrement(false);
@@ -173,11 +174,7 @@ export default function EtudiantForm({
         ))}
       </div>
 
-      {erreurServeur && (
-        <div className="students-error" role="alert">
-          {erreurServeur}
-        </div>
-      )}
+      {erreurServeur && <ErreurEtudiant erreur={erreurServeur} />}
 
       <div className="form-actions">
         <button

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -89,6 +90,11 @@ class DemoLocaleBootstrapTest {
                 }
                 case ETUDIANT -> {
                     assertThat(compte.getEtudiant()).isNotNull();
+                    assertThat(compte.getEtudiant().getMatricule()).isEqualTo(Map.of(
+                        "demo-etudiant-1", "000001",
+                        "demo-etudiant-2", "000002",
+                        "demo-etudiant-3", "000003"
+                    ).get(compte.getUsername()));
                     assertThat(compte.getEnseignant()).isNull();
                     boolean aUnStage = stagesDemo.stream().anyMatch(stage -> stage.getEtudiant() == compte.getEtudiant());
                     assertThat(aUnStage).isEqualTo(!compte.getUsername().equals("demo-etudiant-3"));

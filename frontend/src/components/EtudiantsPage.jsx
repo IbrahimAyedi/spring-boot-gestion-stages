@@ -10,12 +10,14 @@ import {
 
 import AjouterEtudiantForm from "./AjouterEtudiantForm";
 import ModifierEtudiantForm from "./ModifierEtudiantForm";
+import ErreurEtudiant from "./ErreurEtudiant";
+import { listerEtudiants } from "../services/etudiantApi";
 
 export default function EtudiantsPage() {
   const [etudiants, setEtudiants] = useState([]);
   const [recherche, setRecherche] = useState("");
   const [loading, setLoading] = useState(true);
-  const [erreur, setErreur] = useState("");
+  const [erreur, setErreur] = useState(null);
   const [succes, setSucces] = useState("");
   const [formulaire, setFormulaire] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -25,38 +27,17 @@ export default function EtudiantsPage() {
 
     async function chargerEtudiants() {
       setLoading(true);
-      setErreur("");
+      setErreur(null);
 
       try {
-        const response = await fetch("/api/etudiants", {
-          credentials: "same-origin",
-          signal: controller.signal,
-          headers: { Accept: "application/json" },
-        });
-
-        if (!response.ok) {
-          throw new Error(`Erreur HTTP ${response.status}`);
+        const data = await listerEtudiants(controller.signal);
+        if (!controller.signal.aborted) {
+          setEtudiants(data);
         }
-
-        const type =
-          response.headers.get("content-type") || "";
-
-        if (!type.includes("application/json")) {
-          throw new Error(
-            "Session expirée. Reconnectez-vous en ADMIN."
-          );
-        }
-
-        const data = await response.json();
-
-        if (!Array.isArray(data)) {
-          throw new Error("Réponse API invalide.");
-        }
-
-        setEtudiants(data);
       } catch (error) {
         if (!controller.signal.aborted) {
-          setErreur(error.message);
+          setEtudiants([]);
+          setErreur(error);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -75,7 +56,7 @@ export default function EtudiantsPage() {
     setFormulaire(null);
     setSucces("Étudiant ajouté avec succès !");
     setLoading(true);
-    setErreur("");
+    setErreur(null);
     setRefreshKey((valeur) => valeur + 1);
   }
 
@@ -130,7 +111,7 @@ export default function EtudiantsPage() {
             type="button"
             className="form-submit"
             onClick={() => ouvrirFormulaire({ mode: "ajout" })}
-            disabled={Boolean(formulaire)}
+            disabled={loading || Boolean(erreur) || Boolean(formulaire)}
           >
             <Plus size={17} />
             Ajouter un étudiant
@@ -191,9 +172,7 @@ export default function EtudiantsPage() {
           Chargement des étudiants...
         </div>
       ) : erreur ? (
-        <div className="students-error" role="alert">
-          {erreur}
-        </div>
+        <ErreurEtudiant erreur={erreur} />
       ) : resultats.length === 0 ? (
         <div className="students-message">
           Aucun étudiant trouvé.

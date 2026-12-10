@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -93,11 +94,50 @@ class EtudiantRestControllerTest {
         verifyNoInteractions(etudiantService);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/csrf", "/api/etudiants", "/api/etudiants/41"})
+    void lectureApiAnonymeExigeUneAuthentification(String url) throws Exception {
+        mvc.perform(get(url))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("Location"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.error").value("Unauthorized"))
+                .andExpect(jsonPath("$.message").isNotEmpty())
+                .andExpect(jsonPath("$.timestamp").exists());
+
+        verifyNoInteractions(etudiantService);
+    }
+
     @Test
-    void anonymeNePeutPasObtenirUnJetonCsrfViaApi() throws Exception {
-        mvc.perform(get("/api/csrf"))
+    void lectureSsrAnonymeRedirigeVersLaConnexion() throws Exception {
+        mvc.perform(get("/etudiants"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void adminPeutLireLaListePuisPerdLAccesApresDeconnexion() throws Exception {
+        MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
+        when(etudiantService.listerEtudiants()).thenReturn(List.of());
+
+        mvc.perform(get("/api/etudiants").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+
+        CsrfValues csrf = obtenirJetonCsrf(session);
+        mvc.perform(post("/logout").session(session).header(csrf.headerName(), csrf.token()))
+                .andExpect(redirectedUrl("/login?logout"));
+        assertThat(session.isInvalid()).isTrue();
+        mvc.perform(get("/api/etudiants").session(session))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    void refuseUneEcritureAnonymeSansJetonCsrf() throws Exception {
+        mvc.perform(post("/api/etudiants").contentType(MediaType.APPLICATION_JSON).content(VALID_ETUDIANT))
+                .andExpect(status().isForbidden());
 
         verifyNoInteractions(etudiantService);
     }
@@ -320,6 +360,8 @@ class EtudiantRestControllerTest {
         MockHttpSession session = ouvrirSession(role);
 
         mvc.perform(get("/api/csrf").session(session))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/etudiants").session(session))
                 .andExpect(status().isForbidden());
         mvc.perform(avecCsrf(post("/api/etudiants"), session))
                 .andExpect(status().isForbidden());

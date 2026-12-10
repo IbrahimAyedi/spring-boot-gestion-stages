@@ -21,6 +21,9 @@ public class GlobalExceptionHandler {
         String message,
         LocalDateTime timestamp
     ) {
+        public static ApiError de(HttpStatus status, String message) {
+            return new ApiError(status.value(), status.getReasonPhrase(), message, LocalDateTime.now());
+        }
     }
 
     // Construire une réponse d'erreur
@@ -28,14 +31,7 @@ public class GlobalExceptionHandler {
             HttpStatus status,
             String message) {
 
-        ApiError erreur = new ApiError(
-            status.value(),
-            status.getReasonPhrase(),
-            message,
-            LocalDateTime.now()
-        );
-
-        return ResponseEntity.status(status).body(erreur);
+        return ResponseEntity.status(status).body(ApiError.de(status, message));
     }
 
     // 404 - Ressource introuvable

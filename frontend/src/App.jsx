@@ -277,8 +277,7 @@ function App() {
               <div className="info-banner">
                 <Database size={20} />
                 <span>
-                  La connexion avec l’API Spring Boot
-                  sera intégrée à la prochaine étape.
+                  Le module Étudiants utilise l’API Spring Boot pour consulter et enregistrer les dossiers.
                 </span>
               </div>
             </>

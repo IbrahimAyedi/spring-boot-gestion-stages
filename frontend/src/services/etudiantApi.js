@@ -1,4 +1,8 @@
 
+export class ErreurAccesApi extends Error {}
+
+const messageConnexion = "Session absente ou expirée. Reconnectez-vous avec le compte ADMIN.";
+
 function messageHttp(response, details) {
   if (details) {
     return details;
@@ -7,10 +11,8 @@ function messageHttp(response, details) {
   switch (response.status) {
     case 400:
       return "Les données envoyées sont invalides.";
-    case 403:
-      return "Accès refusé ou jeton CSRF invalide/expiré. Vérifiez la session ADMIN.";
     case 404:
-      return "Endpoint API introuvable. Vérifiez la version du backend déployée.";
+      return "Ressource API introuvable.";
     case 409:
       return "Un étudiant avec ce matricule ou cet email existe déjà.";
     default:
@@ -21,11 +23,19 @@ function messageHttp(response, details) {
 }
 
 async function lireJson(response, messageIntrouvable) {
-  if (response.redirected) {
-    throw new Error("Session expirée. Reconnectez-vous avec le compte ADMIN.");
+  if (response.redirected || response.status === 401) {
+    throw new ErreurAccesApi(messageConnexion);
+  }
+  if (response.status === 403) {
+    throw new ErreurAccesApi(
+      "Accès refusé ou jeton CSRF expiré. Reconnectez-vous avec le compte ADMIN."
+    );
   }
 
   const type = response.headers.get("content-type") || "";
+  if (response.ok && type.includes("text/html")) {
+    throw new ErreurAccesApi(messageConnexion);
+  }
   let donnees;
 
   if (type.includes("application/json")) {
@@ -44,11 +54,7 @@ async function lireJson(response, messageIntrouvable) {
   }
 
   if (!type.includes("application/json")) {
-    throw new Error(
-      type.includes("text/html")
-        ? "Le serveur a renvoyé une page HTML. Vérifiez votre session ADMIN."
-        : `Le serveur a renvoyé une réponse non JSON (HTTP ${response.status}).`
-    );
+    throw new Error(`Le serveur a renvoyé une réponse non JSON (HTTP ${response.status}).`);
   }
 
   return donnees;
@@ -60,13 +66,26 @@ async function demander(url, options) {
   } catch (error) {
     if (error instanceof TypeError) {
       throw new Error(
-        "Impossible de joindre l'API. Vérifiez que le backend et le proxy Vite sont disponibles.",
+        "Impossible de joindre l'API. Vérifiez que le serveur est disponible.",
         { cause: error }
       );
     }
 
     throw error;
   }
+}
+
+export async function listerEtudiants(signal) {
+  const response = await demander("/api/etudiants", {
+    credentials: "same-origin",
+    signal,
+    headers: { Accept: "application/json" },
+  });
+  const etudiants = await lireJson(response);
+  if (!Array.isArray(etudiants)) {
+    throw new Error("Réponse API invalide.");
+  }
+  return etudiants;
 }
 
 async function obtenirCsrf() {

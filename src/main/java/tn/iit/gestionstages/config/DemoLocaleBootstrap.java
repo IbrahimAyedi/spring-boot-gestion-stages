@@ -1,6 +1,7 @@
 package tn.iit.gestionstages.config;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -134,7 +135,7 @@ class DemoLocaleBootstrap implements ApplicationRunner {
 
     private Etudiant creerEtudiantDemo(int numero) {
         Etudiant etudiant = new Etudiant();
-        etudiant.setMatricule("DEMO-ETU-" + numero);
+        etudiant.setMatricule(String.format(Locale.ROOT, "%06d", numero));
         etudiant.setPrenom("Étudiant " + numero);
         etudiant.setNom("Démo");
         etudiant.setEmail("etudiant" + numero + "@example.invalid");
