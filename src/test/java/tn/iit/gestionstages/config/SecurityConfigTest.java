@@ -37,6 +37,7 @@ import tn.iit.gestionstages.controller.mvc.DashboardController;
 import tn.iit.gestionstages.controller.mvc.EtudiantMvcController;
 import tn.iit.gestionstages.controller.mvc.LoginController;
 import tn.iit.gestionstages.controller.mvc.MesStagesMvcController;
+import tn.iit.gestionstages.entity.Entreprise;
 import tn.iit.gestionstages.entity.Etudiant;
 import tn.iit.gestionstages.entity.RoleUtilisateur;
 import tn.iit.gestionstages.entity.Stage;
@@ -113,6 +114,14 @@ class SecurityConfigTest {
         Stage stage = new Stage();
         stage.setId(42L);
         stage.setSujet("Stage assigné");
+        Etudiant etudiant = new Etudiant();
+        etudiant.setPrenom("Alice");
+        etudiant.setNom("Exemple");
+        etudiant.setMatricule("001234");
+        stage.setEtudiant(etudiant);
+        Entreprise entreprise = new Entreprise();
+        entreprise.setNom("Entreprise Exemple");
+        stage.setEntreprise(entreprise);
         when(mesStages.getStagesEnseignant(USERNAME)).thenReturn(List.of(stage));
 
         var response = mvc.perform(get("/mes-stages").session(session)
@@ -122,7 +131,8 @@ class SecurityConfigTest {
                 .andReturn();
 
         assertThat(response.getResponse().getContentAsString())
-                .contains("/stages/42/reunions", "/stages/42/observations");
+                .contains("/stages/42/reunions", "/stages/42/observations",
+                        "Alice Exemple", "001234", "Stage assigné", "Entreprise Exemple");
         verify(mesStages).getStagesEnseignant(USERNAME);
     }
 

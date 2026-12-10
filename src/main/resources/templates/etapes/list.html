@@ -18,7 +18,8 @@
 <main class="container">
 
     <nav class="breadcrumb">
-        <a th:href="@{/stages}">Stages</a>
+        <a th:if="${admin}" th:href="@{/stages}">Stages</a>
+        <a th:unless="${admin}" th:href="@{/mes-stages}">Mes stages</a>
         <span> / Étapes</span>
     </nav>
 
@@ -32,7 +33,7 @@
             </p>
         </div>
 
-        <a class="btn btn-primary"
+        <a th:if="${admin}" class="btn btn-primary"
            th:href="@{/stages/{sid}/etapes/nouveau(sid=${stageId})}">
             + Ajouter une étape
         </a>
@@ -57,6 +58,7 @@
                     <th>Titre</th>
                     <th>Description</th>
                     <th>Statut</th>
+                    <th>Avancement déclaré</th>
                     <th>Date validation</th>
                     <th>Actions</th>
                 </tr>
@@ -81,9 +83,12 @@
                                 : (${etape.statut.name() == 'EN_COURS'}
                                     ? ' statut-encours'
                                     : ' statut-afaire')"
-                              th:text="${etape.statut}">
+                              th:text="${etape.statut.libelle}">
                         </span>
                     </td>
+
+                    <td class="compte-rendu"
+                        th:text="${etape.commentaireAvancement != null ? etape.commentaireAvancement : 'Aucune déclaration'}"></td>
 
                     <td th:text="${etape.dateValidation != null}
                         ? ${#temporals.format(
@@ -94,7 +99,7 @@
                     </td>
 
                     <td>
-                        <div class="actions">
+                        <div class="actions" th:if="${admin}">
 
                             <a class="btn btn-edit"
                                th:href="@{/stages/{sid}/etapes/{id}/modifier(sid=${stageId},id=${etape.id})}">
@@ -112,12 +117,16 @@
                             </form>
 
                         </div>
+                        <form th:if="${!admin and etape.validationAttendue}" method="post"
+                              th:action="@{/stages/{sid}/etapes/{id}/valider(sid=${stageId},id=${etape.id})}">
+                            <button type="submit" class="btn btn-primary">Valider l'étape</button>
+                        </form>
                     </td>
 
                 </tr>
 
                 <tr th:if="${#lists.isEmpty(etapes)}">
-                    <td colspan="6" class="empty">
+                    <td colspan="7" class="empty">
                         Aucune étape pour ce stage.
                     </td>
                 </tr>

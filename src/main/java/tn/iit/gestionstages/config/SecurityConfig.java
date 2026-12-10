@@ -63,8 +63,14 @@ public class SecurityConfig {
 
                 .requestMatchers(
                     HttpMethod.POST,
-                    "/mon-stage/*/livrables"
+                    "/mon-stage/*/livrables",
+                    "/mon-stage/*/etapes/*/declarer"
                 ).hasRole("ETUDIANT")
+
+                .requestMatchers(HttpMethod.GET, "/stages/*/etapes")
+                    .hasAnyRole("ADMIN", "ENSEIGNANT")
+                .requestMatchers(HttpMethod.POST, "/stages/*/etapes/*/valider")
+                    .hasRole("ENSEIGNANT")
 
                 .requestMatchers(
                     HttpMethod.GET,
@@ -77,6 +83,7 @@ public class SecurityConfig {
                     HttpMethod.GET,
                     "/stages/*/reunions",
                     "/stages/*/reunions/nouveau",
+                    "/stages/*/reunions/*/modifier",
                     "/stages/*/observations",
                     "/stages/*/observations/nouveau"
                 ).hasAnyRole("ADMIN", "ENSEIGNANT")
@@ -84,6 +91,8 @@ public class SecurityConfig {
                 .requestMatchers(
                     HttpMethod.POST,
                     "/stages/*/reunions",
+                    "/stages/*/reunions/*/modifier",
+                    "/stages/*/reunions/*/supprimer",
                     "/stages/*/observations"
                 ).hasAnyRole("ADMIN", "ENSEIGNANT")
 

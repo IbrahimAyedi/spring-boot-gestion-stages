@@ -1,8 +1,12 @@
 
 package tn.iit.gestionstages.repository;
 
+import jakarta.persistence.LockModeType;
 import tn.iit.gestionstages.entity.Stage;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,6 +17,7 @@ public interface StageRepository
     // Stages d'un étudiant
     List<Stage> findByEtudiant_Id(Long etudiantId);
 
+    @EntityGraph(attributePaths = {"etudiant", "entreprise"})
     List<Stage> findByEnseignant_IdOrderByIdAsc(Long enseignantId);
 
     // Stages encadrés par un enseignant
@@ -22,6 +27,7 @@ public interface StageRepository
     List<Stage> findByEntreprise_Id(Long entrepriseId);
 
     // Stages d'un étudiant, du plus récent au plus ancien
+    @EntityGraph(attributePaths = {"entreprise", "enseignant"})
     List<Stage> findByEtudiant_IdOrderByDateDebutDesc(
             Long etudiantId
     );
@@ -32,7 +38,16 @@ public interface StageRepository
 
     boolean existsByIdAndEnseignant_Id(Long stageId, Long enseignantId);
 
+    @EntityGraph(attributePaths = {"entreprise", "enseignant"})
     Optional<Stage> findByIdAndEtudiant_Id(Long stageId, Long etudiantId);
 
+    Optional<Stage> findByIdAndEnseignant_Id(Long stageId, Long enseignantId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Stage s where s.id = :id")
+    Optional<Stage> verrouillerStage(Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Stage s where s.id = :stageId and s.enseignant.id = :enseignantId")
+    Optional<Stage> verrouillerStageEnseignant(Long stageId, Long enseignantId);
 }

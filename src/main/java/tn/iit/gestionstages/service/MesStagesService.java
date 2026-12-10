@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.iit.gestionstages.entity.RoleUtilisateur;
 import tn.iit.gestionstages.entity.Stage;
 import tn.iit.gestionstages.entity.Utilisateur;
+import tn.iit.gestionstages.exception.ResourceNotFoundException;
 import tn.iit.gestionstages.repository.StageRepository;
 import tn.iit.gestionstages.repository.UtilisateurRepository;
 
@@ -41,6 +42,27 @@ public class MesStagesService {
 
         return stageRepository
                 .findByEnseignant_IdOrderByIdAsc(enseignantId);
+    }
+
+    @Transactional(readOnly = true)
+    public Stage chercherStageEnseignant(String username, Long stageId) {
+        Long enseignantId = getEnseignantId(username);
+        return stageRepository.findByIdAndEnseignant_Id(stageId, enseignantId)
+                .orElseThrow(() -> new AccessDeniedException("Ce stage ne vous est pas affecté"));
+    }
+
+    Stage verrouillerStageEnseignant(String username, Long stageId) {
+        Long enseignantId = getEnseignantId(username);
+        return stageRepository.verrouillerStageEnseignant(stageId, enseignantId)
+                .orElseThrow(() -> new AccessDeniedException("Ce stage ne vous est pas affecté"));
+    }
+
+    Stage verrouillerStageSuivi(Authentication authentication, Long stageId) {
+        if (estAdministrateurDuSuivi(authentication, stageId)) {
+            return stageRepository.verrouillerStage(stageId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Stage introuvable"));
+        }
+        return verrouillerStageEnseignant(authentication.getName(), stageId);
     }
 
     // ===== VERIFIER SI UN STAGE APPARTIENT A L'ENSEIGNANT =====
@@ -74,7 +96,12 @@ public class MesStagesService {
     public void verifierAccesSuiviStage(
             Authentication authentication,
             Long stageId) {
+        if (!estAdministrateurDuSuivi(authentication, stageId)) {
+            verifierAccesStageEnseignant(authentication.getName(), stageId);
+        }
+    }
 
+    private boolean estAdministrateurDuSuivi(Authentication authentication, Long stageId) {
         // 1. Vérifier l'authentification
 
         if (authentication == null
@@ -108,7 +135,7 @@ public class MesStagesService {
         // ADMIN : accès autorisé
 
         if (estAdmin) {
-            return;
+            return true;
         }
 
         // 4. Vérifier si l'utilisateur est ENSEIGNANT
@@ -129,12 +156,7 @@ public class MesStagesService {
             );
         }
 
-        // 5. Vérifier que le stage appartient à l'enseignant
-
-        verifierAccesStageEnseignant(
-                authentication.getName(),
-                stageId
-        );
+        return false;
     }
 
     // ===== RECUPERER L'ID DE L'ENSEIGNANT CONNECTE =====

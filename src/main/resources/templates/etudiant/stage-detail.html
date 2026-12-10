@@ -21,6 +21,10 @@
     <section class="page-header">
         <div>
             <h1 th:text="${stage.sujet}">Sujet du stage</h1>
+            <p>Entreprise d'accueil <strong th:text="${stage.entreprise.nom}"></strong></p>
+            <p>Enseignant encadrant
+                <strong th:text="|${stage.enseignant.prenom} ${stage.enseignant.nom}|"></strong>
+            </p>
             <p>
                 Du <strong th:text="${stage.dateDebut}"></strong>
                 au <strong th:text="${stage.dateFin}"></strong>
@@ -28,7 +32,7 @@
         </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="progression">
         <h2>Progression</h2>
         <div class="alert alert-info" th:if="${#lists.isEmpty(etapes)}">
             Aucune étape de progression n'est enregistrée.
@@ -41,7 +45,9 @@
                     <th>Étape</th>
                     <th>Description</th>
                     <th>Statut</th>
+                    <th>Avancement déclaré</th>
                     <th>Date de validation</th>
+                    <th>Actions</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -49,8 +55,22 @@
                     <td th:text="${etape.ordre}"></td>
                     <td th:text="${etape.titre}"></td>
                     <td th:text="${etape.description}"></td>
-                    <td th:text="${etape.statut}"></td>
-                    <td th:text="${etape.dateValidation != null ? etape.dateValidation : '-'}"></td>
+                    <td th:text="${etape.statut.libelle}"></td>
+                    <td class="compte-rendu"
+                        th:text="${etape.commentaireAvancement != null ? etape.commentaireAvancement : 'Aucune déclaration'}"></td>
+                    <td th:text="${etape.dateValidation != null ? #temporals.format(etape.dateValidation, 'dd/MM/yyyy') : '—'}"></td>
+                    <td>
+                        <form th:if="${etape.declarationAutorisee}"
+                              method="post"
+                              th:action="@{/mon-stage/{stageId}/etapes/{etapeId}/declarer(stageId=${stage.id},etapeId=${etape.id})}">
+                            <label th:for="|avancement-${etape.id}|" th:text="|Commentaire pour ${etape.titre}|"></label>
+                            <textarea th:id="|avancement-${etape.id}|" name="commentaire" rows="3"
+                                      maxlength="2000" required
+                                      th:text="${etape.commentaireAvancement}"></textarea>
+                            <button type="submit" class="btn btn-primary"
+                                    th:text="${etape.commentaireAvancement == null ? 'Déclarer l’avancement' : 'Actualiser l’avancement'}"></button>
+                        </form>
+                    </td>
                 </tr>
                 </tbody>
             </table>
@@ -94,6 +114,32 @@
                             Aucun lien
                         </span>
                     </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="section">
+        <h2>Observations et recommandations</h2>
+        <div class="alert alert-info" th:if="${#lists.isEmpty(observations)}">
+            Aucune observation n'est disponible pour ce stage.
+        </div>
+        <div class="table-wrapper" th:unless="${#lists.isEmpty(observations)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Observation</th>
+                    <th>Recommandation</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="observation : ${observations}">
+                    <td th:text="${#temporals.format(observation.dateObservation, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td class="compte-rendu" th:text="${observation.contenu}"></td>
+                    <td class="compte-rendu"
+                        th:text="${#strings.isEmpty(observation.recommandation) ? '—' : observation.recommandation}"></td>
                 </tr>
                 </tbody>
             </table>

@@ -129,8 +129,10 @@
 
             <thead>
             <tr>
-                <th>ID</th>
+                <th>Étudiant</th>
+                <th>Matricule</th>
                 <th>Sujet</th>
+                <th>Entreprise d'accueil</th>
                 <th>Date début</th>
                 <th>Date fin</th>
                 <th>Statut</th>
@@ -141,9 +143,13 @@
             <tbody>
             <tr th:each="stage : ${stages}">
 
-                <td th:text="${stage.id}"></td>
+                <td th:text="|${stage.etudiant.prenom} ${stage.etudiant.nom}|"></td>
+
+                <td th:text="${stage.etudiant.matricule}"></td>
 
                 <td th:text="${stage.sujet}"></td>
+
+                <td th:text="${stage.entreprise.nom}"></td>
 
                 <td th:text="${stage.dateDebut}"></td>
 
@@ -156,6 +162,10 @@
                 </td>
 
                 <td>
+                    <a class="button"
+                       th:href="@{/stages/{stageId}/etapes(stageId=${stage.id})}">
+                        Étapes
+                    </a>
                     <a class="button"
                        th:href="@{/stages/{stageId}/reunions(stageId=${stage.id})}">
                         Réunions
