@@ -5,6 +5,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import tn.iit.gestionstages.entity.Utilisateur;
 import tn.iit.gestionstages.repository.UtilisateurRepository;
 
 @Component
+@Profile("!local & !test")
 @ConditionalOnProperty(
     name = "app.bootstrap.users",
     havingValue = "true"
@@ -94,15 +96,15 @@ public class InitialUsersBootstrap implements ApplicationRunner {
             String password,
             RoleUtilisateur role) {
 
-        Utilisateur utilisateur = new Utilisateur();
+        repository.save(nouveauCompte(username, passwordEncoder.encode(password), role));
+    }
 
+    static Utilisateur nouveauCompte(String username, String hash, RoleUtilisateur role) {
+        Utilisateur utilisateur = new Utilisateur();
         utilisateur.setUsername(username);
-        utilisateur.setPasswordHash(
-            passwordEncoder.encode(password)
-        );
+        utilisateur.setPasswordHash(hash);
         utilisateur.setRole(role);
         utilisateur.setActif(true);
-
-        repository.save(utilisateur);
+        return utilisateur;
     }
 }
