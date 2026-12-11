@@ -21,7 +21,8 @@ button {
   font-family: inherit;
 }
 
-button:focus-visible {
+button:focus-visible,
+a:focus-visible {
   outline: 3px solid #7bb4ff;
   outline-offset: 3px;
 }

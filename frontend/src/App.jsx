@@ -1,24 +1,86 @@
-
-import EtudiantsPage from "./components/EtudiantsPage";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  LayoutDashboard,
-  GraduationCap,
-  BriefcaseBusiness,
-  UsersRound,
-  ChevronRight,
   ArrowRight,
-  ShieldCheck,
-  Database,
-  Layers3,
+  BriefcaseBusiness,
+  Building2,
+  ChevronRight,
   CircleCheck,
+  Database,
+  ExternalLink,
+  GraduationCap,
+  Layers3,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+  UsersRound,
 } from "lucide-react";
+
+import EcranSession from "./components/EcranSession";
+import EtudiantsPage from "./components/EtudiantsPage";
+import ModuleEnPreparation from "./components/ModuleEnPreparation";
+import {
+  LOGOUT_REDIRECT_URL,
+  SSR_DASHBOARD_URL,
+} from "./config/appConfig";
+import {
+  definirAccesAdminAutorise,
+  definirGestionnaireSessionExpiree,
+} from "./services/apiClient";
+import { deconnecter, verifierSession } from "./services/authService";
 import "./App.css";
 
 const navigation = [
-  { label: "Accueil", icon: LayoutDashboard },
-  { label: "Étudiants", icon: GraduationCap },
-  { label: "Stages", icon: BriefcaseBusiness },
+  {
+    id: "Tableau de bord",
+    label: "Tableau de bord",
+    icon: LayoutDashboard,
+  },
+  {
+    id: "Étudiants",
+    label: "Étudiants",
+    icon: GraduationCap,
+    title: "Gestion des étudiants",
+    description: "Consultez et gérez les dossiers étudiants.",
+  },
+  {
+    id: "Enseignants",
+    label: "Enseignants",
+    icon: UsersRound,
+    title: "Gestion des enseignants",
+    description: "Administration des encadrants pédagogiques.",
+    placeholder: {
+      titre: "Module Enseignants en préparation",
+      description:
+        "Ce module sera connecté aux opérations REST /api/enseignants dans la prochaine phase.",
+      endpoint: "GET / POST / PUT / DELETE /api/enseignants",
+    },
+  },
+  {
+    id: "Entreprises",
+    label: "Entreprises",
+    icon: Building2,
+    title: "Gestion des entreprises",
+    description: "Administration des entreprises d'accueil.",
+    placeholder: {
+      titre: "Module Entreprises en préparation",
+      description:
+        "Ce module sera connecté aux opérations REST /api/entreprises dans la prochaine phase.",
+      endpoint: "GET / POST / PUT / DELETE /api/entreprises",
+    },
+  },
+  {
+    id: "Stages",
+    label: "Stages",
+    icon: BriefcaseBusiness,
+    title: "Gestion des stages",
+    description: "Organisation des stages et des affectations.",
+    placeholder: {
+      titre: "Module Stages en préparation",
+      description:
+        "La gestion des stages et des affectations sera connectée à son API REST dans une prochaine étape.",
+      endpoint: "GET / POST / PUT / DELETE /api/stages",
+    },
+  },
 ];
 
 const statistics = [
@@ -32,28 +94,142 @@ const modules = [
     label: "Étudiants",
     title: "Gestion des étudiants",
     description:
-      "Consulter les dossiers et gérer les informations des étudiants.",
+      "Consulter les dossiers, ajouter et modifier les informations des étudiants.",
     icon: GraduationCap,
     theme: "blue",
+    disponible: true,
+  },
+  {
+    label: "Enseignants",
+    title: "Gestion des enseignants",
+    description:
+      "Module à venir : gestion des encadrants pédagogiques.",
+    icon: UsersRound,
+    theme: "purple",
+    disponible: false,
+  },
+  {
+    label: "Entreprises",
+    title: "Gestion des entreprises",
+    description:
+      "Module à venir : gestion des organismes d'accueil.",
+    icon: Building2,
+    theme: "blue",
+    disponible: false,
   },
   {
     label: "Stages",
     title: "Suivi des stages",
     description:
-      "Organiser les stages et suivre leur progression.",
+      "Module à venir : affectations et suivi des stages.",
     icon: BriefcaseBusiness,
     theme: "purple",
+    disponible: false,
   },
 ];
 
-function App() {
-  const [activePage, setActivePage] = useState("Accueil");
+function initialesUtilisateur(username) {
+  if (!username) return "AD";
+  const parties = username.trim().split(/[\s._-]+/).filter(Boolean);
+  if (parties.length >= 2) {
+    return (parties[0][0] + parties[1][0]).toUpperCase();
+  }
+  return username.slice(0, 2).toUpperCase();
+}
 
-  const isHome = activePage === "Accueil";
-  const ActiveIcon =
-    activePage === "Étudiants"
-      ? GraduationCap
-      : BriefcaseBusiness;
+function App() {
+  const [etatSession, setEtatSession] = useState({ etat: "chargement" });
+  const [activePage, setActivePage] = useState("Tableau de bord");
+  const [erreurDeconnexion, setErreurDeconnexion] = useState("");
+  const [verificationNonce, setVerificationNonce] = useState(0);
+
+  const relancerVerification = useCallback(() => {
+    definirAccesAdminAutorise(false);
+    setErreurDeconnexion("");
+    setEtatSession({ etat: "chargement" });
+    setVerificationNonce((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    definirGestionnaireSessionExpiree((raison) => {
+      setActivePage("Tableau de bord");
+      setErreurDeconnexion("");
+      if (raison === "forbidden") {
+        relancerVerification();
+      } else {
+        setEtatSession({ etat: "non_connecte", expiree: true });
+      }
+    });
+
+    return () => {
+      definirGestionnaireSessionExpiree(null);
+      definirAccesAdminAutorise(false);
+    };
+  }, [relancerVerification]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function chargerSession() {
+      try {
+        const utilisateur = await verifierSession(controller.signal);
+        if (controller.signal.aborted) return;
+        definirAccesAdminAutorise(utilisateur?.role === "ADMIN");
+
+        if (!utilisateur) {
+          setEtatSession({ etat: "non_connecte", expiree: false });
+        } else if (utilisateur.role === "ADMIN") {
+          setEtatSession({ etat: "autorise", utilisateur });
+        } else {
+          setEtatSession({ etat: "acces_refuse", utilisateur });
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setEtatSession({ etat: "erreur", erreur: error });
+        }
+      }
+    }
+
+    chargerSession();
+
+    return () => controller.abort();
+  }, [verificationNonce]);
+
+  async function gererDeconnexion() {
+    definirAccesAdminAutorise(false);
+    setEtatSession({ etat: "deconnexion" });
+    setActivePage("Tableau de bord");
+    setErreurDeconnexion("");
+
+    try {
+      await deconnecter();
+      setEtatSession({ etat: "non_connecte", expiree: false });
+      window.location.assign(LOGOUT_REDIRECT_URL);
+    } catch (error) {
+      setErreurDeconnexion(
+        error?.message || "Impossible de finaliser la déconnexion."
+      );
+      setEtatSession({ etat: "chargement" });
+      setVerificationNonce((n) => n + 1);
+    }
+  }
+
+  if (etatSession.etat !== "autorise") {
+    return (
+      <EcranSession
+        etatSession={etatSession}
+        onReverifier={relancerVerification}
+        onDeconnecter={gererDeconnexion}
+        erreurDeconnexion={erreurDeconnexion}
+      />
+    );
+  }
+
+  const { utilisateur } = etatSession;
+  const pageCourante =
+    navigation.find((item) => item.id === activePage) || navigation[0];
+  const isHome = pageCourante.id === "Tableau de bord";
+  const ActiveIcon = pageCourante.icon;
 
   return (
     <div className="app-shell">
@@ -65,7 +241,7 @@ function App() {
           </div>
           <div className="brand-text">
             <strong>Gestion des stages</strong>
-            <span>Suivi académique</span>
+            <span>Espace administrateur</span>
           </div>
         </div>
 
@@ -73,27 +249,18 @@ function App() {
           <p className="menu-label">MENU PRINCIPAL</p>
 
           <nav aria-label="Navigation principale">
-            {navigation.map(({ label, icon: Icon }) => (
+            {navigation.map(({ id, label, icon: Icon }) => (
               <button
-                key={label}
+                key={id}
                 type="button"
-                className={
-                  activePage === label
-                    ? "nav-link active"
-                    : "nav-link"
-                }
-                aria-current={
-                  activePage === label ? "page" : undefined
-                }
-                onClick={() => setActivePage(label)}
+                className={activePage === id ? "nav-link active" : "nav-link"}
+                aria-current={activePage === id ? "page" : undefined}
+                onClick={() => setActivePage(id)}
               >
                 <Icon size={19} />
                 <span>{label}</span>
-                {activePage === label && (
-                  <ChevronRight
-                    className="nav-chevron"
-                    size={16}
-                  />
+                {activePage === id && (
+                  <ChevronRight className="nav-chevron" size={16} />
                 )}
               </button>
             ))}
@@ -105,12 +272,8 @@ function App() {
             <ShieldCheck size={21} />
           </div>
           <strong>Projet universitaire</strong>
-          <p>
-            Architecture Spring Boot, React et PostgreSQL.
-          </p>
-          <span className="sidebar-tag">
-            IIT · 2026 / 2027
-          </span>
+          <p>Architecture Spring Boot, React et PostgreSQL.</p>
+          <span className="sidebar-tag">IIT · 2026 / 2027</span>
         </div>
       </aside>
 
@@ -118,21 +281,49 @@ function App() {
       <main className="main-content">
         <header className="topbar">
           <div className="breadcrumb">
-            <span>Espace de gestion</span>
+            <span>Administration</span>
             <ChevronRight size={15} />
             <strong>{activePage}</strong>
           </div>
 
           <div className="topbar-right">
-            <span className="development-status">
-              <span className="status-dot" />
-              Développement local
-            </span>
-            <div className="profile-avatar">GS</div>
+            <a
+              className="topbar-ssr-link"
+              href={SSR_DASHBOARD_URL}
+              title="Basculer vers l'interface Thymeleaf"
+            >
+              <span>Interface Thymeleaf</span>
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+
+            <div className="user-session-badge">
+              <div className="profile-avatar" aria-hidden="true">
+                {initialesUtilisateur(utilisateur.username)}
+              </div>
+              <div className="user-session-meta">
+                <strong>{utilisateur.username}</strong>
+                <span>Administrateur</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="logout-button"
+              onClick={gererDeconnexion}
+            >
+              <LogOut size={15} aria-hidden="true" />
+              <span>Déconnexion</span>
+            </button>
           </div>
         </header>
 
         <div className="page-container">
+          {erreurDeconnexion && (
+            <div className="students-error topbar-alert" role="alert">
+              {erreurDeconnexion}
+            </div>
+          )}
+
           {isHome ? (
             <>
               {/* HERO */}
@@ -149,27 +340,22 @@ function App() {
                   </h1>
 
                   <p>
-                    Un espace centralisé pour organiser les
-                    étudiants, les stages et leur suivi
-                    pédagogique.
+                    Un espace centralisé pour organiser les étudiants, les
+                    encadrants, les entreprises et le suivi pédagogique des
+                    stages.
                   </p>
 
                   <button
                     className="hero-button"
                     type="button"
-                    onClick={() =>
-                      setActivePage("Étudiants")
-                    }
+                    onClick={() => setActivePage("Étudiants")}
                   >
                     Explorer les étudiants
                     <ArrowRight size={18} />
                   </button>
                 </div>
 
-                <div
-                  className="hero-visual"
-                  aria-hidden="true"
-                >
+                <div className="hero-visual" aria-hidden="true">
                   <div className="visual-circle">
                     <Layers3 size={64} strokeWidth={1.4} />
                   </div>
@@ -193,34 +379,25 @@ function App() {
                 <div>
                   <h2>Vue d’ensemble</h2>
                   <p>
-                    Les indicateurs seront actualisés
-                    après la connexion REST.
+                    Les indicateurs statistiques seront connectés lors de la
+                    phase dédiée au tableau de bord.
                   </p>
                 </div>
               </div>
 
               <div className="stats-grid">
                 {statistics.map(({ label, icon: Icon }) => (
-                  <article
-                    className="stat-card"
-                    key={label}
-                  >
+                  <article className="stat-card" key={label}>
                     <div className="stat-top">
-                      <span className="stat-label">
-                        {label}
-                      </span>
+                      <span className="stat-label">{label}</span>
                       <div className="stat-icon">
                         <Icon size={21} />
                       </div>
                     </div>
 
-                    <strong className="stat-value">
-                      —
-                    </strong>
+                    <strong className="stat-value">—</strong>
 
-                    <span className="stat-note">
-                      Données à synchroniser
-                    </span>
+                    <span className="stat-note">Module statistique à venir</span>
                   </article>
                 ))}
               </div>
@@ -229,10 +406,7 @@ function App() {
               <div className="section-heading modules-heading">
                 <div>
                   <h2>Modules de gestion</h2>
-                  <p>
-                    Accédez aux espaces principaux
-                    de la plateforme.
-                  </p>
+                  <p>Accédez aux espaces d’administration de la plateforme.</p>
                 </div>
               </div>
 
@@ -244,30 +418,29 @@ function App() {
                     description,
                     icon: Icon,
                     theme,
+                    disponible,
                   }) => (
                     <button
                       key={label}
                       className="module-card"
                       type="button"
-                      onClick={() =>
-                        setActivePage(label)
-                      }
+                      onClick={() => setActivePage(label)}
                     >
-                      <span
-                        className={`module-icon ${theme}`}
-                      >
+                      <span className={`module-icon ${theme}`}>
                         <Icon size={26} />
                       </span>
 
                       <span className="module-info">
-                        <strong>{title}</strong>
+                        <strong className="module-title-row">
+                          {title}
+                          {!disponible && (
+                            <span className="module-badge-soon">À venir</span>
+                          )}
+                        </strong>
                         <span>{description}</span>
                       </span>
 
-                      <ArrowRight
-                        className="module-arrow"
-                        size={20}
-                      />
+                      <ArrowRight className="module-arrow" size={20} />
                     </button>
                   )
                 )}
@@ -277,7 +450,9 @@ function App() {
               <div className="info-banner">
                 <Database size={20} />
                 <span>
-                  Le module Étudiants utilise l’API Spring Boot pour consulter et enregistrer les dossiers.
+                  Le module Étudiants est connecté à l’API Spring Boot avec
+                  session sécurisée et protection CSRF. Les autres modules sont
+                  en cours de préparation.
                 </span>
               </div>
             </>
@@ -290,49 +465,27 @@ function App() {
                 </div>
 
                 <div>
-                  <span className="page-eyebrow">
-                    ESPACE DE GESTION
-                  </span>
-                  <h1>
-                    {activePage === "Étudiants"
-                      ? "Gestion des étudiants"
-                      : "Gestion des stages"}
-                  </h1>
-                  <p>
-                    {activePage === "Étudiants"
-                      ? "Consultez et gérez les dossiers étudiants."
-                      : "Consultez et suivez les stages."}
-                  </p>
+                  <span className="page-eyebrow">ESPACE DE GESTION</span>
+                  <h1>{pageCourante.title}</h1>
+                  <p>{pageCourante.description}</p>
                 </div>
               </section>
 
-             {activePage === "Étudiants" ? (
-  <EtudiantsPage />
-) : (
-  <section className="module-placeholder">
-    <div className="placeholder-icon">
-      <Database size={32} />
-    </div>
-
-    <h2>Module Stages</h2>
-    <p>
-      La gestion des stages sera connectée
-      à son API REST dans une prochaine étape.
-    </p>
-
-    <span className="endpoint-label">
-      API Stages à préparer
-    </span>
-  </section>
-)}
+              {pageCourante.id === "Étudiants" ? (
+                <EtudiantsPage />
+              ) : (
+                <ModuleEnPreparation
+                  titre={pageCourante.placeholder.titre}
+                  description={pageCourante.placeholder.description}
+                  endpoint={pageCourante.placeholder.endpoint}
+                />
+              )}
             </>
           )}
 
           <footer className="footer">
-            <span>
-              Gestion des stages · Projet universitaire
-            </span>
-            <span>Version locale</span>
+            <span>Gestion des stages · Projet universitaire</span>
+            <span>Espace administrateur React</span>
           </footer>
         </div>
       </main>

@@ -9,7 +9,7 @@ export default function ModifierEtudiantForm({ etudiant, onClose, onUpdated }) {
       description={`${etudiant.prenom} ${etudiant.nom} · ${etudiant.matricule}`}
       libelleEnregistrer="Enregistrer les modifications"
       onClose={onClose}
-      onSave={(donnees) => modifierEtudiant(etudiant.id, donnees)}
+      onSave={(donnees, signal) => modifierEtudiant(etudiant.id, donnees, signal)}
       onSaved={onUpdated}
     />
   );

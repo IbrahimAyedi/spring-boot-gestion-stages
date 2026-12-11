@@ -1,6 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+const backend = 'http://127.0.0.1:8081'
+
 // https://vite.dev/config/
 export default defineConfig({
 
@@ -10,10 +12,14 @@ export default defineConfig({
   },
   plugins: [react()],
 
-   server: {
+  server: {
     proxy: {
       "/api": {
-        target: "http://localhost:8081",
+        target: backend,
+        changeOrigin: true,
+      },
+      "/logout": {
+        target: backend,
         changeOrigin: true,
       },
     },

@@ -31,7 +31,7 @@ export default function EtudiantForm({
   const [erreurs, setErreurs] = useState({});
   const [erreurServeur, setErreurServeur] = useState(null);
   const [enregistrement, setEnregistrement] = useState(false);
-  const soumissionEnCours = useRef(false);
+  const soumissionEnCours = useRef(null);
   const champMatricule = useRef(null);
 
   useEffect(() => {
@@ -39,6 +39,8 @@ export default function EtudiantForm({
       champMatricule.current.focus();
     }
   }, [etudiant]);
+
+  useEffect(() => () => soumissionEnCours.current?.abort(), []);
 
   function modifierChamp(name, value) {
     setForm((ancien) => ({
@@ -114,18 +116,21 @@ export default function EtudiantForm({
       return;
     }
 
-    soumissionEnCours.current = true;
+    const controller = new AbortController();
+    soumissionEnCours.current = controller;
     setEnregistrement(true);
     setErreurServeur(null);
 
     try {
-      const resultat = await onSave(donnees);
-      onSaved(resultat);
+      const resultat = await onSave(donnees, controller.signal);
+      if (!controller.signal.aborted) onSaved(resultat);
     } catch (error) {
-      setErreurServeur(error);
+      if (!controller.signal.aborted && error.name !== "AbortError") {
+        setErreurServeur(error);
+      }
     } finally {
-      soumissionEnCours.current = false;
-      setEnregistrement(false);
+      soumissionEnCours.current = null;
+      if (!controller.signal.aborted) setEnregistrement(false);
     }
   }
 
