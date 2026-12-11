@@ -101,7 +101,7 @@ public class MesStagesService {
         }
     }
 
-    private boolean estAdministrateurDuSuivi(Authentication authentication, Long stageId) {
+    boolean estAdministrateurDuSuivi(Authentication authentication, Long stageId) {
         // 1. Vérifier l'authentification
 
         if (authentication == null

@@ -3,6 +3,7 @@ package tn.iit.gestionstages.service;
 
 import java.util.List;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -74,7 +75,7 @@ public class ReunionService {
             Reunion donnees) {
 
         mesStagesService.verrouillerStageSuivi(authentication, stageId);
-        Reunion existante = chercherReunion(stageId, reunionId);
+        Reunion existante = chercherReunionPourSuivi(authentication, stageId, reunionId);
 
         validerReunion(donnees);
 
@@ -89,9 +90,20 @@ public class ReunionService {
     public void supprimerReunion(Authentication authentication, Long stageId, Long reunionId) {
         mesStagesService.verrouillerStageSuivi(authentication, stageId);
 
-        Reunion reunion = chercherReunion(stageId, reunionId);
+        Reunion reunion = chercherReunionPourSuivi(authentication, stageId, reunionId);
 
         reunionRepository.delete(reunion);
+    }
+
+    Reunion chercherReunionPourSuivi(Authentication authentication, Long stageId, Long reunionId) {
+        try {
+            return chercherReunion(stageId, reunionId);
+        } catch (ResourceNotFoundException ex) {
+            if (!mesStagesService.estAdministrateurDuSuivi(authentication, stageId)) {
+                throw new AccessDeniedException("Cette réunion est inaccessible pour ce stage", ex);
+            }
+            throw ex;
+        }
     }
 
     // ===== CHERCHER LE STAGE =====

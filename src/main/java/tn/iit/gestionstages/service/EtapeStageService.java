@@ -101,13 +101,25 @@ public class EtapeStageService {
         verrouillerStage(stageId);
         EtapeStage etape = chercherEtape(stageId, id);
 
+        return modifierEtape(stageId, etape, form);
+    }
+
+    @Transactional
+    public EtapeStage modifierDefinitionEtape(Long stageId, Long id, EtapeStageForm form) {
+        verrouillerStage(stageId);
+        EtapeStage etape = chercherEtape(stageId, id);
+        form.setStatut(etape.getStatut().name());
+        return modifierEtape(stageId, etape, form);
+    }
+
+    private EtapeStage modifierEtape(Long stageId, EtapeStage etape, EtapeStageForm form) {
         valider(form);
         if (etape.getCommentaireAvancement() != null
                 && etape.getStatut() != StatutEtape.valueOf(form.getStatut())) {
             throw new IllegalArgumentException("Le statut d'une étape déclarée relève du suivi pédagogique");
         }
 
-        verifierOrdre(stageId, form.getOrdre(), id);
+        verifierOrdre(stageId, form.getOrdre(), etape.getId());
 
         remplir(etape, form);
 
@@ -126,7 +138,7 @@ public class EtapeStageService {
     }
 
     // Appelée par l'espace étudiant après vérification et verrouillage du stage.
-    void declarerAvancement(Long stageId, Long etapeId, String commentaire) {
+    EtapeStage declarerAvancement(Long stageId, Long etapeId, String commentaire) {
         EtapeStage etape = chercherEtapePourSuivi(stageId, etapeId);
         if (!etape.isDeclarationAutorisee()) {
             throw new BusinessConflictException("Cette étape est déjà validée.");
@@ -136,10 +148,11 @@ public class EtapeStageService {
         }
         etape.setCommentaireAvancement(commentaire.strip());
         etape.setStatut(StatutEtape.EN_COURS);
+        return etape;
     }
 
     @Transactional
-    public void validerEtape(String username, Long stageId, Long etapeId) {
+    public EtapeStage validerEtape(String username, Long stageId, Long etapeId) {
         mesStagesService.verrouillerStageEnseignant(username, stageId);
         EtapeStage etape = chercherEtapePourSuivi(stageId, etapeId);
         if (!etape.isValidationAttendue()) {
@@ -147,6 +160,7 @@ public class EtapeStageService {
         }
         etape.setStatut(StatutEtape.VALIDEE);
         etape.setDateValidation(LocalDate.now());
+        return etape;
     }
 
     private EtapeStage chercherEtapePourSuivi(Long stageId, Long etapeId) {

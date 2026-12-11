@@ -239,7 +239,7 @@ class EspaceEtudiantSecurityTest {
     @Test
     void studentCanSubmitMetadataForTheirOwnedStageWithCsrf() throws Exception {
         arrangeStudent();
-        when(stageRepository.findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID))
+        when(stageRepository.verrouillerStageEtudiant(STAGE_ID, STUDENT_ID))
                 .thenReturn(Optional.of(stage()));
         MockHttpSession session = authenticatedSession(RoleUtilisateur.ETUDIANT);
 
@@ -248,7 +248,7 @@ class EspaceEtudiantSecurityTest {
                         .param("description", "Lien vers le rapport final"))
                 .andExpect(redirectedUrl("/mon-stage/42"));
 
-        verify(stageRepository).findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID);
+        verify(stageRepository).verrouillerStageEtudiant(STAGE_ID, STUDENT_ID);
         verify(livrableService).ajouterLivrable(
                 eq(STAGE_ID),
                 any(LivrableForm.class));
@@ -257,7 +257,7 @@ class EspaceEtudiantSecurityTest {
     @Test
     void studentCannotSubmitToAnotherStudentsStage() throws Exception {
         arrangeStudent();
-        when(stageRepository.findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID))
+        when(stageRepository.verrouillerStageEtudiant(STAGE_ID, STUDENT_ID))
                 .thenReturn(Optional.empty());
         MockHttpSession session = authenticatedSession(RoleUtilisateur.ETUDIANT);
 
@@ -266,7 +266,7 @@ class EspaceEtudiantSecurityTest {
                         .param("description", "Tentative hors propriété"))
                 .andExpect(status().isForbidden());
 
-        verify(stageRepository).findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID);
+        verify(stageRepository).verrouillerStageEtudiant(STAGE_ID, STUDENT_ID);
         verifyNoInteractions(livrableService);
     }
 
@@ -308,6 +308,8 @@ class EspaceEtudiantSecurityTest {
     @Test
     void invalidBusinessLinkIsShownAndDoesNotRedirectAsSuccess() throws Exception {
         arrangeStudent();
+        when(stageRepository.verrouillerStageEtudiant(STAGE_ID, STUDENT_ID))
+                .thenReturn(Optional.of(stage()));
         when(stageRepository.findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID))
                 .thenReturn(Optional.of(stage()));
         when(livrableService.ajouterLivrable(eq(STAGE_ID), any(LivrableForm.class)))

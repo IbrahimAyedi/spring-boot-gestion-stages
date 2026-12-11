@@ -4,6 +4,7 @@ package tn.iit.gestionstages.service;
 import java.net.URI;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,7 +76,7 @@ public class LivrableService {
 
         valider(form);
 
-        Stage stage = chercherStage(stageId);
+        Stage stage = verrouillerStage(stageId);
 
         Livrable livrable = new Livrable();
 
@@ -97,6 +98,7 @@ public class LivrableService {
             Long livrableId,
             LivrableForm form) {
 
+        verrouillerStage(stageId);
         Livrable existant =
                 chercherLivrable(stageId, livrableId);
 
@@ -115,6 +117,7 @@ public class LivrableService {
             Long stageId,
             Long livrableId) {
 
+        verrouillerStage(stageId);
         Livrable livrable =
                 chercherLivrable(stageId, livrableId);
 
@@ -132,11 +135,13 @@ public class LivrableService {
 
         String lien = form.getLien();
 
-        livrable.setLien(
-            lien == null || lien.isBlank()
-                ? null
-                : lien.trim()
-        );
+        if (lien == null || lien.isBlank()) {
+            livrable.setLien(null);
+        } else {
+            lien = lien.trim();
+            int separateur = lien.indexOf(':');
+            livrable.setLien(lien.substring(0, separateur).toLowerCase(Locale.ROOT) + lien.substring(separateur));
+        }
     }
 
     // ===== VALIDATION METIER =====
@@ -219,5 +224,10 @@ public class LivrableService {
                         "Stage introuvable"
                     )
                 );
+    }
+
+    private Stage verrouillerStage(Long stageId) {
+        return stageRepository.verrouillerStage(stageId)
+                .orElseThrow(() -> new ResourceNotFoundException("Stage introuvable"));
     }
 }

@@ -61,6 +61,14 @@ public class EspaceEtudiantService {
                         "Accès interdit : ce stage ne vous appartient pas"));
     }
 
+    @Transactional(readOnly = true)
+    public void verifierAccesStageEtudiant(String username, Long stageId) {
+        Long etudiantId = etudiantAuthentifie(username).getId();
+        if (!stageRepository.existsByIdAndEtudiant_Id(stageId, etudiantId)) {
+            throw new AccessDeniedException("Ce stage ne vous appartient pas");
+        }
+    }
+
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public SuiviStage consulterSuivi(String username, Long stageId) {
         Stage stage = chercherStageAccessible(username, stageId);
@@ -73,17 +81,20 @@ public class EspaceEtudiantService {
             String username,
             Long stageId,
             LivrableForm form) {
-        chercherStageAccessible(username, stageId);
+        verrouillerStageEtudiant(username, stageId);
         return livrableService.ajouterLivrable(stageId, form);
     }
 
     @Transactional
-    public void declarerAvancement(String username, Long stageId, Long etapeId, String commentaire) {
+    public EtapeStage declarerAvancement(String username, Long stageId, Long etapeId, String commentaire) {
+        verrouillerStageEtudiant(username, stageId);
+        return etapeStageService.declarerAvancement(stageId, etapeId, commentaire);
+    }
+
+    private void verrouillerStageEtudiant(String username, Long stageId) {
         Long etudiantId = etudiantAuthentifie(username).getId();
-        stageRepository.verrouillerStage(stageId)
-                .filter(stage -> etudiantId.equals(stage.getEtudiant().getId()))
+        stageRepository.verrouillerStageEtudiant(stageId, etudiantId)
                 .orElseThrow(() -> new AccessDeniedException("Ce stage ne vous appartient pas"));
-        etapeStageService.declarerAvancement(stageId, etapeId, commentaire);
     }
 
     private Etudiant etudiantAuthentifie(String username) {

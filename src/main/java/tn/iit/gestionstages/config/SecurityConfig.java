@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import tn.iit.gestionstages.exception.GlobalExceptionHandler.ApiError;
@@ -38,6 +39,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http, JsonMapper json) throws Exception {
         var routesApi = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
+        var refusSsr = new AccessDeniedHandlerImpl();
         http
             .authorizeHttpRequests(auth -> auth
 
@@ -55,6 +57,34 @@ public class SecurityConfig {
                 // Dashboard pour les utilisateurs connectés
                 .requestMatchers("/dashboard")
                     .authenticated()
+
+                .requestMatchers(HttpMethod.GET, "/api/me", "/api/session/csrf")
+                    .hasAnyRole("ADMIN", "ENSEIGNANT", "ETUDIANT")
+                .requestMatchers(HttpMethod.GET, "/api/enseignant/stages", "/api/enseignant/stages/*")
+                    .hasRole("ENSEIGNANT")
+                .requestMatchers(HttpMethod.GET, "/api/etudiant/stages", "/api/etudiant/stages/*")
+                    .hasRole("ETUDIANT")
+                .requestMatchers(HttpMethod.POST, "/api/enseignant/stages/*/etapes/*/valider")
+                    .hasRole("ENSEIGNANT")
+                .requestMatchers(HttpMethod.POST, "/api/etudiant/stages/*/etapes/*/declarer",
+                    "/api/etudiant/stages/*/livrables")
+                    .hasRole("ETUDIANT")
+
+                .requestMatchers(HttpMethod.GET, "/api/stages/*/etapes", "/api/stages/*/etapes/*",
+                    "/api/stages/*/observations", "/api/stages/*/observations/*")
+                    .hasAnyRole("ADMIN", "ENSEIGNANT", "ETUDIANT")
+                .requestMatchers(HttpMethod.GET, "/api/stages/*/livrables", "/api/stages/*/livrables/*")
+                    .hasAnyRole("ADMIN", "ETUDIANT")
+                .requestMatchers(HttpMethod.GET, "/api/stages/*/reunions", "/api/stages/*/reunions/*")
+                    .hasAnyRole("ADMIN", "ENSEIGNANT")
+                .requestMatchers(HttpMethod.POST, "/api/stages/*/reunions", "/api/stages/*/observations")
+                    .hasAnyRole("ADMIN", "ENSEIGNANT")
+                .requestMatchers(HttpMethod.PUT, "/api/stages/*/reunions/*")
+                    .hasAnyRole("ADMIN", "ENSEIGNANT")
+                .requestMatchers(HttpMethod.DELETE, "/api/stages/*/reunions/*")
+                    .hasAnyRole("ADMIN", "ENSEIGNANT")
+                .requestMatchers("/api/stages", "/api/stages/**")
+                    .hasRole("ADMIN")
 
                 .requestMatchers(
                     "/mes-stages",
@@ -96,8 +126,6 @@ public class SecurityConfig {
                     "/stages/*/observations"
                 ).hasAnyRole("ADMIN", "ENSEIGNANT")
 
-                // Première étape :
-                // seul ADMIN gère les modules existants
                 .anyRequest()
                     .hasRole("ADMIN")
             )
@@ -109,10 +137,21 @@ public class SecurityConfig {
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                     response.setCharacterEncoding(StandardCharsets.UTF_8.name());
                     json.writeValue(response.getOutputStream(),
-                        ApiError.de(status, "Authentification requise. Connectez-vous avec le compte ADMIN."));
+                        ApiError.de(status, "Authentification requise."));
                 }, routesApi)
                 .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"),
                     AnyRequestMatcher.INSTANCE)
+                .accessDeniedHandler((request, response, exception) -> {
+                    if (!routesApi.matches(request)) {
+                        refusSsr.handle(request, response, exception);
+                        return;
+                    }
+                    HttpStatus status = HttpStatus.FORBIDDEN;
+                    response.setStatus(status.value());
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                    json.writeValue(response.getOutputStream(), ApiError.de(status, "Accès interdit."));
+                })
             )
 
             // Login fourni par Spring Security

@@ -17,12 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import tn.iit.gestionstages.dto.StageRequest;
 import tn.iit.gestionstages.dto.StageResponse;
-import tn.iit.gestionstages.dto.StageResponse.EnseignantAffecte;
-import tn.iit.gestionstages.dto.StageResponse.EntrepriseAffectee;
-import tn.iit.gestionstages.dto.StageResponse.EtudiantAffecte;
-import tn.iit.gestionstages.entity.Enseignant;
-import tn.iit.gestionstages.entity.Entreprise;
-import tn.iit.gestionstages.entity.Etudiant;
 import tn.iit.gestionstages.entity.Stage;
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
 import tn.iit.gestionstages.service.StageService;
@@ -39,13 +33,13 @@ public class StageRestController {
 
     @GetMapping
     public List<StageResponse> listerStages() {
-        return stageService.listerStages().stream().map(this::toResponse).toList();
+        return stageService.listerStages().stream().map(StageResponse::depuis).toList();
     }
 
     @GetMapping("/{id}")
     public StageResponse chercherStage(@PathVariable("id") Long id) {
         return stageService.chercherStage(id)
-                .map(this::toResponse)
+                .map(StageResponse::depuis)
                 .orElseThrow(() -> new ResourceNotFoundException("Stage introuvable"));
     }
 
@@ -54,12 +48,12 @@ public class StageRestController {
         Stage stage = stageService.ajouterStage(toEntity(request),
                 request.etudiantId(), request.enseignantId(), request.entrepriseId());
         return ResponseEntity.created(URI.create("/api/stages/" + stage.getId()))
-                .body(toResponse(stage));
+                .body(StageResponse.depuis(stage));
     }
 
     @PutMapping("/{id}")
     public StageResponse modifierStage(@PathVariable("id") Long id, @Valid @RequestBody StageRequest request) {
-        return toResponse(stageService.modifierStage(id, toEntity(request),
+        return StageResponse.depuis(stageService.modifierStage(id, toEntity(request),
                 request.etudiantId(), request.enseignantId(), request.entrepriseId()));
     }
 
@@ -77,13 +71,4 @@ public class StageRestController {
         return stage;
     }
 
-    private StageResponse toResponse(Stage stage) {
-        Etudiant etudiant = stage.getEtudiant();
-        Enseignant enseignant = stage.getEnseignant();
-        Entreprise entreprise = stage.getEntreprise();
-        return new StageResponse(stage.getId(), stage.getSujet(), stage.getDateDebut(), stage.getDateFin(),
-                new EtudiantAffecte(etudiant.getId(), etudiant.getMatricule(), etudiant.getNom(), etudiant.getPrenom()),
-                new EnseignantAffecte(enseignant.getId(), enseignant.getNom(), enseignant.getPrenom()),
-                new EntrepriseAffectee(entreprise.getId(), entreprise.getNom()));
-    }
 }

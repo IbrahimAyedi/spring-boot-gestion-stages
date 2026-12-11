@@ -144,7 +144,7 @@ class MesStagesSuiviSecurityTest {
                 any(Reunion.class));
         verify(reunionService).supprimerReunion(any(Authentication.class), eq(STAGE_ID), eq(FOLLOW_UP_ID));
         verify(observationService)
-                .ajouterObservation(org.mockito.ArgumentMatchers.eq(STAGE_ID), any(Observation.class));
+                .ajouterObservation(any(Authentication.class), eq(STAGE_ID), any(Observation.class));
     }
 
     @Test

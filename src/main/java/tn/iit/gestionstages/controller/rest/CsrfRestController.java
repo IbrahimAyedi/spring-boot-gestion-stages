@@ -15,7 +15,7 @@ public class CsrfRestController {
         String token
     ) {}
 
-    @GetMapping("/api/csrf")
+    @GetMapping({"/api/csrf", "/api/session/csrf"})
     public ResponseEntity<CsrfResponse> getCsrfToken(
             CsrfToken csrfToken) {
 

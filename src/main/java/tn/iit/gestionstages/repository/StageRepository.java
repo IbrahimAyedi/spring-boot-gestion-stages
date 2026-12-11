@@ -23,7 +23,7 @@ public interface StageRepository
     // Stages d'un étudiant
     List<Stage> findByEtudiant_Id(Long etudiantId);
 
-    @EntityGraph(attributePaths = {"etudiant", "entreprise"})
+    @EntityGraph(attributePaths = {"etudiant", "enseignant", "entreprise"})
     List<Stage> findByEnseignant_IdOrderByIdAsc(Long enseignantId);
 
     // Stages encadrés par un enseignant
@@ -33,7 +33,7 @@ public interface StageRepository
     List<Stage> findByEntreprise_Id(Long entrepriseId);
 
     // Stages d'un étudiant, du plus récent au plus ancien
-    @EntityGraph(attributePaths = {"entreprise", "enseignant"})
+    @EntityGraph(attributePaths = {"etudiant", "enseignant", "entreprise"})
     List<Stage> findByEtudiant_IdOrderByDateDebutDesc(
             Long etudiantId
     );
@@ -44,9 +44,12 @@ public interface StageRepository
 
     boolean existsByIdAndEnseignant_Id(Long stageId, Long enseignantId);
 
-    @EntityGraph(attributePaths = {"entreprise", "enseignant"})
+    boolean existsByIdAndEtudiant_Id(Long stageId, Long etudiantId);
+
+    @EntityGraph(attributePaths = {"etudiant", "enseignant", "entreprise"})
     Optional<Stage> findByIdAndEtudiant_Id(Long stageId, Long etudiantId);
 
+    @EntityGraph(attributePaths = {"etudiant", "enseignant", "entreprise"})
     Optional<Stage> findByIdAndEnseignant_Id(Long stageId, Long enseignantId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -56,4 +59,8 @@ public interface StageRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Stage s where s.id = :stageId and s.enseignant.id = :enseignantId")
     Optional<Stage> verrouillerStageEnseignant(Long stageId, Long enseignantId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Stage s where s.id = :stageId and s.etudiant.id = :etudiantId")
+    Optional<Stage> verrouillerStageEtudiant(Long stageId, Long etudiantId);
 }
