@@ -329,24 +329,26 @@
   margin: 0 0 7px;
 }
 
-.section-heading p {
-  margin: 0;
-  color: #8390a2;
-  font-size: 13px;
+.section-heading-with-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 /* STATISTICS */
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
 
 .stat-card {
   background: white;
   border: 1px solid #e7ecf4;
-  padding: 24px;
+  padding: clamp(16px, 1.6vw, 24px);
   border-radius: 17px;
   min-width: 0;
 }
@@ -367,6 +369,7 @@
 .stat-icon {
   width: 42px;
   height: 42px;
+  flex-shrink: 0;
   border-radius: 12px;
   display: grid;
   place-items: center;
@@ -381,9 +384,10 @@
   color: #1c3354;
 }
 
-.stat-note {
-  font-size: 11px;
-  color: #9aa7b6;
+@media (max-width: 1150px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* MODULES */
@@ -462,19 +466,6 @@
   color: #a5b1c1;
 }
 
-.info-banner {
-  margin-top: 25px;
-  padding: 18px 20px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #45638d;
-  background: #eaf2ff;
-  border: 1px solid #d7e7ff;
-  border-radius: 13px;
-  font-size: 12px;
-}
-
 /* MODULE PAGES */
 
 .page-title {
@@ -508,49 +499,6 @@
   font-size: 13px;
   color: #8390a2;
   margin: 0;
-}
-
-.module-placeholder {
-  margin-top: 15px;
-  padding: 70px 30px;
-  text-align: center;
-  background: white;
-  border: 1px solid #e7ecf4;
-  border-radius: 20px;
-}
-
-.placeholder-icon {
-  width: 75px;
-  height: 75px;
-  display: grid;
-  place-items: center;
-  margin: 0 auto 20px;
-  color: #356bd0;
-  background: #eaf2ff;
-  border-radius: 20px;
-}
-
-.module-placeholder h2 {
-  color: #1c3050;
-  font-size: 21px;
-}
-
-.module-placeholder p {
-  max-width: 460px;
-  color: #8390a2;
-  line-height: 1.8;
-  font-size: 13px;
-  margin: 10px auto 22px;
-}
-
-.endpoint-label {
-  display: inline-block;
-  background: #eef3fa;
-  color: #47658c;
-  font-family: monospace;
-  font-size: 12px;
-  padding: 9px 13px;
-  border-radius: 8px;
 }
 
 .footer {
@@ -659,7 +607,7 @@
   }
 }
 
-/* STUDENTS PAGE */
+/* LISTES ET FORMULAIRES DE GESTION */
 
 .students-panel {
   background: white;
@@ -755,6 +703,7 @@
   border-bottom: 1px solid #eef1f5;
   color: #52657e;
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .students-table tbody tr:hover {
@@ -777,6 +726,22 @@
 
 .student-edit:hover:not(:disabled) {
   background: #edf4ff;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 112px;
+}
+
+.student-edit.action-danger {
+  border-color: #f5cfd5;
+  color: #b42334;
+}
+
+.student-edit.action-danger:hover:not(:disabled) {
+  background: #fff1f2;
 }
 
 .student-edit:disabled,
@@ -870,8 +835,10 @@
   font-weight: 600;
 }
 
-.student-field input {
+.student-field input,
+.student-field select {
   width: 100%;
+  min-width: 0;
   padding: 12px 14px;
   border-radius: 9px;
   border: 1px solid #d9e3f1;
@@ -880,11 +847,12 @@
   font-size: 13px;
 }
 
-.student-field input:focus {
+.student-field input:focus,
+.student-field select:focus {
   outline: 2px solid #a3c3ff;
 }
 
-.student-field input[aria-invalid="true"] {
+.student-field [aria-invalid="true"] {
   border-color: #dc5264;
 }
 
@@ -924,6 +892,36 @@
 
 .form-submit:hover {
   background: #1d4ed8;
+}
+
+.form-danger {
+  background: #b42334;
+}
+
+.form-danger:hover:not(:disabled) {
+  background: #8f1b2a;
+}
+
+.confirmation-suppression p,
+.stage-detail h3,
+.stage-detail dd {
+  overflow-wrap: anywhere;
+}
+
+.stage-detail dt {
+  color: #334968;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stage-detail dd {
+  margin: 5px 0 0;
+  color: #52657e;
+}
+
+.student-form .students-error {
+  margin-top: 16px;
+  padding: 14px;
 }
 
 .form-success {
@@ -1210,24 +1208,6 @@
   margin-bottom: 18px;
   padding: 14px 18px;
   text-align: left;
-}
-
-.module-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.module-badge-soon {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #eef3fa;
-  color: #47658c;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
 }
 
 @media (max-width: 740px) {

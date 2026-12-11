@@ -5,7 +5,6 @@ import {
   Building2,
   ChevronRight,
   CircleCheck,
-  Database,
   ExternalLink,
   GraduationCap,
   Layers3,
@@ -16,8 +15,11 @@ import {
 } from "lucide-react";
 
 import EcranSession from "./components/EcranSession";
+import EnseignantsPage from "./components/EnseignantsPage";
+import EntreprisesPage from "./components/EntreprisesPage";
 import EtudiantsPage from "./components/EtudiantsPage";
-import ModuleEnPreparation from "./components/ModuleEnPreparation";
+import StagesPage from "./components/StagesPage";
+import StatistiquesDashboard from "./components/StatistiquesDashboard";
 import {
   LOGOUT_REDIRECT_URL,
   SSR_DASHBOARD_URL,
@@ -32,101 +34,43 @@ import "./App.css";
 const navigation = [
   {
     id: "Tableau de bord",
-    label: "Tableau de bord",
     icon: LayoutDashboard,
   },
   {
     id: "Étudiants",
-    label: "Étudiants",
     icon: GraduationCap,
+    page: EtudiantsPage,
+    theme: "blue",
     title: "Gestion des étudiants",
     description: "Consultez et gérez les dossiers étudiants.",
   },
   {
     id: "Enseignants",
-    label: "Enseignants",
     icon: UsersRound,
+    page: EnseignantsPage,
+    theme: "purple",
     title: "Gestion des enseignants",
     description: "Administration des encadrants pédagogiques.",
-    placeholder: {
-      titre: "Module Enseignants en préparation",
-      description:
-        "Ce module sera connecté aux opérations REST /api/enseignants dans la prochaine phase.",
-      endpoint: "GET / POST / PUT / DELETE /api/enseignants",
-    },
   },
   {
     id: "Entreprises",
-    label: "Entreprises",
     icon: Building2,
+    page: EntreprisesPage,
+    theme: "blue",
     title: "Gestion des entreprises",
     description: "Administration des entreprises d'accueil.",
-    placeholder: {
-      titre: "Module Entreprises en préparation",
-      description:
-        "Ce module sera connecté aux opérations REST /api/entreprises dans la prochaine phase.",
-      endpoint: "GET / POST / PUT / DELETE /api/entreprises",
-    },
   },
   {
     id: "Stages",
-    label: "Stages",
     icon: BriefcaseBusiness,
+    page: StagesPage,
+    theme: "purple",
     title: "Gestion des stages",
     description: "Organisation des stages et des affectations.",
-    placeholder: {
-      titre: "Module Stages en préparation",
-      description:
-        "La gestion des stages et des affectations sera connectée à son API REST dans une prochaine étape.",
-      endpoint: "GET / POST / PUT / DELETE /api/stages",
-    },
   },
 ];
 
-const statistics = [
-  { label: "Étudiants", icon: GraduationCap },
-  { label: "Stages", icon: BriefcaseBusiness },
-  { label: "Encadrants", icon: UsersRound },
-];
-
-const modules = [
-  {
-    label: "Étudiants",
-    title: "Gestion des étudiants",
-    description:
-      "Consulter les dossiers, ajouter et modifier les informations des étudiants.",
-    icon: GraduationCap,
-    theme: "blue",
-    disponible: true,
-  },
-  {
-    label: "Enseignants",
-    title: "Gestion des enseignants",
-    description:
-      "Module à venir : gestion des encadrants pédagogiques.",
-    icon: UsersRound,
-    theme: "purple",
-    disponible: false,
-  },
-  {
-    label: "Entreprises",
-    title: "Gestion des entreprises",
-    description:
-      "Module à venir : gestion des organismes d'accueil.",
-    icon: Building2,
-    theme: "blue",
-    disponible: false,
-  },
-  {
-    label: "Stages",
-    title: "Suivi des stages",
-    description:
-      "Module à venir : affectations et suivi des stages.",
-    icon: BriefcaseBusiness,
-    theme: "purple",
-    disponible: false,
-  },
-];
+const modules = navigation.filter(({ page }) => page);
 
 function initialesUtilisateur(username) {
   if (!username) return "AD";
@@ -230,10 +174,11 @@ function App() {
     navigation.find((item) => item.id === activePage) || navigation[0];
   const isHome = pageCourante.id === "Tableau de bord";
   const ActiveIcon = pageCourante.icon;
+  const PageGestion = pageCourante.page;
 
   return (
     <div className="app-shell">
-      {/* SIDEBAR */}
+      {/* Navigation latérale */}
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-logo">
@@ -249,7 +194,7 @@ function App() {
           <p className="menu-label">MENU PRINCIPAL</p>
 
           <nav aria-label="Navigation principale">
-            {navigation.map(({ id, label, icon: Icon }) => (
+            {navigation.map(({ id, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -258,7 +203,7 @@ function App() {
                 onClick={() => setActivePage(id)}
               >
                 <Icon size={19} />
-                <span>{label}</span>
+                <span>{id}</span>
                 {activePage === id && (
                   <ChevronRight className="nav-chevron" size={16} />
                 )}
@@ -277,7 +222,6 @@ function App() {
         </div>
       </aside>
 
-      {/* MAIN CONTENT */}
       <main className="main-content">
         <header className="topbar">
           <div className="breadcrumb">
@@ -326,7 +270,7 @@ function App() {
 
           {isHome ? (
             <>
-              {/* HERO */}
+              {/* Présentation du tableau de bord */}
               <section className="hero">
                 <div className="hero-content">
                   <span className="hero-eyebrow">
@@ -374,69 +318,35 @@ function App() {
                 </div>
               </section>
 
-              {/* STATISTICS */}
-              <div className="section-heading">
-                <div>
-                  <h2>Vue d’ensemble</h2>
-                  <p>
-                    Les indicateurs statistiques seront connectés lors de la
-                    phase dédiée au tableau de bord.
-                  </p>
-                </div>
-              </div>
+              <StatistiquesDashboard />
 
-              <div className="stats-grid">
-                {statistics.map(({ label, icon: Icon }) => (
-                  <article className="stat-card" key={label}>
-                    <div className="stat-top">
-                      <span className="stat-label">{label}</span>
-                      <div className="stat-icon">
-                        <Icon size={21} />
-                      </div>
-                    </div>
-
-                    <strong className="stat-value">—</strong>
-
-                    <span className="stat-note">Module statistique à venir</span>
-                  </article>
-                ))}
-              </div>
-
-              {/* MODULES */}
               <div className="section-heading modules-heading">
                 <div>
                   <h2>Modules de gestion</h2>
-                  <p>Accédez aux espaces d’administration de la plateforme.</p>
                 </div>
               </div>
 
               <div className="modules-grid">
                 {modules.map(
                   ({
-                    label,
+                    id,
                     title,
                     description,
                     icon: Icon,
                     theme,
-                    disponible,
                   }) => (
                     <button
-                      key={label}
+                      key={id}
                       className="module-card"
                       type="button"
-                      onClick={() => setActivePage(label)}
+                      onClick={() => setActivePage(id)}
                     >
                       <span className={`module-icon ${theme}`}>
                         <Icon size={26} />
                       </span>
 
                       <span className="module-info">
-                        <strong className="module-title-row">
-                          {title}
-                          {!disponible && (
-                            <span className="module-badge-soon">À venir</span>
-                          )}
-                        </strong>
+                        <strong>{title}</strong>
                         <span>{description}</span>
                       </span>
 
@@ -445,20 +355,9 @@ function App() {
                   )
                 )}
               </div>
-
-              {/* INFO */}
-              <div className="info-banner">
-                <Database size={20} />
-                <span>
-                  Le module Étudiants est connecté à l’API Spring Boot avec
-                  session sécurisée et protection CSRF. Les autres modules sont
-                  en cours de préparation.
-                </span>
-              </div>
             </>
           ) : (
             <>
-              {/* MODULE PAGE */}
               <section className="page-title">
                 <div className="page-title-icon">
                   <ActiveIcon size={28} />
@@ -471,15 +370,7 @@ function App() {
                 </div>
               </section>
 
-              {pageCourante.id === "Étudiants" ? (
-                <EtudiantsPage />
-              ) : (
-                <ModuleEnPreparation
-                  titre={pageCourante.placeholder.titre}
-                  description={pageCourante.placeholder.description}
-                  endpoint={pageCourante.placeholder.endpoint}
-                />
-              )}
+              <PageGestion />
             </>
           )}
 

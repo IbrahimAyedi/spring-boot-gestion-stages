@@ -1,5 +1,6 @@
 import {
   ApiError,
+  apiDelete,
   apiGet,
   apiPost,
   apiPut,
@@ -11,6 +12,10 @@ export async function listerEtudiants(signal) {
     throw new ApiError("Réponse API invalide.");
   }
   return etudiants;
+}
+
+export function supprimerEtudiant(id, signal) {
+  return apiDelete(`/api/etudiants/${encodeURIComponent(id)}`, { signal });
 }
 
 export function ajouterEtudiant(donnees, signal) {

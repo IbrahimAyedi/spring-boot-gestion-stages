@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import useSoumission from "../hooks/useSoumission";
 import ErreurEtudiant from "./ErreurEtudiant";
+
+const LONGUEUR_MAX = 255;
 
 const champs = [
   {
@@ -29,9 +32,9 @@ export default function EtudiantForm({
   );
 
   const [erreurs, setErreurs] = useState({});
-  const [erreurServeur, setErreurServeur] = useState(null);
-  const [enregistrement, setEnregistrement] = useState(false);
-  const soumissionEnCours = useRef(null);
+  const {
+    enCours: enregistrement, erreur: erreurServeur, soumettre, effacerErreur,
+  } = useSoumission();
   const champMatricule = useRef(null);
 
   useEffect(() => {
@@ -39,8 +42,6 @@ export default function EtudiantForm({
       champMatricule.current.focus();
     }
   }, [etudiant]);
-
-  useEffect(() => () => soumissionEnCours.current?.abort(), []);
 
   function modifierChamp(name, value) {
     setForm((ancien) => ({
@@ -53,7 +54,7 @@ export default function EtudiantForm({
       [name]: "",
     }));
 
-    setErreurServeur(null);
+    effacerErreur();
   }
 
   function collerMatricule(event) {
@@ -69,12 +70,8 @@ export default function EtudiantForm({
     }
   }
 
-  async function enregistrer(event) {
+  function enregistrer(event) {
     event.preventDefault();
-
-    if (soumissionEnCours.current) {
-      return;
-    }
 
     const nouvellesErreurs = {};
 
@@ -85,7 +82,6 @@ export default function EtudiantForm({
       ])
     );
 
-    // Validation côté React
     for (const champ of champs) {
       if (
         champ.name !== "matricule" &&
@@ -94,6 +90,9 @@ export default function EtudiantForm({
       ) {
         nouvellesErreurs[champ.name] =
           "Ce champ est obligatoire.";
+      } else if (champ.name !== "matricule" && donnees[champ.name].length > LONGUEUR_MAX) {
+        nouvellesErreurs[champ.name] =
+          `Utilisez au maximum ${LONGUEUR_MAX} caractères.`;
       }
     }
 
@@ -103,7 +102,7 @@ export default function EtudiantForm({
     }
 
     if (
-      donnees.email &&
+      donnees.email && !nouvellesErreurs.email &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donnees.email)
     ) {
       nouvellesErreurs.email =
@@ -116,22 +115,7 @@ export default function EtudiantForm({
       return;
     }
 
-    const controller = new AbortController();
-    soumissionEnCours.current = controller;
-    setEnregistrement(true);
-    setErreurServeur(null);
-
-    try {
-      const resultat = await onSave(donnees, controller.signal);
-      if (!controller.signal.aborted) onSaved(resultat);
-    } catch (error) {
-      if (!controller.signal.aborted && error.name !== "AbortError") {
-        setErreurServeur(error);
-      }
-    } finally {
-      soumissionEnCours.current = null;
-      if (!controller.signal.aborted) setEnregistrement(false);
-    }
+    soumettre((signal) => onSave(donnees, signal), onSaved);
   }
 
   return (
@@ -158,7 +142,7 @@ export default function EtudiantForm({
               ref={champ.name === "matricule" ? champMatricule : undefined}
               type={champ.type || "text"}
               inputMode={champ.inputMode}
-              maxLength={champ.maxLength}
+              maxLength={champ.maxLength ?? LONGUEUR_MAX}
               autoComplete={champ.autoComplete}
               value={form[champ.name]}
               onChange={(event) => modifierChamp(event.target.name, event.target.value)}

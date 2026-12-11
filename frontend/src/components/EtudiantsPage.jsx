@@ -1,237 +1,100 @@
-
-import { useEffect, useState } from "react";
-import {
-  Search,
-  RefreshCw,
-  GraduationCap,
-  Plus,
-  Pencil,
-} from "lucide-react";
-
+import { useState } from "react";
+import { GraduationCap } from "lucide-react";
+import useChargement from "../hooks/useChargement";
+import { listerEtudiants, supprimerEtudiant } from "../services/etudiantApi";
 import AjouterEtudiantForm from "./AjouterEtudiantForm";
+import ConfirmationSuppression from "./ConfirmationSuppression";
+import ListeGestion from "./ListeGestion";
 import ModifierEtudiantForm from "./ModifierEtudiantForm";
-import ErreurEtudiant from "./ErreurEtudiant";
-import { listerEtudiants } from "../services/etudiantApi";
+
+const libelles = {
+  titre: "Liste des étudiants",
+  chargement: "Chargement des étudiants…",
+  ajouter: "Ajouter un étudiant",
+  rechercher: "Rechercher un étudiant",
+  placeholder: "Rechercher par nom, matricule, filière…",
+  vide: "Aucun étudiant enregistré.",
+  sansResultat: "Aucun étudiant trouvé.",
+  compter: (nombre) => `${nombre} étudiant(s) enregistré(s)`,
+};
+
+const identifier = ({ prenom, nom, matricule }) => `${prenom} ${nom} (${matricule})`;
+const colonnes = [
+  {
+    cle: "nom",
+    titre: "Étudiant",
+    afficher: ({ prenom, nom }) => (
+      <div className="student-identity">
+        <span className="student-avatar"><GraduationCap size={18} aria-hidden="true" /></span>
+        <strong>{prenom} {nom}</strong>
+      </div>
+    ),
+  },
+  { cle: "matricule", titre: "Matricule" },
+  {
+    cle: "filiere",
+    titre: "Filière",
+    afficher: ({ filiere }) => <span className="student-filiere">{filiere || "—"}</span>,
+  },
+  { cle: "email", titre: "Email" },
+];
 
 export default function EtudiantsPage() {
-  const [etudiants, setEtudiants] = useState([]);
+  const liste = useChargement(listerEtudiants);
   const [recherche, setRecherche] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [erreur, setErreur] = useState(null);
   const [succes, setSucces] = useState("");
   const [formulaire, setFormulaire] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function chargerEtudiants() {
-      setLoading(true);
-      setErreur(null);
-
-      try {
-        const data = await listerEtudiants(controller.signal);
-        if (!controller.signal.aborted) {
-          setEtudiants(data);
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setEtudiants([]);
-          setErreur(error);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    chargerEtudiants();
-
-    return () => controller.abort();
-  }, [refreshKey]);
-
-  function etudiantAjoute() {
-    setRecherche("");
-    setFormulaire(null);
-    setSucces("Étudiant ajouté avec succès !");
-    setLoading(true);
-    setErreur(null);
-    setRefreshKey((valeur) => valeur + 1);
-  }
-
-  function ouvrirFormulaire(formulaireChoisi) {
+  function ouvrir(mode, etudiant) {
     setSucces("");
-    setFormulaire(formulaireChoisi);
+    setFormulaire({ mode, etudiant });
   }
 
-  function etudiantModifie(etudiantEnregistre) {
-    setEtudiants((liste) =>
-      liste.map((etudiant) =>
-        etudiant.id === etudiantEnregistre.id ? etudiantEnregistre : etudiant
-      )
-    );
+  function fermer() {
     setFormulaire(null);
-    setSucces("Étudiant modifié avec succès !");
   }
 
-  const resultats = etudiants.filter((etudiant) => {
-    const texte = [
-      etudiant.matricule,
-      etudiant.nom,
-      etudiant.prenom,
-      etudiant.email,
-      etudiant.filiere,
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-
-    return texte.includes(
-      recherche.toLowerCase().trim()
-    );
-  });
+  function actualiserApres(message) {
+    fermer();
+    setSucces(message);
+    liste.actualiser();
+  }
 
   return (
-    <section className="students-panel">
-      <div className="students-toolbar">
-        <div>
-          <h2>Liste des étudiants</h2>
-          <p>
-            {loading
-              ? "Chargement des étudiants..."
-              : erreur
-                ? "Liste indisponible"
-                : `${etudiants.length} étudiant(s) enregistré(s)`}
-          </p>
-        </div>
-
-        <div className="students-actions">
-          <button
-            type="button"
-            className="form-submit"
-            onClick={() => ouvrirFormulaire({ mode: "ajout" })}
-            disabled={loading || Boolean(erreur) || Boolean(formulaire)}
-          >
-            <Plus size={17} />
-            Ajouter un étudiant
-          </button>
-
-          <button
-            type="button"
-            className="students-refresh"
-            onClick={() =>
-              setRefreshKey((valeur) => valeur + 1)
-            }
-            disabled={loading || Boolean(formulaire)}
-          >
-            <RefreshCw size={16} />
-            Actualiser
-          </button>
-        </div>
-      </div>
-
-      {/* Formulaire placé sous la barre d'actions */}
+    <ListeGestion
+      liste={liste} libelles={libelles} colonnes={colonnes} identifier={identifier}
+      rechercherDans={({ matricule, nom, prenom, email, filiere }) => [
+        matricule, nom, prenom, `${prenom} ${nom}`, email, filiere,
+      ]}
+      recherche={recherche} surRechercher={setRecherche}
+      surAjouter={() => ouvrir("ajout")}
+      surModifier={(etudiant) => ouvrir("modification", etudiant)}
+      surSupprimer={(etudiant) => ouvrir("suppression", etudiant)}
+      actionOuverte={Boolean(formulaire)} succes={succes}
+    >
       {formulaire?.mode === "ajout" && (
         <AjouterEtudiantForm
-          onClose={() => setFormulaire(null)}
-          onCreated={etudiantAjoute}
+          onClose={fermer}
+          onCreated={() => {
+            setRecherche("");
+            actualiserApres("Étudiant ajouté avec succès !");
+          }}
         />
       )}
-
       {formulaire?.mode === "modification" && (
         <ModifierEtudiantForm
           etudiant={formulaire.etudiant}
-          onClose={() => setFormulaire(null)}
-          onUpdated={etudiantModifie}
+          onClose={fermer}
+          onUpdated={() => actualiserApres("Étudiant modifié avec succès !")}
         />
       )}
-
-      {succes && (
-        <p className="form-success" role="status">
-          {succes}
-        </p>
-      )}
-
-      <div className="students-search">
-        <Search size={19} />
-
-        <input
-          type="search"
-          placeholder="Rechercher par nom, matricule, filière..."
-          aria-label="Rechercher un étudiant"
-          value={recherche}
-          onChange={(event) =>
-            setRecherche(event.target.value)
-          }
+      {formulaire?.mode === "suppression" && (
+        <ConfirmationSuppression
+          libelle={identifier(formulaire.etudiant)} onClose={fermer}
+          onDelete={(signal) => supprimerEtudiant(formulaire.etudiant.id, signal)}
+          onDeleted={() => actualiserApres("Étudiant supprimé avec succès !")}
         />
-      </div>
-
-      {loading ? (
-        <div className="students-message">
-          Chargement des étudiants...
-        </div>
-      ) : erreur ? (
-        <ErreurEtudiant erreur={erreur} />
-      ) : resultats.length === 0 ? (
-        <div className="students-message">
-          Aucun étudiant trouvé.
-        </div>
-      ) : (
-        <div className="students-table-wrapper">
-          <table className="students-table">
-            <thead>
-              <tr>
-                <th>Étudiant</th>
-                <th>Matricule</th>
-                <th>Filière</th>
-                <th>Email</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {resultats.map((etudiant) => (
-                <tr key={etudiant.id}>
-                  <td>
-                    <div className="student-identity">
-                      <span className="student-avatar">
-                        <GraduationCap size={18} />
-                      </span>
-
-                      <strong>
-                        {etudiant.prenom} {etudiant.nom}
-                      </strong>
-                    </div>
-                  </td>
-
-                  <td>{etudiant.matricule}</td>
-
-                  <td>
-                    <span className="student-filiere">
-                      {etudiant.filiere || "—"}
-                    </span>
-                  </td>
-
-                  <td>{etudiant.email}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="student-edit"
-                      aria-label={`Modifier ${etudiant.prenom} ${etudiant.nom} (${etudiant.matricule})`}
-                      disabled={Boolean(formulaire)}
-                      onClick={() => ouvrirFormulaire({ mode: "modification", etudiant })}
-                    >
-                      <Pencil size={15} aria-hidden="true" />
-                      Modifier
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       )}
-    </section>
+    </ListeGestion>
   );
 }
