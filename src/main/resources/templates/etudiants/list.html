@@ -1,0 +1,290 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Gestion des étudiants</title>
+
+    <style>
+        /* ===== PAGE ===== */
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #1e293b;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        h1 {
+            color: #1d4ed8;
+            margin: 0 0 10px;
+        }
+
+        .description {
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+
+        /* ===== BOUTON AJOUTER ===== */
+
+        .btn-ajouter {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 12px 20px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            border-radius: 7px;
+            font-weight: bold;
+        }
+
+        .btn-ajouter:hover {
+            background: #1d4ed8;
+        }
+
+        /* ===== MESSAGES ===== */
+
+        .alert-success {
+            background: #dcfce7;
+            color: #166534;
+            padding: 12px 15px;
+            border-radius: 7px;
+            margin-top: 20px;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 12px 15px;
+            border-radius: 7px;
+            margin-top: 20px;
+        }
+
+        /* ===== TABLEAU ===== */
+
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 14px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #eff6ff;
+            color: #1e293b;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
+        /* ===== ACTIONS ===== */
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .actions form {
+            margin: 0;
+        }
+
+        .btn-modifier,
+        .btn-supprimer {
+            display: inline-block;
+            padding: 9px 14px;
+            border-radius: 6px;
+            color: white;
+            font-size: 13px;
+            font-weight: bold;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        /* Bouton Modifier */
+
+        .btn-modifier {
+            background: #f59e0b;
+        }
+
+        .btn-modifier:hover {
+            background: #d97706;
+        }
+
+        /* Bouton Supprimer */
+
+        .btn-supprimer {
+            background: #dc2626;
+        }
+
+        .btn-supprimer:hover {
+            background: #b91c1c;
+        }
+
+        /* ===== RESPONSIVE ===== */
+
+        @media (max-width: 650px) {
+            body {
+                padding: 15px;
+            }
+
+            .container {
+                padding: 18px;
+            }
+
+            table {
+                min-width: 850px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- ===== TITRE ===== -->
+
+    <h1>Gestion des étudiants</h1>
+
+    <p class="description">
+        Liste des étudiants enregistrés
+    </p>
+
+    <!-- ===== AJOUTER ===== -->
+
+    <a th:href="@{/etudiants/nouveau}" class="btn-ajouter">
+        + Ajouter un étudiant
+    </a>
+
+    <!-- ===== MESSAGE SUCCÈS ===== -->
+
+    <div class="alert-success"
+         th:if="${succes}"
+         th:text="${succes}">
+    </div>
+
+    <!-- ===== MESSAGE ERREUR ===== -->
+
+    <div class="alert-error"
+         th:if="${erreur}"
+         th:text="${erreur}">
+    </div>
+
+    <!-- ===== TABLEAU ===== -->
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Matricule</th>
+                    <th>Nom</th>
+                    <th>Prénom</th>
+                    <th>Email</th>
+                    <th>Filière</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <!-- Liste des étudiants -->
+
+                <tr th:each="etudiant : ${etudiants}">
+
+                    <td th:text="${etudiant.id}"></td>
+
+                    <td th:text="${etudiant.matricule}"></td>
+
+                    <td th:text="${etudiant.nom}"></td>
+
+                    <td th:text="${etudiant.prenom}"></td>
+
+                    <td th:text="${etudiant.email}"></td>
+
+                    <td th:text="${etudiant.filiere}"></td>
+
+                    <!-- Modifier et Supprimer -->
+
+                    <td>
+                        <div class="actions">
+
+                            <!-- Modifier -->
+
+                            <a class="btn-modifier"
+                               th:href="@{/etudiants/{id}/modifier(id=${etudiant.id})}">
+                                Modifier
+                            </a>
+
+                            <!-- Supprimer -->
+
+                            <form method="post"
+                                  th:action="@{/etudiants/{id}/supprimer(id=${etudiant.id})}"
+                                  onsubmit="return confirm('Voulez-vous vraiment supprimer cet étudiant ?');">
+
+                                <button type="submit"
+                                        class="btn-supprimer">
+                                    Supprimer
+                                </button>
+
+                            </form>
+
+                        </div>
+                    </td>
+
+                </tr>
+
+                <!-- Liste vide -->
+
+                <tr th:if="${#lists.isEmpty(etudiants)}">
+                    <td colspan="7" class="empty">
+                        Aucun étudiant enregistré.
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</body>
+</html>

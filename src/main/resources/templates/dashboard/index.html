@@ -1,0 +1,328 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard - Gestion des stages</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/dashboard.css}">
+</head>
+
+<body>
+
+<!-- ===== NAVIGATION ===== -->
+<header class="topbar">
+
+    <a class="brand" th:href="@{/dashboard}">
+        🎓 Gestion des stages
+    </a>
+
+    <nav class="nav-links">
+        <a th:href="@{/dashboard}" class="active">
+            Dashboard
+        </a>
+
+        <a th:if="${etudiant}" th:href="@{/mon-stage}">
+            Espace étudiant
+        </a>
+
+        <a th:if="${enseignant}" th:href="@{/mes-stages}">
+            Mes stages
+        </a>
+
+        <a th:if="${admin}" th:href="@{/etudiants}">Étudiants</a>
+
+        <a th:if="${admin}" th:href="@{/enseignants}">Enseignants</a>
+
+        <a th:if="${admin}" th:href="@{/entreprises}">Entreprises</a>
+
+        <a th:if="${admin}" th:href="@{/stages}">Stages</a>
+    </nav>
+
+
+        <!-- Déconnexion -->
+        <form method="post" th:action="@{/logout}">
+
+            <button type="submit" class="logout-btn">
+                Déconnexion
+            </button>
+
+        </form>
+
+
+</header>
+
+<main class="dashboard">
+
+    <!-- ===== BIENVENUE ===== -->
+    <section class="welcome">
+
+        <div>
+            <p class="eyebrow">TABLEAU DE BORD</p>
+
+            <h1>Gestion et suivi des stages</h1>
+
+            <p class="subtitle" th:if="${admin}">
+                Vue d'ensemble des étudiants,
+                enseignants, entreprises et stages.
+            </p>
+            <p class="subtitle" th:if="${enseignant}">
+                Consultez vos stages et leur suivi pédagogique.
+            </p>
+            <p class="subtitle" th:if="${etudiant}">
+                Consultez votre stage, sa progression et ses livrables.
+            </p>
+        </div>
+
+        <a class="btn btn-primary"
+           th:if="${admin}"
+           th:href="@{/stages/nouveau}">
+            + Nouveau stage
+        </a>
+
+    </section>
+
+    <!-- ===== STATISTIQUES PRINCIPALES ===== -->
+
+    <section class="section" th:if="${admin}">
+
+        <h2>Statistiques générales</h2>
+
+        <div class="stats-grid">
+
+            <!-- Étudiants -->
+            <a class="stat-card"
+               th:href="@{/etudiants}">
+
+                <div class="stat-icon">🎓</div>
+
+                <p>Étudiants</p>
+
+                <strong th:text="${stats.etudiants}">
+                    0
+                </strong>
+
+                <span>Voir les étudiants</span>
+            </a>
+
+            <!-- Enseignants -->
+            <a class="stat-card"
+               th:href="@{/enseignants}">
+
+                <div class="stat-icon">👨‍🏫</div>
+
+                <p>Enseignants</p>
+
+                <strong th:text="${stats.enseignants}">
+                    0
+                </strong>
+
+                <span>Voir les enseignants</span>
+            </a>
+
+            <!-- Entreprises -->
+            <a class="stat-card"
+               th:href="@{/entreprises}">
+
+                <div class="stat-icon">🏢</div>
+
+                <p>Entreprises</p>
+
+                <strong th:text="${stats.entreprises}">
+                    0
+                </strong>
+
+                <span>Voir les entreprises</span>
+            </a>
+
+            <!-- Stages -->
+            <a class="stat-card"
+               th:href="@{/stages}">
+
+                <div class="stat-icon">💼</div>
+
+                <p>Stages</p>
+
+                <strong th:text="${stats.stages}">
+                    0
+                </strong>
+
+                <span>Voir les stages</span>
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- ===== SUIVI DES STAGES ===== -->
+
+    <section class="section" th:if="${admin}">
+
+        <h2>Suivi pédagogique</h2>
+
+        <p class="section-description">
+            Activités enregistrées dans tous les stages.
+        </p>
+
+        <div class="stats-grid">
+
+            <!-- Réunions -->
+            <div class="stat-card secondary">
+
+                <div class="stat-icon">📅</div>
+
+                <p>Réunions de suivi</p>
+
+                <strong th:text="${stats.reunions}">
+                    0
+                </strong>
+
+                <span>Réunions enregistrées</span>
+            </div>
+
+            <!-- Observations -->
+            <div class="stat-card secondary">
+
+                <div class="stat-icon">📝</div>
+
+                <p>Observations</p>
+
+                <strong th:text="${stats.observations}">
+                    0
+                </strong>
+
+                <span>Observations enregistrées</span>
+            </div>
+
+            <!-- Étapes -->
+            <div class="stat-card secondary">
+
+                <div class="stat-icon">✅</div>
+
+                <p>Étapes de stage</p>
+
+                <strong th:text="${stats.etapes}">
+                    0
+                </strong>
+
+                <span>Étapes enregistrées</span>
+            </div>
+
+            <!-- Livrables -->
+            <div class="stat-card secondary">
+
+                <div class="stat-icon">📄</div>
+
+                <p>Livrables</p>
+
+                <strong th:text="${stats.livrables}">
+                    0
+                </strong>
+
+                <span>Documents référencés</span>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- ===== ACCES RAPIDE ===== -->
+
+    <section class="section" th:if="${admin}">
+
+        <h2>Accès rapide</h2>
+
+        <div class="quick-grid">
+
+            <a class="quick-card"
+               th:href="@{/etudiants/nouveau}">
+
+                <span class="quick-icon">🎓</span>
+
+                <div>
+                    <strong>Ajouter un étudiant</strong>
+                    <p>Enregistrer un nouvel étudiant</p>
+                </div>
+
+                <span class="arrow">→</span>
+            </a>
+
+            <a class="quick-card"
+               th:href="@{/enseignants/nouveau}">
+
+                <span class="quick-icon">👨‍🏫</span>
+
+                <div>
+                    <strong>Ajouter un enseignant</strong>
+                    <p>Enregistrer un encadrant</p>
+                </div>
+
+                <span class="arrow">→</span>
+            </a>
+
+            <a class="quick-card"
+               th:href="@{/entreprises/nouveau}">
+
+                <span class="quick-icon">🏢</span>
+
+                <div>
+                    <strong>Ajouter une entreprise</strong>
+                    <p>Enregistrer une entreprise d'accueil</p>
+                </div>
+
+                <span class="arrow">→</span>
+            </a>
+
+            <a class="quick-card"
+               th:href="@{/stages/nouveau}">
+
+                <span class="quick-icon">💼</span>
+
+                <div>
+                    <strong>Créer un stage</strong>
+                    <p>Affecter étudiant et encadrant</p>
+                </div>
+
+                <span class="arrow">→</span>
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- ===== INFORMATIONS ===== -->
+
+    <section class="info-panel" th:if="${admin}">
+
+        <div>
+            <h2>Suivi détaillé des stages</h2>
+
+            <p>
+                Pour gérer les réunions, observations,
+                étapes et livrables, ouvrez la liste
+                des stages et sélectionnez
+                le suivi correspondant.
+            </p>
+        </div>
+
+        <a class="btn btn-primary"
+           th:href="@{/stages}">
+            Accéder aux stages
+        </a>
+
+    </section>
+
+</main>
+
+<footer>
+    Gestion des stages et suivi des étudiants
+    — Projet Spring Boot
+</footer>
+
+</body>
+</html>

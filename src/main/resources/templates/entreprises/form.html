@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Formulaire entreprise</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container container-small">
+
+    <!-- Navigation -->
+    <nav class="breadcrumb">
+
+        <a th:href="@{/entreprises}">
+            Entreprises
+        </a>
+
+        <span> / Formulaire</span>
+
+    </nav>
+
+    <!-- Titre dynamique -->
+    <h1 th:text="${editId != null}
+        ? 'Modifier une entreprise'
+        : 'Ajouter une entreprise'">
+
+        Formulaire entreprise
+
+    </h1>
+
+    <p class="description">
+        Complétez les informations de l'entreprise.
+    </p>
+
+    <!-- Formulaire -->
+    <form method="post"
+          th:object="${entrepriseForm}"
+          th:action="${editId != null}
+            ? @{/entreprises/{id}/modifier(id=${editId})}
+            : @{/entreprises}">
+
+        <!-- Erreurs métier -->
+        <div class="alert alert-error"
+             th:if="${#fields.hasGlobalErrors()}">
+
+            <p th:each="err : ${#fields.globalErrors()}"
+               th:text="${err}">
+            </p>
+
+        </div>
+
+        <!-- Nom -->
+        <div class="form-group">
+
+            <label for="nom">
+                Nom de l'entreprise *
+            </label>
+
+            <input id="nom"
+                   type="text"
+                   placeholder="Ex : Tunisie Telecom"
+                   th:field="*{nom}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('nom')}"
+               th:errors="*{nom}">
+            </p>
+
+        </div>
+
+        <!-- Adresse -->
+        <div class="form-group">
+
+            <label for="adresse">
+                Adresse
+            </label>
+
+            <input id="adresse"
+                   type="text"
+                   placeholder="Ex : Sfax, Tunisie"
+                   th:field="*{adresse}">
+
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+
+            <label for="email">
+                Email
+            </label>
+
+            <input id="email"
+                   type="email"
+                   placeholder="Ex : contact@example.com"
+                   th:field="*{email}">
+
+            <p class="field-error"
+               th:if="${#fields.hasErrors('email')}"
+               th:errors="*{email}">
+            </p>
+
+        </div>
+
+        <!-- Téléphone -->
+        <div class="form-group">
+
+            <label for="telephone">
+                Téléphone
+            </label>
+
+            <input id="telephone"
+                   type="tel"
+                   placeholder="Ex : 74000000"
+                   th:field="*{telephone}">
+
+        </div>
+
+        <!-- Boutons -->
+        <div class="form-actions">
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Enregistrer
+            </button>
+
+            <a th:href="@{/entreprises}"
+               class="btn btn-secondary">
+                Annuler
+            </a>
+
+        </div>
+
+    </form>
+
+</main>
+
+</body>
+</html>

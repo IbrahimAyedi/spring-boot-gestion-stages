@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espace étudiant - Gestion des stages</title>
+    <link rel="stylesheet" th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+<main class="container">
+    <nav class="breadcrumb">
+        <a th:href="@{/dashboard}">Tableau de bord</a>
+        <span> / Espace étudiant</span>
+    </nav>
+
+    <div class="page-header">
+        <div>
+            <h1>Espace étudiant</h1>
+            <p>Bienvenue, <strong th:text="${username}">étudiant</strong></p>
+        </div>
+    </div>
+
+    <div class="alert alert-info" th:if="${#lists.isEmpty(stages)}">
+        Aucun stage ne vous est attribué pour le moment.
+    </div>
+
+    <div class="table-wrapper" th:unless="${#lists.isEmpty(stages)}">
+        <table>
+            <thead>
+            <tr>
+                <th>Sujet</th>
+                <th>Date de début</th>
+                <th>Date de fin</th>
+                <th>Progression</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="stage : ${stages}">
+                <td th:text="${stage.sujet}"></td>
+                <td th:text="${stage.dateDebut}"></td>
+                <td th:text="${stage.dateFin}"></td>
+                <td>
+                    <a class="btn btn-primary"
+                       th:href="@{/mon-stage/{stageId}(stageId=${stage.id})}">
+                        Consulter le suivi
+                    </a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

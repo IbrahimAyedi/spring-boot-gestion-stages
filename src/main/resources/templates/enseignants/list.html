@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Gestion des enseignants</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container">
+
+    <nav class="breadcrumb">
+        <a th:href="@{/}">Accueil</a>
+        <span> / Enseignants</span>
+    </nav>
+
+    <div class="page-header">
+        <div>
+            <h1>Gestion des enseignants</h1>
+            <p>Liste des enseignants encadrants</p>
+        </div>
+
+        <a class="btn btn-primary"
+           th:href="@{/enseignants/nouveau}">
+            + Ajouter un enseignant
+        </a>
+    </div>
+
+    <!-- Message de succès -->
+    <div class="alert alert-success"
+         th:if="${succes}"
+         th:text="${succes}">
+    </div>
+
+    <!-- Message d'erreur -->
+    <div class="alert alert-error"
+         th:if="${erreur}"
+         th:text="${erreur}">
+    </div>
+
+    <!-- Liste des enseignants -->
+    <div class="table-wrapper">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nom</th>
+                    <th>Prénom</th>
+                    <th>Email</th>
+                    <th>Spécialité</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr th:each="enseignant : ${enseignants}">
+
+                    <td th:text="${enseignant.id}"></td>
+
+                    <td th:text="${enseignant.nom}"></td>
+
+                    <td th:text="${enseignant.prenom}"></td>
+
+                    <td th:text="${enseignant.email}"></td>
+
+                    <td th:text="${enseignant.specialite}"></td>
+
+                    <td>
+                        <div class="actions">
+
+                            <!-- Modifier -->
+                            <a class="btn btn-edit"
+                               th:href="@{/enseignants/{id}/modifier(id=${enseignant.id})}">
+                                Modifier
+                            </a>
+
+                            <!-- Supprimer -->
+                            <form method="post"
+                                  th:action="@{/enseignants/{id}/supprimer(id=${enseignant.id})}"
+                                  onsubmit="return confirm('Voulez-vous vraiment supprimer cet enseignant ?');">
+
+                                <button type="submit"
+                                        class="btn btn-delete">
+                                    Supprimer
+                                </button>
+
+                            </form>
+
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Liste vide -->
+                <tr th:if="${#lists.isEmpty(enseignants)}">
+                    <td colspan="6" class="empty">
+                        Aucun enseignant enregistré.
+                    </td>
+                </tr>
+
+            </tbody>
+        </table>
+
+    </div>
+
+</main>
+
+</body>
+</html>

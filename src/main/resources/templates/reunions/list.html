@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Réunions de suivi</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container">
+
+    <nav class="breadcrumb">
+        <a th:href="${returnUrl}">Retour</a>
+        <span> / Réunions de suivi</span>
+    </nav>
+
+    <div class="page-header">
+        <div>
+            <h1>Réunions de suivi</h1>
+            <p>
+                Stage :
+                <strong th:text="${stage.sujet}"></strong>
+            </p>
+        </div>
+
+        <a class="btn btn-primary"
+           th:href="@{/stages/{sid}/reunions/nouveau(sid=${stageId})}">
+            + Ajouter une réunion
+        </a>
+    </div>
+
+    <!-- Messages -->
+    <div class="alert alert-success"
+         th:if="${succes}"
+         th:text="${succes}">
+    </div>
+
+    <div class="alert alert-error"
+         th:if="${erreur}"
+         th:text="${erreur}">
+    </div>
+
+    <!-- Tableau -->
+    <div class="table-wrapper">
+
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Sujet</th>
+                <th>Date et heure</th>
+                <th>Compte rendu</th>
+                <th th:if="${admin}">Actions</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr th:each="reunion : ${reunions}">
+
+                <td th:text="${reunion.id}"></td>
+
+                <td th:text="${reunion.sujet}"></td>
+
+                <td th:text="${#temporals.format(reunion.dateReunion, 'dd/MM/yyyy HH:mm')}"></td>
+
+                <td class="compte-rendu"
+                    th:text="${reunion.compteRendu}">
+                </td>
+
+                <td th:if="${admin}">
+                    <div class="actions">
+
+                        <a class="btn btn-edit"
+                           th:href="@{/stages/{sid}/reunions/{rid}/modifier(sid=${stageId},rid=${reunion.id})}">
+                            Modifier
+                        </a>
+
+                        <form method="post"
+                              th:action="@{/stages/{sid}/reunions/{rid}/supprimer(sid=${stageId},rid=${reunion.id})}"
+                              onsubmit="return confirm('Supprimer cette réunion ?');">
+
+                            <button type="submit"
+                                    class="btn btn-delete">
+                                Supprimer
+                            </button>
+
+                        </form>
+
+                    </div>
+                </td>
+
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(reunions)}">
+                <td th:colspan="${admin ? 5 : 4}" class="empty">
+                    Aucune réunion enregistrée pour ce stage.
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+    </div>
+
+</main>
+
+</body>
+</html>

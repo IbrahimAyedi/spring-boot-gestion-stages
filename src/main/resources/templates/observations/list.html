@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Observations et recommandations</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/enseignants.css}">
+</head>
+
+<body>
+
+<main class="container">
+
+    <!-- Navigation -->
+    <nav class="breadcrumb">
+        <a th:href="${returnUrl}">Retour</a>
+        <span> / Observations</span>
+    </nav>
+
+    <!-- En-tête -->
+    <div class="page-header">
+
+        <div>
+            <h1>Observations et recommandations</h1>
+
+            <p>
+                Stage :
+                <strong th:text="${stage.sujet}"></strong>
+            </p>
+        </div>
+
+        <a class="btn btn-primary"
+           th:href="@{/stages/{sid}/observations/nouveau(sid=${stageId})}">
+            + Ajouter une observation
+        </a>
+
+    </div>
+
+    <!-- Messages -->
+    <div class="alert alert-success"
+         th:if="${succes}"
+         th:text="${succes}">
+    </div>
+
+    <div class="alert alert-error"
+         th:if="${erreur}"
+         th:text="${erreur}">
+    </div>
+
+    <!-- Tableau -->
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Observation</th>
+                    <th>Recommandation</th>
+                    <th th:if="${admin}">Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr th:each="obs : ${observations}">
+
+                    <td th:text="${obs.id}"></td>
+
+                    <td th:text="${#temporals.format(
+                        obs.dateObservation,
+                        'dd/MM/yyyy HH:mm'
+                    )}"></td>
+
+                    <td class="compte-rendu"
+                        th:text="${obs.contenu}"></td>
+
+                    <td class="compte-rendu"
+                        th:text="${obs.recommandation}"></td>
+
+                    <td th:if="${admin}">
+                        <div class="actions">
+
+                            <!-- Modifier -->
+                            <a class="btn btn-edit"
+                               th:href="@{/stages/{sid}/observations/{id}/modifier(sid=${stageId},id=${obs.id})}">
+                                Modifier
+                            </a>
+
+                            <!-- Supprimer -->
+                            <form method="post"
+                                  th:action="@{/stages/{sid}/observations/{id}/supprimer(sid=${stageId},id=${obs.id})}"
+                                  onsubmit="return confirm('Supprimer cette observation ?');">
+
+                                <button type="submit"
+                                        class="btn btn-delete">
+                                    Supprimer
+                                </button>
+
+                            </form>
+
+                        </div>
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(observations)}">
+                    <td th:colspan="${admin ? 5 : 4}" class="empty">
+                        Aucune observation pour ce stage.
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</main>
+
+</body>
+</html>
