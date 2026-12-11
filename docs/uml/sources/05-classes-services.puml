@@ -1,0 +1,137 @@
+@startuml
+set separator none
+skinparam linetype polyline
+skinparam nodesep 20
+skinparam ranksep 35
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    HeaderBackgroundColor #EFF6FF
+    FontColor #0F172A
+    ArrowColor #334155
+}
+skinparam interface {
+    BackgroundColor #F0FDFA
+    BorderColor #0F766E
+}
+
+title Diagramme de classes — Services administratifs, statistiques et authentification
+
+interface UserDetailsService <<Spring Security>> {
+    + loadUserByUsername(username : String) : UserDetails
+}
+
+package "tn.iit.gestionstages.service (Administration & Sécurité)" {
+
+    class EtudiantService <<Service>> {
+        + listerEtudiants() : List<Etudiant>
+        + chercherEtudiant(id : Long) : Optional<Etudiant>
+        + ajouterEtudiant(etudiant : Etudiant) : Etudiant
+        + modifierEtudiant(id : Long, modifications : Etudiant) : Etudiant
+        + supprimerEtudiant(id : Long) : void
+    }
+
+    class EnseignantService <<Service>> {
+        + listerEnseignants() : List<Enseignant>
+        + chercherEnseignant(id : Long) : Optional<Enseignant>
+        + ajouterEnseignant(enseignant : Enseignant) : Enseignant
+        + modifierEnseignant(id : Long, donnees : Enseignant) : Enseignant
+        + supprimerEnseignant(id : Long) : void
+    }
+
+    class EntrepriseService <<Service>> {
+        + listerEntreprises() : List<Entreprise>
+        + chercherEntreprise(id : Long) : Optional<Entreprise>
+        + ajouterEntreprise(entreprise : Entreprise) : Entreprise
+        + modifierEntreprise(id : Long, donnees : Entreprise) : Entreprise
+        + supprimerEntreprise(id : Long) : void
+    }
+
+    class StageService <<Service>> {
+        + listerStages() : List<Stage>
+        + chercherStage(id : Long) : Optional<Stage>
+        + ajouterStage(donnees : Stage, etudiantId : Long, enseignantId : Long, entrepriseId : Long) : Stage
+        + modifierStage(id : Long, donnees : Stage, etudiantId : Long, enseignantId : Long, entrepriseId : Long) : Stage
+        + supprimerStage(id : Long) : void
+        - possedeSuivi(id : Long) : boolean
+        - verrouillerStage(id : Long) : Stage
+    }
+
+    class DashboardService <<Service>> {
+        + statistiques() : Map<String, Long>
+    }
+
+    class DatabaseUserDetailsService {
+        + loadUserByUsername(username : String) : UserDetails
+    }
+}
+
+package "tn.iit.gestionstages.repository" {
+    interface EtudiantRepository
+    interface EnseignantRepository
+    interface EntrepriseRepository
+    interface StageRepository
+    interface UtilisateurRepository
+    interface EtapeStageRepository
+    interface ReunionRepository
+    interface ObservationRepository
+    interface LivrableRepository
+}
+
+hide EtudiantRepository members
+hide EnseignantRepository members
+hide EntrepriseRepository members
+hide StageRepository members
+hide UtilisateurRepository members
+hide EtapeStageRepository members
+hide ReunionRepository members
+hide ObservationRepository members
+hide LivrableRepository members
+
+DatabaseUserDetailsService .up.|> UserDetailsService
+DatabaseUserDetailsService --> UtilisateurRepository : - utilisateurs
+
+EtudiantService --> EtudiantRepository : - etudiantRepository
+EtudiantService --> StageRepository : - stageRepository
+EtudiantService --> UtilisateurRepository : - utilisateurRepository
+
+EnseignantService --> EnseignantRepository : - enseignantRepository
+EnseignantService --> StageRepository : - stageRepository
+EnseignantService --> UtilisateurRepository : - utilisateurRepository
+
+EntrepriseService --> EntrepriseRepository : - entrepriseRepository
+EntrepriseService --> StageRepository : - stageRepository
+
+StageService --> StageRepository : - stageRepository
+StageService --> EtudiantRepository : - etudiantRepository
+StageService --> EnseignantRepository : - enseignantRepository
+StageService --> EntrepriseRepository : - entrepriseRepository
+StageService --> ReunionRepository : - reunionRepository
+StageService --> ObservationRepository : - observationRepository
+StageService --> EtapeStageRepository : - etapeStageRepository
+StageService --> LivrableRepository : - livrableRepository
+
+DashboardService --> EtudiantRepository
+DashboardService --> EnseignantRepository
+DashboardService --> EntrepriseRepository
+DashboardService --> StageRepository
+DashboardService --> ReunionRepository
+DashboardService --> ObservationRepository
+DashboardService --> EtapeStageRepository
+DashboardService --> LivrableRepository
+
+note bottom of StageService
+  Intégrité et réaffectations :
+  modifierStage() et supprimerStage() posent un verrou
+  pessimiste (verrouillerStage) et refusent (BusinessConflictException)
+  le changement d'étudiant ou la suppression si le stage possède
+  déjà des réunions, observations, étapes ou livrables.
+end note
+
+@enduml

@@ -1,0 +1,208 @@
+@startuml
+set separator none
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    HeaderBackgroundColor #EFF6FF
+    FontColor #0F172A
+    ArrowColor #334155
+}
+
+title Diagramme de classes — Couche REST (Administration, Statistiques, CSRF et Erreurs)
+
+package "tn.iit.gestionstages.controller.rest" {
+
+    class CsrfRestController <<RestController>> {
+        + getCsrfToken(csrfToken : CsrfToken) : ResponseEntity<CsrfResponse>
+    }
+
+    class "CsrfRestController.CsrfResponse" as CsrfResponse <<record>> {
+        + headerName : String
+        + token : String
+    }
+
+    class StatistiquesRestController <<RestController>> {
+        + statistiques() : StatistiquesResponse
+    }
+
+    class EtudiantRestController <<RestController>> {
+        + listerEtudiants() : List<EtudiantResponse>
+        + chercherEtudiant(id : Long) : EtudiantResponse
+        + ajouterEtudiant(request : EtudiantRequest) : ResponseEntity<EtudiantResponse>
+        + modifierEtudiant(id : Long, request : EtudiantRequest) : ResponseEntity<EtudiantResponse>
+        + supprimerEtudiant(id : Long) : ResponseEntity<Void>
+    }
+
+    class EnseignantRestController <<RestController>> {
+        + listerEnseignants() : List<EnseignantResponse>
+        + chercherEnseignant(id : Long) : EnseignantResponse
+        + ajouterEnseignant(request : EnseignantRequest) : ResponseEntity<EnseignantResponse>
+        + modifierEnseignant(id : Long, request : EnseignantRequest) : ResponseEntity<EnseignantResponse>
+        + supprimerEnseignant(id : Long) : ResponseEntity<Void>
+    }
+
+    class EntrepriseRestController <<RestController>> {
+        + listerEntreprises() : List<EntrepriseResponse>
+        + chercherEntreprise(id : Long) : EntrepriseResponse
+        + ajouterEntreprise(request : EntrepriseRequest) : ResponseEntity<EntrepriseResponse>
+        + modifierEntreprise(id : Long, request : EntrepriseRequest) : ResponseEntity<EntrepriseResponse>
+        + supprimerEntreprise(id : Long) : ResponseEntity<Void>
+    }
+
+    class StageRestController <<RestController>> {
+        + listerStages() : List<StageResponse>
+        + chercherStage(id : Long) : StageResponse
+        + ajouterStage(request : StageRequest) : ResponseEntity<StageResponse>
+        + modifierStage(id : Long, request : StageRequest) : StageResponse
+        + supprimerStage(id : Long) : ResponseEntity<Void>
+    }
+}
+
+package "tn.iit.gestionstages.dto" {
+    class StatistiquesResponse <<record>> {
+        + etudiants : long
+        + enseignants : long
+        + entreprises : long
+        + stages : long
+        + reunions : long
+        + observations : long
+        + etapes : long
+        + livrables : long
+    }
+    class EtudiantRequest <<record>> {
+        + matricule : String
+        + nom : String
+        + prenom : String
+        + email : String
+        + filiere : String
+    }
+    class EtudiantResponse <<record>> {
+        + id : Long
+        + matricule : String
+        + nom : String
+        + prenom : String
+        + email : String
+        + filiere : String
+    }
+    class EnseignantRequest <<record>> {
+        + nom : String
+        + prenom : String
+        + email : String
+        + specialite : String
+    }
+    class EnseignantResponse <<record>> {
+        + id : Long
+        + nom : String
+        + prenom : String
+        + email : String
+        + specialite : String
+    }
+    class EntrepriseRequest <<record>> {
+        + nom : String
+        + adresse : String
+        + email : String
+        + telephone : String
+    }
+    class EntrepriseResponse <<record>> {
+        + id : Long
+        + nom : String
+        + adresse : String
+        + email : String
+        + telephone : String
+    }
+    class StageRequest <<record>> {
+        + sujet : String
+        + dateDebut : LocalDate
+        + dateFin : LocalDate
+        + etudiantId : Long
+        + enseignantId : Long
+        + entrepriseId : Long
+    }
+    class StageResponse <<record>> {
+        + id : Long
+        + sujet : String
+        + dateDebut : LocalDate
+        + dateFin : LocalDate
+        + etudiant : EtudiantAffecte
+        + enseignant : EnseignantAffecte
+        + entreprise : EntrepriseAffectee
+        --
+        + {static} depuis(stage : Stage) : StageResponse
+    }
+    class "StageResponse.EtudiantAffecte" as EtudiantAffecte <<record>>
+    class "StageResponse.EnseignantAffecte" as EnseignantAffecte <<record>>
+    class "StageResponse.EntrepriseAffectee" as EntrepriseAffectee <<record>>
+}
+
+package "tn.iit.gestionstages.exception" {
+    class GlobalExceptionHandler <<RestControllerAdvice>> {
+        + gererAccesInterdit() : ResponseEntity<ApiError>
+        + gererNotFound(ex : ResourceNotFoundException) : ResponseEntity<ApiError>
+        + gererDoublon(ex : DuplicateResourceException) : ResponseEntity<ApiError>
+        + gererArgumentInvalide(ex : IllegalArgumentException) : ResponseEntity<ApiError>
+        + gererFormatInvalide() : ResponseEntity<ApiError>
+        + gererValidation(ex : MethodArgumentNotValidException) : ResponseEntity<ApiError>
+        + gererConflitMetier(ex : BusinessConflictException) : ResponseEntity<ApiError>
+    }
+    class "GlobalExceptionHandler.ApiError" as ApiError <<record>> {
+        + status : int
+        + error : String
+        + message : String
+        + timestamp : LocalDateTime
+        + {static} de(status : HttpStatus, message : String) : ApiError
+    }
+}
+
+package "Services métier" {
+    class DashboardService
+    class EtudiantService
+    class EnseignantService
+    class EntrepriseService
+    class StageService
+}
+hide DashboardService members
+hide EtudiantService members
+hide EnseignantService members
+hide EntrepriseService members
+hide StageService members
+hide EtudiantAffecte members
+hide EnseignantAffecte members
+hide EntrepriseAffectee members
+
+CsrfRestController +-- CsrfResponse
+StageResponse +-- EtudiantAffecte
+StageResponse +-- EnseignantAffecte
+StageResponse +-- EntrepriseAffectee
+GlobalExceptionHandler +-- ApiError
+
+StatistiquesRestController -left-> DashboardService
+StatistiquesRestController ..> StatistiquesResponse
+
+EtudiantRestController -left-> EtudiantService
+EtudiantRestController ..> EtudiantRequest
+EtudiantRestController ..> EtudiantResponse
+
+EnseignantRestController -left-> EnseignantService
+EnseignantRestController ..> EnseignantRequest
+EnseignantRestController ..> EnseignantResponse
+
+EntrepriseRestController -left-> EntrepriseService
+EntrepriseRestController ..> EntrepriseRequest
+EntrepriseRestController ..> EntrepriseResponse
+
+StageRestController -left-> StageService
+StageRestController ..> StageRequest
+StageRestController ..> StageResponse
+
+EtudiantRequest -[hidden]right-> EtudiantResponse
+EnseignantRequest -[hidden]right-> EnseignantResponse
+EntrepriseRequest -[hidden]right-> EntrepriseResponse
+StageRequest -[hidden]right-> StageResponse
+
+@enduml

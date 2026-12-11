@@ -1,0 +1,145 @@
+@startuml
+set separator none
+skinparam linetype polyline
+skinparam nodesep 20
+skinparam ranksep 35
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    HeaderBackgroundColor #EFF6FF
+    FontColor #0F172A
+    ArrowColor #334155
+}
+skinparam enum {
+    BackgroundColor #FEFCE8
+    BorderColor #B45309
+}
+
+title Diagramme de classes métier — Entités JPA et énumérations
+
+package "tn.iit.gestionstages.entity" {
+
+    class Etudiant <<Entity>> {
+        - id : Long {id}
+        - matricule : String {not null, unique}
+        - nom : String {not null}
+        - prenom : String {not null}
+        - email : String {not null, unique}
+        - filiere : String
+    }
+
+    class Enseignant <<Entity>> {
+        - id : Long {id}
+        - nom : String {not null}
+        - prenom : String {not null}
+        - email : String {not null, unique}
+        - specialite : String
+    }
+
+    class Entreprise <<Entity>> {
+        - id : Long {id}
+        - nom : String {not null}
+        - adresse : String
+        - email : String
+        - telephone : String
+    }
+
+    class Stage <<Entity>> {
+        - id : Long {id}
+        - sujet : String {not null}
+        - dateDebut : LocalDate {not null}
+        - dateFin : LocalDate {not null}
+        + isDateRangeValid() : boolean
+    }
+
+    class EtapeStage <<Entity>> {
+        - id : Long {id}
+        - titre : String {not null}
+        - description : String {max. 2000}
+        - ordre : Integer {not null}
+        - statut : StatutEtape = A_FAIRE {not null}
+        - dateValidation : LocalDate
+        - commentaireAvancement : String {max. 2000}
+        + isValidationCoherente() : boolean
+        + isDeclarationAutorisee() : boolean
+        + isValidationAttendue() : boolean
+    }
+
+    enum "EtapeStage.StatutEtape" as StatutEtape <<enumeration>> {
+        A_FAIRE
+        EN_COURS
+        VALIDEE
+        --
+        - libelle : String
+        + getLibelle() : String
+    }
+
+    class Reunion <<Entity>> {
+        - id : Long {id}
+        - sujet : String {not null}
+        - dateReunion : LocalDateTime {not null}
+        - compteRendu : String {max. 2000}
+    }
+
+    class Observation <<Entity>> {
+        - id : Long {id}
+        - contenu : String {not null, max. 2000}
+        - recommandation : String {max. 2000}
+        - dateObservation : LocalDateTime {not null}
+    }
+
+    class Livrable <<Entity>> {
+        - id : Long {id}
+        - titre : String {not null}
+        - description : String {max. 2000}
+        - lien : String {max. 1000}
+        - dateDepot : LocalDateTime {not null}
+        + isContenuPresent() : boolean
+    }
+
+    class Utilisateur <<Entity>> {
+        - id : Long {id}
+        - username : String {not null, unique, max. 100}
+        - passwordHash : String {not null, max. 255}
+        - role : RoleUtilisateur {not null, max. 20}
+        - actif : boolean = true {not null}
+    }
+
+    enum RoleUtilisateur <<enumeration>> {
+        ADMIN
+        ENSEIGNANT
+        ETUDIANT
+    }
+}
+
+' Associations unidirectionnelles réelles (@ManyToOne optional=false)
+Stage "0..*" --> "1" Etudiant : - etudiant
+Stage "0..*" --> "1" Enseignant : - enseignant
+Stage "0..*" --> "1" Entreprise : - entreprise
+
+EtapeStage "0..*" --> "1" Stage : - stage
+Reunion "0..*" --> "1" Stage : - stage
+Observation "0..*" --> "1" Stage : - stage
+Livrable "0..*" --> "1" Stage : - stage
+
+' Associations facultatives à clé étrangère unique (@OneToOne unique=true)
+Utilisateur "0..1" --> "0..1" Etudiant : - etudiant
+Utilisateur "0..1" --> "0..1" Enseignant : - enseignant
+
+' Énumérations
+EtapeStage +-- StatutEtape
+Utilisateur ..> RoleUtilisateur
+
+legend bottom
+  Les longueurs maximales sont exprimées en caractères.
+  Les étapes portent la progression du stage.
+  Les flèches JPA indiquent le sens de navigation.
+endlegend
+
+@enduml

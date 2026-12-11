@@ -1,0 +1,154 @@
+@startuml
+allowmixing
+set separator none
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    HeaderBackgroundColor #EFF6FF
+    FontColor #0F172A
+    ArrowColor #334155
+}
+skinparam artifact {
+    BackgroundColor #FEFCE8
+    BorderColor #CA8A04
+}
+
+title Diagramme de classes — Couche SSR (Suivi pédagogique et portails)
+
+package "tn.iit.gestionstages.controller.mvc" {
+
+    class EtapeStageMvcController <<Controller>> {
+        + liste(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + valider(stageId : Long, id : Long, authentication : Authentication, flash : RedirectAttributes) : String
+        + nouveau(stageId : Long, model : Model, flash : RedirectAttributes) : String
+        + ajouter(stageId : Long, form : EtapeStageForm, errors : BindingResult, model : Model, flash : RedirectAttributes) : String
+        + modifier(stageId : Long, id : Long, form : EtapeStageForm, errors : BindingResult, model : Model, flash : RedirectAttributes) : String
+        + supprimer(stageId : Long, id : Long, flash : RedirectAttributes) : String
+    }
+
+    class ReunionMvcController <<Controller>> {
+        + liste(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + nouveau(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + ajouter(stageId : Long, form : ReunionForm, errors : BindingResult, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + modifier(stageId : Long, id : Long, form : ReunionForm, errors : BindingResult, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + supprimer(stageId : Long, id : Long, authentication : Authentication, flash : RedirectAttributes) : String
+    }
+
+    class ObservationMvcController <<Controller>> {
+        + liste(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + nouveau(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + ajouter(stageId : Long, form : ObservationForm, errors : BindingResult, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + modifier(stageId : Long, id : Long, form : ObservationForm, errors : BindingResult, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + supprimer(stageId : Long, id : Long, flash : RedirectAttributes) : String
+    }
+
+    class LivrableMvcController <<Controller>> {
+        + liste(stageId : Long, model : Model, flash : RedirectAttributes) : String
+        + nouveau(stageId : Long, model : Model, flash : RedirectAttributes) : String
+        + ajouter(stageId : Long, form : LivrableForm, errors : BindingResult, model : Model, flash : RedirectAttributes) : String
+        + modifier(stageId : Long, id : Long, form : LivrableForm, errors : BindingResult, model : Model, flash : RedirectAttributes) : String
+        + supprimer(stageId : Long, id : Long, flash : RedirectAttributes) : String
+    }
+
+    class MesStagesMvcController <<Controller>> {
+        + afficherMesStages(authentication : Authentication, model : Model) : String
+    }
+
+    class EspaceEtudiantMvcController <<Controller>> {
+        + afficherEspaceEtudiant(authentication : Authentication, model : Model) : String
+        + afficherStage(stageId : Long, authentication : Authentication, model : Model) : String
+        + declarerAvancement(stageId : Long, etapeId : Long, commentaire : String, authentication : Authentication, flash : RedirectAttributes) : String
+        + afficherFormulaireLivrable(stageId : Long, authentication : Authentication, model : Model) : String
+        + soumettreLivrable(stageId : Long, form : LivrableForm, errors : BindingResult, authentication : Authentication, model : Model, redirectAttributes : RedirectAttributes) : String
+    }
+}
+
+package "tn.iit.gestionstages.controller.mvc.form" {
+    class EtapeStageForm <<Form>> {
+        - titre : String
+        - description : String
+        - ordre : Integer
+        - statut : String = "A_FAIRE"
+    }
+    class ReunionForm <<Form>> {
+        - sujet : String
+        - dateReunion : LocalDateTime
+        - compteRendu : String
+    }
+    class ObservationForm <<Form>> {
+        - contenu : String
+        - recommandation : String
+        - dateObservation : LocalDateTime
+    }
+    class LivrableForm <<Form>> {
+        - titre : String
+        - description : String
+        - lien : String
+        + isContenuPresent() : boolean
+    }
+}
+
+package "Services métier" {
+    class EtapeStageService
+    class ReunionService
+    class ObservationService
+    class LivrableService
+    class StageService
+    class MesStagesService
+    class EspaceEtudiantService
+}
+hide EtapeStageService members
+hide ReunionService members
+hide ObservationService members
+hide LivrableService members
+hide StageService members
+hide MesStagesService members
+hide EspaceEtudiantService members
+
+package "Vues Thymeleaf (templates/)" {
+    artifact "etapes/{list,form}.html" as V_Etapes
+    artifact "reunions/{list,form}.html" as V_Reunions
+    artifact "observations/{list,form}.html" as V_Obs
+    artifact "livrables/{list,form}.html" as V_Liv
+    artifact "mes-stages/index.html" as V_MesStages
+    artifact "etudiant/{mon-stage,stage-detail,livrable-form}.html" as V_EtuEspace
+}
+
+EtapeStageMvcController --> EtapeStageService
+EtapeStageMvcController --> StageService
+EtapeStageMvcController --> MesStagesService
+
+ReunionMvcController --> ReunionService
+ReunionMvcController --> StageService
+ReunionMvcController --> MesStagesService
+
+ObservationMvcController --> ObservationService
+ObservationMvcController --> StageService
+ObservationMvcController --> MesStagesService
+
+LivrableMvcController --> LivrableService
+LivrableMvcController --> StageService
+
+MesStagesMvcController --> MesStagesService
+EspaceEtudiantMvcController --> EspaceEtudiantService
+
+EtapeStageMvcController ..> EtapeStageForm
+ReunionMvcController ..> ReunionForm
+ObservationMvcController ..> ObservationForm
+LivrableMvcController ..> LivrableForm
+EspaceEtudiantMvcController ..> LivrableForm
+
+EtapeStageMvcController ..> V_Etapes : rend
+ReunionMvcController ..> V_Reunions : rend
+ObservationMvcController ..> V_Obs : rend
+LivrableMvcController ..> V_Liv : rend
+MesStagesMvcController ..> V_MesStages : rend
+EspaceEtudiantMvcController ..> V_EtuEspace : rend
+
+@enduml

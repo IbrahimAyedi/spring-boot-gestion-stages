@@ -1,0 +1,89 @@
+@startuml
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+skinparam usecase {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    FontColor #0F172A
+    ArrowColor #334155
+}
+skinparam package {
+    BackgroundColor #FFFFFF
+    BorderColor #64748B
+    FontColor #1E293B
+    FontStyle bold
+}
+
+title Diagramme de cas d'utilisation — Gestion des stages et suivi pédagogique
+
+actor "Administrateur\npédagogique\n(ROLE_ADMIN)" as Admin
+actor "Enseignant\nencadrant\n(ROLE_ENSEIGNANT)" as Enseignant
+actor "Étudiant\nstagiaire\n(ROLE_ETUDIANT)" as Etudiant
+
+rectangle "Plateforme de gestion des stages (Spring Boot + Thymeleaf / React)" {
+
+    package "Authentification et accès" {
+        usecase "S'authentifier et\ngérer sa session" as UC_Auth
+        usecase "Consulter le tableau\nde bord d'accueil" as UC_Dash
+    }
+
+    package "Administration (SSR & React / API REST)" {
+        usecase "Gérer les étudiants" as UC_Etudiants
+        usecase "Gérer les enseignants" as UC_Enseignants
+        usecase "Gérer les entreprises\nd'accueil" as UC_Entreprises
+        usecase "Gérer les stages et\nles affectations" as UC_Stages
+        usecase "Consulter les statistiques\nglobales" as UC_Stats
+        usecase "Gérer administrativement\nle suivi pédagogique\n(étapes, réunions,\nobservations, livrables)" as UC_AdminSuivi
+    }
+
+    package "Encadrement pédagogique (SSR /mes-stages & API REST)" {
+        usecase "Consulter les étudiants\net stages affectés" as UC_MesStages
+        usecase "Gérer les réunions\nde suivi" as UC_Reunions
+        usecase "Ajouter et consulter\ndes observations et\nrecommandations" as UC_ObsEns
+        usecase "Valider les étapes\nde progression" as UC_ValiderEtape
+    }
+
+    package "Espace étudiant (SSR /mon-stage & API REST)" {
+        usecase "Consulter les informations\nde son stage" as UC_MonStage
+        usecase "Déclarer son avancement\nsur une étape" as UC_Declarer
+        usecase "Déposer les informations\nou liens des livrables" as UC_Livrable
+        usecase "Consulter les observations\nde son encadrant" as UC_ObsEtu
+    }
+}
+
+Admin --> UC_Auth
+Admin --> UC_Dash
+Admin --> UC_Etudiants
+Admin --> UC_Enseignants
+Admin --> UC_Entreprises
+Admin --> UC_Stages
+Admin --> UC_Stats
+Admin --> UC_AdminSuivi
+
+Enseignant --> UC_Auth
+Enseignant --> UC_Dash
+Enseignant --> UC_MesStages
+Enseignant --> UC_Reunions
+Enseignant --> UC_ObsEns
+Enseignant --> UC_ValiderEtape
+
+Etudiant --> UC_Auth
+Etudiant --> UC_Dash
+Etudiant --> UC_MonStage
+Etudiant --> UC_Declarer
+Etudiant --> UC_Livrable
+Etudiant --> UC_ObsEtu
+
+note bottom of UC_Auth
+  Authentification commune par formulaire (/login),
+  session HTTP (JSESSIONID) et protection CSRF.
+  Spring Security contrôle les autorisations
+  selon le rôle et la propriété du stage.
+end note
+
+@enduml

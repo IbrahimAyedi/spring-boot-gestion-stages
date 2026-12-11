@@ -1,0 +1,144 @@
+@startuml
+set separator none
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam classAttributeIconSize 0
+skinparam interface {
+    BackgroundColor #F8FAFC
+    BorderColor #0F766E
+    HeaderBackgroundColor #F0FDFA
+    FontColor #0F172A
+}
+skinparam class {
+    BackgroundColor #EFF6FF
+    BorderColor #1E3A8A
+    FontColor #0F172A
+}
+
+title Diagramme de classes — Couche persistance (Spring Data JPA)
+
+interface "JpaRepository<T, ID>" as JpaRepo <<Spring Data JPA>> {
+}
+
+package "tn.iit.gestionstages.repository" {
+
+    interface EtudiantRepository {
+        + findByMatricule(matricule : String) : Optional<Etudiant>
+        + existsByMatricule(matricule : String) : boolean
+        + existsByEmail(email : String) : boolean
+        + existsByMatriculeAndIdNot(matricule : String, id : Long) : boolean
+        + existsByEmailAndIdNot(email : String, id : Long) : boolean
+    }
+
+    interface EnseignantRepository {
+        + findByEmail(email : String) : Optional<Enseignant>
+        + existsByEmail(email : String) : boolean
+    }
+
+    interface EntrepriseRepository {
+        + findByNomContainingIgnoreCase(nom : String) : List<Entreprise>
+    }
+
+    interface UtilisateurRepository {
+        + findByUsername(username : String) : Optional<Utilisateur>
+        + existsByUsername(username : String) : boolean
+        + existsByEnseignant_Id(enseignantId : Long) : boolean
+        + existsByEtudiant_Id(etudiantId : Long) : boolean
+    }
+
+    interface StageRepository {
+        + findAllByOrderByDateDebutDesc() : List<Stage>
+        + findAvecRelationsById(id : Long) : Optional<Stage>
+        + findByEtudiant_Id(etudiantId : Long) : List<Stage>
+        + findByEnseignant_Id(enseignantId : Long) : List<Stage>
+        + findByEnseignant_IdOrderByIdAsc(enseignantId : Long) : List<Stage>
+        + findByEntreprise_Id(entrepriseId : Long) : List<Stage>
+        + findByEtudiant_IdOrderByDateDebutDesc(etudiantId : Long) : List<Stage>
+        + existsByEtudiant_Id(etudiantId : Long) : boolean
+        + existsByIdAndEnseignant_Id(stageId : Long, enseignantId : Long) : boolean
+        + existsByIdAndEtudiant_Id(stageId : Long, etudiantId : Long) : boolean
+        + findByIdAndEtudiant_Id(stageId : Long, etudiantId : Long) : Optional<Stage>
+        + findByIdAndEnseignant_Id(stageId : Long, enseignantId : Long) : Optional<Stage>
+        + verrouillerStage(id : Long) : Optional<Stage>
+        + verrouillerStageEnseignant(stageId : Long, enseignantId : Long) : Optional<Stage>
+        + verrouillerStageEtudiant(stageId : Long, etudiantId : Long) : Optional<Stage>
+    }
+
+    interface EtapeStageRepository {
+        + findByStage_IdOrderByOrdreAsc(stageId : Long) : List<EtapeStage>
+        + findByIdAndStage_Id(id : Long, stageId : Long) : Optional<EtapeStage>
+        + findByStage_IdAndStatut(stageId : Long, statut : StatutEtape) : List<EtapeStage>
+    }
+
+    interface ReunionRepository {
+        + findByStage_IdOrderByDateReunionDesc(stageId : Long) : List<Reunion>
+        + findByIdAndStage_Id(reunionId : Long, stageId : Long) : Optional<Reunion>
+    }
+
+    interface ObservationRepository {
+        + findByStage_IdOrderByDateObservationDesc(stageId : Long) : List<Observation>
+    }
+
+    interface LivrableRepository {
+        + findByStage_IdOrderByDateDepotDesc(stageId : Long) : List<Livrable>
+    }
+}
+
+package "tn.iit.gestionstages.entity" {
+    class Etudiant <<Entity>>
+    class Enseignant <<Entity>>
+    class Entreprise <<Entity>>
+    class Utilisateur <<Entity>>
+    class Stage <<Entity>>
+    class EtapeStage <<Entity>>
+    class Reunion <<Entity>>
+    class Observation <<Entity>>
+    class Livrable <<Entity>>
+    enum "EtapeStage.StatutEtape" as StatutEtape <<enumeration>>
+}
+
+hide Etudiant members
+hide Enseignant members
+hide Entreprise members
+hide Utilisateur members
+hide Stage members
+hide EtapeStage members
+hide Reunion members
+hide Observation members
+hide Livrable members
+hide StatutEtape members
+
+JpaRepo <|-- EtudiantRepository
+JpaRepo <|-- EnseignantRepository
+JpaRepo <|-- EntrepriseRepository
+JpaRepo <|-- UtilisateurRepository
+JpaRepo <|-- StageRepository
+JpaRepo <|-- EtapeStageRepository
+JpaRepo <|-- ReunionRepository
+JpaRepo <|-- ObservationRepository
+JpaRepo <|-- LivrableRepository
+
+EtudiantRepository ..> Etudiant : gère
+EnseignantRepository ..> Enseignant : gère
+EntrepriseRepository ..> Entreprise : gère
+UtilisateurRepository ..> Utilisateur : gère
+StageRepository ..> Stage : gère
+EtapeStageRepository ..> EtapeStage : gère
+EtapeStageRepository ..> StatutEtape : filtre par
+ReunionRepository ..> Reunion : gère
+ObservationRepository ..> Observation : gère
+LivrableRepository ..> Livrable : gère
+
+note bottom of StageRepository
+  Contrôles clés :
+  - @EntityGraph sur les lectures de Stage avec relations.
+  - @Lock(PESSIMISTIC_WRITE) sur verrouillerStage* pour
+    sérialiser les réaffectations et les écritures de suivi.
+  - existsBy* pour les contrôles d'intégrité référentielle
+    et la vérification d'affectation enseignant/étudiant.
+end note
+
+@enduml
