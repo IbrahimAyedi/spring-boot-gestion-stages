@@ -64,6 +64,8 @@ class StageRestPostgresTest {
     private static final String API = "/api/stages";
     private static final String STATS = "/api/statistiques";
     private static final List<String> TABLES_SUIVI = List.of("etapes_stage", "livrables", "observations", "reunions");
+    private static final String CONFLIT_REAFFECTATION =
+            "Impossible de changer l'étudiant d'un stage comportant déjà un suivi pédagogique.";
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
@@ -234,8 +236,31 @@ class StageRestPostgresTest {
         assertThat(suivi(table, id)).hasSize(1);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"etapes_stage", "livrables", "observations", "reunions"})
+    void refuseLaReaffectationPourChaqueTypeDeSuiviEnRestEtSsr(String table) throws Exception {
+        long id = insererStage("Stage suivi", "2027-02-01");
+        insererSuivi(table, id);
+        var historique = suivi(table, id);
+
+        mutation(put(API + "/" + id), admin, requete(102)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value(CONFLIT_REAFFECTATION));
+        mutation(post("/stages/" + id + "/modifier")
+                .param("sujet", "Stage réaffecté").param("dateDebut", "2027-02-01")
+                .param("dateFin", "2027-05-31").param("etudiantId", "102")
+                .param("enseignantId", "102").param("entrepriseId", "102"), admin, null)
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("suivi pédagogique")));
+
+        verifierAffectations(id, 101);
+        assertThat(suivi(table, id)).isEqualTo(historique);
+        assertThat(jdbc.queryForObject("select sujet from stages where id = ?", String.class, id))
+                .isEqualTo("Stage suivi");
+    }
+
     @Test
-    void reaffecteLesDroitsSansDeplacerLeSuiviNiModifierLesComptes() throws Exception {
+    void changeLEncadrantSansDeplacerLeSuiviNiModifierLesComptes() throws Exception {
         long id = insererStage("Stage à réaffecter", "2027-02-01");
         for (String table : TABLES_SUIVI) {
             insererSuivi(table, id);
@@ -254,18 +279,24 @@ class StageRestPostgresTest {
         mvc.perform(get(etudiant).session(nouvelEtudiant)).andExpect(status().isForbidden());
         mvc.perform(get(enseignant).session(nouvelEnseignant)).andExpect(status().isForbidden());
 
-        mutation(put(API + "/" + id), admin, requete(102)).andExpect(status().isOk());
-        verifierAffectations(id, 102);
-        mvc.perform(get(etudiant).session(ancienEtudiant)).andExpect(status().isForbidden());
+        var modifications = requete(102);
+        modifications.put("etudiantId", 101);
+        modifications.put("dateFin", "2027-06-30");
+        mutation(put(API + "/" + id), admin, modifications).andExpect(status().isOk())
+                .andExpect(jsonPath("$.etudiant.id").value(101))
+                .andExpect(jsonPath("$.enseignant.id").value(102))
+                .andExpect(jsonPath("$.entreprise.id").value(102))
+                .andExpect(jsonPath("$.dateFin").value("2027-06-30"));
+        mvc.perform(get(etudiant).session(ancienEtudiant)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Livrable fictif")));
         mvc.perform(get(enseignant).session(ancienEnseignant)).andExpect(status().isForbidden());
         long etapeId = jdbc.queryForObject("select id from etapes_stage where stage_id = ?", Long.class, id);
         mutation(post(etudiant + "/etapes/" + etapeId + "/declarer")
-                .param("commentaire", "Ancien propriétaire"), ancienEtudiant, null)
+                .param("commentaire", "Étudiant non affecté"), nouvelEtudiant, null)
                 .andExpect(status().isForbidden());
         mutation(post(enseignant + "/" + etapeId + "/valider"), ancienEnseignant, null)
                 .andExpect(status().isForbidden());
-        mvc.perform(get(etudiant).session(nouvelEtudiant)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Livrable fictif")));
+        mvc.perform(get(etudiant).session(nouvelEtudiant)).andExpect(status().isForbidden());
         mvc.perform(get(enseignant).session(nouvelEnseignant)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Étape fictive")));
         mvc.perform(get("/mes-stages").session(ancienEnseignant)).andExpect(status().isOk())
@@ -368,6 +399,91 @@ class StageRestPostgresTest {
                 .andExpect(status().isConflict());
         assertThat(nombreStages()).isEqualTo(1);
         assertThat(suivi("observations", id)).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void conserveLEtudiantReferenceEtAfficheLeConflitEnRestEtSsr(boolean avecCompte) throws Exception {
+        String message;
+        if (avecCompte) {
+            message = "Impossible de supprimer un étudiant associé à un compte utilisateur";
+        } else {
+            jdbc.update("delete from utilisateurs where etudiant_id = 101");
+            insererStage("Stage de l'étudiant", "2027-02-01");
+            message = "Impossible de supprimer un étudiant ayant des stages";
+        }
+        var etudiant = jdbc.queryForMap("select * from etudiants where id = 101");
+        var stages = jdbc.queryForList("select * from stages where etudiant_id = 101");
+        var comptes = jdbc.queryForList("select * from utilisateurs where etudiant_id = 101");
+
+        mutation(delete("/api/etudiants/101"), admin, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value(message));
+        var retour = mutation(post("/etudiants/101/supprimer"), admin, null)
+                .andExpect(redirectedUrl("/etudiants")).andReturn();
+        assertThat(retour.getFlashMap().get("erreur")).isEqualTo(message);
+        assertThat(jdbc.queryForMap("select * from etudiants where id = 101")).isEqualTo(etudiant);
+        assertThat(jdbc.queryForList("select * from stages where etudiant_id = 101")).isEqualTo(stages);
+        assertThat(jdbc.queryForList("select * from utilisateurs where etudiant_id = 101")).isEqualTo(comptes);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"nom", "prenom", "email", "filiere"})
+    void appliqueLaMemeLimiteDeLongueurEnRestEtSsr(String champ) throws Exception {
+        var donnees = new HashMap<String, Object>(Map.of("matricule", "001234", "nom", "Fictif",
+                "prenom", "Camille", "email", "camille-long@example.test", "filiere", "Informatique"));
+        String limite = champ.equals("email")
+                ? "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(62)
+                : "a".repeat(255);
+        donnees.put(champ, limite);
+        mutation(post("/api/etudiants"), admin, donnees).andExpect(status().isCreated())
+                .andExpect(jsonPath("$." + champ).value(limite))
+                .andExpect(jsonPath("$.matricule").value("001234"));
+        long id = jdbc.queryForObject("select id from etudiants where matricule = '001234'", Long.class);
+        String rest = "/api/etudiants/" + id;
+        String ssr = "/etudiants/" + id + "/modifier";
+        mutation(put(rest), admin, donnees).andExpect(status().isOk());
+        mutation(formulaireEtudiant(ssr, donnees), admin, null).andExpect(redirectedUrl("/etudiants"));
+
+        donnees.put(champ, limite + "e");
+        for (var requete : List.of(post("/api/etudiants"), put(rest))) {
+            mutation(requete, admin, donnees).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString(champ + " : ")))
+                    .andExpect(jsonPath("$.message").value(containsString("255 caractères")));
+        }
+        for (String url : List.of("/etudiants", ssr)) {
+            mutation(formulaireEtudiant(url, donnees), admin, null).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("255 caractères")));
+        }
+        assertThat(jdbc.queryForMap("select * from etudiants where id = ?", id)).containsEntry(champ, limite);
+    }
+
+    private MockHttpServletRequestBuilder formulaireEtudiant(String url, Map<String, Object> donnees) {
+        var formulaire = post(url);
+        donnees.forEach((champ, valeur) -> formulaire.param(champ, valeur.toString()));
+        return formulaire;
+    }
+
+    @Test
+    void refuseLaSuppressionQuandUnCompteEstRattacheEntreTemps() throws Exception {
+        jdbc.update("delete from utilisateurs where etudiant_id = 102");
+        pendantTransaction(() -> jdbc.update("""
+                insert into utilisateurs (username, password_hash, actif, role, etudiant_id)
+                values ('etudiant-concurrent', 'fixture', true, 'ETUDIANT', 102)
+                """), () -> mutation(delete("/api/etudiants/102"), admin, null))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Impossible de supprimer un étudiant encore référencé"));
+        assertThat(jdbc.queryForObject("select etudiant_id from utilisateurs where username = 'etudiant-concurrent'",
+                Long.class)).isEqualTo(102L);
+        assertThat(jdbc.queryForObject("select count(*) from etudiants where id = 102", Long.class)).isEqualTo(1);
+    }
+
+    @Test
+    void uneSuppressionConcurrenteDuMemeEtudiantDonne404() throws Exception {
+        jdbc.update("delete from utilisateurs where etudiant_id = 102");
+        pendantTransaction(() -> jdbc.update("delete from etudiants where id = 102"),
+                () -> mutation(delete("/api/etudiants/102"), admin, null)).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select count(*) from etudiants where id = 102", Long.class)).isZero();
     }
 
     private ResultActions pendantTransaction(Runnable modification, Callable<ResultActions> appel) throws Exception {

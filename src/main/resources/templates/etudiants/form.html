@@ -182,6 +182,11 @@
                type="text"
                th:field="*{filiere}">
 
+        <p class="error"
+           th:if="${#fields.hasErrors('filiere')}"
+           th:errors="*{filiere}">
+        </p>
+
         <!-- Boutons -->
         <div class="actions">
 

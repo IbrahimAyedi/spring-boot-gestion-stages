@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import tn.iit.gestionstages.entity.Etudiant;
 import tn.iit.gestionstages.repository.EtudiantRepository;
 import tn.iit.gestionstages.repository.StageRepository;
+import tn.iit.gestionstages.repository.UtilisateurRepository;
 
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
 import tn.iit.gestionstages.exception.DuplicateResourceException;
@@ -32,7 +33,8 @@ class EtudiantServiceTest {
 
         service = new EtudiantService(
             repository,
-            stageRepository
+            stageRepository,
+            mock(UtilisateurRepository.class)
         );
     }
 
@@ -317,6 +319,7 @@ class EtudiantServiceTest {
         verify(repository).findById(5L);
         verify(stageRepository).existsByEtudiant_Id(5L);
         verify(repository).delete(etudiant);
+        verify(repository).flush();
     }
 
     // Test 13 : Suppression refusée si stages associés

@@ -114,6 +114,11 @@ public class StageService {
 
         validerStage(donnees);
 
+        if (etudiantId != null && !etudiantId.equals(existant.getEtudiant().getId()) && possedeSuivi(id)) {
+            throw new BusinessConflictException(
+                    "Impossible de changer l'étudiant d'un stage comportant déjà un suivi pédagogique.");
+        }
+
         remplirStage(existant, donnees);
 
         affecterRelations(
@@ -133,29 +138,7 @@ public class StageService {
 
         Stage stage = verrouillerStage(id);
 
-        boolean aReunions =
-            !reunionRepository
-                .findByStage_IdOrderByDateReunionDesc(id)
-                .isEmpty();
-
-        boolean aObservations =
-            !observationRepository
-                .findByStage_IdOrderByDateObservationDesc(id)
-                .isEmpty();
-
-        boolean aEtapes =
-            !etapeStageRepository
-                .findByStage_IdOrderByOrdreAsc(id)
-                .isEmpty();
-
-        boolean aLivrables =
-            !livrableRepository
-                .findByStage_IdOrderByDateDepotDesc(id)
-                .isEmpty();
-
-        if (aReunions || aObservations
-                || aEtapes || aLivrables) {
-
+        if (possedeSuivi(id)) {
             throw stageAvecSuivi();
         }
 
@@ -168,6 +151,13 @@ public class StageService {
             }
             throw ex;
         }
+    }
+
+    private boolean possedeSuivi(Long id) {
+        return !reunionRepository.findByStage_IdOrderByDateReunionDesc(id).isEmpty()
+                || !observationRepository.findByStage_IdOrderByDateObservationDesc(id).isEmpty()
+                || !etapeStageRepository.findByStage_IdOrderByOrdreAsc(id).isEmpty()
+                || !livrableRepository.findByStage_IdOrderByDateDepotDesc(id).isEmpty();
     }
 
     private Stage verrouillerStage(Long id) {

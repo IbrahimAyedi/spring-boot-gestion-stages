@@ -16,4 +16,6 @@ public interface UtilisateurRepository
 
     boolean existsByEnseignant_Id(Long enseignantId);
 
+    boolean existsByEtudiant_Id(Long etudiantId);
+
 }

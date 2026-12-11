@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -44,6 +45,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import tn.iit.gestionstages.config.PostgresTestConfiguration;
+import tn.iit.gestionstages.controller.mvc.form.LivrableForm;
+import tn.iit.gestionstages.service.EspaceEtudiantService;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(properties = {
@@ -77,6 +80,7 @@ class SuiviRestPostgresTest {
     @Autowired private JsonMapper json;
     @Autowired private PasswordEncoder encodeur;
     @Autowired private PlatformTransactionManager transactions;
+    @Autowired private EspaceEtudiantService espaceEtudiantService;
 
     @BeforeEach
     void preparerAffectations() {
@@ -347,7 +351,7 @@ class SuiviRestPostgresTest {
     }
 
     @Test
-    void uneReaffectationPrendEffetDansLesSessionsDejaActives() throws Exception {
+    void protegeLeSuiviDansLesSessionsDejaActivesLorsDUnChangementDAffectation() throws Exception {
         var admin = connexion(ADMIN);
         var etudiant = connexion(ETUDIANT);
         var enseignant = connexion(ENSEIGNANT);
@@ -355,15 +359,49 @@ class SuiviRestPostgresTest {
         var autreEnseignant = connexion(AUTRE_ENSEIGNANT);
         long etape = insererEtape();
         declarer(etudiant, etape, "Avancement conservé").andExpect(status().isOk());
-        mutation(put(STAGE), admin, affectation(102)).andExpect(status().isOk());
-        erreur(declarer(etudiant, etape, "Ancien propriétaire"), 403);
+        erreur(mutation(put(STAGE), admin, affectation(102)), 409);
+        erreur(declarer(autreEtudiant, etape, "Étudiant non affecté"), 403);
+        erreur(mvc.perform(get(PORTAIL_ETU + "/101").session(autreEtudiant)), 403);
+        erreur(mvc.perform(get(ETAPES + "/" + etape).session(autreEtudiant)), 403);
+        mvc.perform(get(ETAPES + "/" + etape).session(etudiant)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.commentaireAvancement").value("Avancement conservé"));
+
+        var changementEncadrant = new HashMap<>(affectation(102));
+        changementEncadrant.put("etudiantId", 101);
+        mutation(put(STAGE), admin, changementEncadrant).andExpect(status().isOk());
         erreur(valider(enseignant, etape), 403);
-        erreur(mvc.perform(get(ETAPES + "/" + etape).session(etudiant)), 403);
         erreur(mvc.perform(get(REUNIONS).session(enseignant)), 403);
-        mvc.perform(get(PORTAIL_ETU + "/101").session(autreEtudiant)).andExpect(status().isOk());
         mvc.perform(get(PORTAIL_ENS + "/101").session(autreEnseignant)).andExpect(status().isOk());
         valider(autreEnseignant, etape).andExpect(status().isOk())
                 .andExpect(jsonPath("$.commentaireAvancement").value("Avancement conservé"));
+    }
+
+    @Test
+    void uneReaffectationSansSuiviPrendEffetDansLesSessionsDejaActives() throws Exception {
+        var etudiant = connexion(ETUDIANT);
+        var autreEtudiant = connexion(AUTRE_ETUDIANT);
+        mvc.perform(get(PORTAIL_ETU + "/101").session(etudiant)).andExpect(status().isOk());
+        erreur(mvc.perform(get(PORTAIL_ETU + "/101").session(autreEtudiant)), 403);
+
+        mutation(put(STAGE), connexion(ADMIN), affectation(102)).andExpect(status().isOk());
+
+        erreur(mvc.perform(get(PORTAIL_ETU + "/101").session(etudiant)), 403);
+        mvc.perform(get(PORTAIL_ETU + "/101").session(autreEtudiant)).andExpect(status().isOk());
+    }
+
+    @Test
+    void unDepotEnCoursEmpecheLaReaffectationDuStage() throws Exception {
+        var admin = connexion(ADMIN);
+        var livrable = new LivrableForm();
+        livrable.setTitre("Rapport concurrent");
+        livrable.setDescription("Texte du titulaire initial");
+        erreur(pendantTransaction(() -> espaceEtudiantService.soumettreLivrable(ETUDIANT, 101L, livrable),
+                () -> mutation(put(STAGE), admin, affectation(102))), 409);
+
+        assertThat(jdbc.queryForObject("select etudiant_id from stages where id = 101", Long.class)).isEqualTo(101L);
+        assertThat(jdbc.queryForObject("select description from livrables where stage_id = 101", String.class))
+                .isEqualTo("Texte du titulaire initial");
+        erreur(mvc.perform(get(LIVRABLES).session(connexion(AUTRE_ETUDIANT))), 403);
     }
 
     @Test
