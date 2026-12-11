@@ -31,6 +31,8 @@
             <thead>
             <tr>
                 <th>Sujet</th>
+                <th>Entreprise d'accueil</th>
+                <th>Enseignant encadrant</th>
                 <th>Date de début</th>
                 <th>Date de fin</th>
                 <th>Progression</th>
@@ -39,6 +41,8 @@
             <tbody>
             <tr th:each="stage : ${stages}">
                 <td th:text="${stage.sujet}"></td>
+                <td th:text="${stage.entreprise.nom}"></td>
+                <td th:text="|${stage.enseignant.prenom} ${stage.enseignant.nom}|"></td>
                 <td th:text="${stage.dateDebut}"></td>
                 <td th:text="${stage.dateFin}"></td>
                 <td>

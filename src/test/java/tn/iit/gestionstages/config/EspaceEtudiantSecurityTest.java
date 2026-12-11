@@ -36,9 +36,12 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tn.iit.gestionstages.controller.mvc.EspaceEtudiantMvcController;
 import tn.iit.gestionstages.controller.mvc.LivrableMvcController;
 import tn.iit.gestionstages.controller.mvc.form.LivrableForm;
+import tn.iit.gestionstages.entity.Enseignant;
+import tn.iit.gestionstages.entity.Entreprise;
 import tn.iit.gestionstages.entity.EtapeStage;
 import tn.iit.gestionstages.entity.Etudiant;
 import tn.iit.gestionstages.entity.Livrable;
+import tn.iit.gestionstages.entity.Observation;
 import tn.iit.gestionstages.entity.RoleUtilisateur;
 import tn.iit.gestionstages.entity.Stage;
 import tn.iit.gestionstages.entity.Utilisateur;
@@ -47,6 +50,7 @@ import tn.iit.gestionstages.repository.UtilisateurRepository;
 import tn.iit.gestionstages.service.EspaceEtudiantService;
 import tn.iit.gestionstages.service.EtapeStageService;
 import tn.iit.gestionstages.service.LivrableService;
+import tn.iit.gestionstages.service.ObservationService;
 import tn.iit.gestionstages.service.StageService;
 
 @WebMvcTest({EspaceEtudiantMvcController.class, LivrableMvcController.class})
@@ -72,6 +76,9 @@ class EspaceEtudiantSecurityTest {
     private LivrableService livrableService;
 
     @MockitoBean
+    private ObservationService observationService;
+
+    @MockitoBean
     private StageService stageService;
 
     @Test
@@ -86,6 +93,11 @@ class EspaceEtudiantSecurityTest {
                 .thenReturn(List.of(step()));
         when(livrableService.listerLivrables(STAGE_ID))
                 .thenReturn(List.of(livrable()));
+        Observation observation = new Observation();
+        observation.setContenu("Vérifier les résultats");
+        observation.setRecommandation("Ajouter des tests");
+        observation.setDateObservation(LocalDateTime.of(2026, 3, 11, 9, 0));
+        when(observationService.listerObservations(STAGE_ID)).thenReturn(List.of(observation));
         MockHttpSession session = authenticatedSession(RoleUtilisateur.ETUDIANT);
 
         mvc.perform(get("/mon-stage")
@@ -93,12 +105,19 @@ class EspaceEtudiantSecurityTest {
                         .param("etudiantId", "999"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Stage personnel")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Entreprise Exemple")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Anne Exemple")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(
                         "href=\"/mon-stage/42\"")));
         mvc.perform(get("/mon-stage/42").session(session))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Étape de test")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Entreprise Exemple")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Anne Exemple")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Rapport de test")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("11/03/2026 09:00")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Vérifier les résultats")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Ajouter des tests")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Consulter")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(
                         "href=\"/mon-stage/42/livrables/nouveau\"")))
@@ -110,10 +129,22 @@ class EspaceEtudiantSecurityTest {
                         org.hamcrest.Matchers.containsString("type=\"file\""))));
 
         verify(stageRepository).findByEtudiant_IdOrderByDateDebutDesc(STUDENT_ID);
-        var order = inOrder(stageRepository, etapeStageService, livrableService);
+        var order = inOrder(stageRepository, etapeStageService, livrableService, observationService);
         order.verify(stageRepository).findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID);
         order.verify(etapeStageService).listerEtapes(STAGE_ID);
         order.verify(livrableService).listerLivrables(STAGE_ID);
+        order.verify(observationService).listerObservations(STAGE_ID);
+    }
+
+    @Test
+    void studentSeesExplicitEmptyObservationsState() throws Exception {
+        arrangeStudent();
+        when(stageRepository.findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID))
+                .thenReturn(Optional.of(stage()));
+
+        mvc.perform(get("/mon-stage/42").session(authenticatedSession(RoleUtilisateur.ETUDIANT)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Aucune observation")));
     }
 
     @Test
@@ -128,7 +159,7 @@ class EspaceEtudiantSecurityTest {
                         "Aucun stage ne vous est attribué pour le moment.")));
 
         verify(stageRepository).findByEtudiant_IdOrderByDateDebutDesc(STUDENT_ID);
-        verifyNoInteractions(etapeStageService, livrableService);
+        verifyNoInteractions(etapeStageService, livrableService, observationService);
     }
 
     @Test
@@ -141,7 +172,7 @@ class EspaceEtudiantSecurityTest {
                 .andExpect(status().isForbidden());
 
         verify(stageRepository).findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID);
-        verifyNoInteractions(etapeStageService, livrableService);
+        verifyNoInteractions(etapeStageService, livrableService, observationService);
     }
 
     @ParameterizedTest
@@ -369,11 +400,19 @@ class EspaceEtudiantSecurityTest {
         stage.setSujet("Stage personnel");
         stage.setDateDebut(LocalDate.of(2026, 1, 1));
         stage.setDateFin(LocalDate.of(2026, 6, 30));
+        Entreprise entreprise = new Entreprise();
+        entreprise.setNom("Entreprise Exemple");
+        stage.setEntreprise(entreprise);
+        Enseignant enseignant = new Enseignant();
+        enseignant.setPrenom("Anne");
+        enseignant.setNom("Exemple");
+        stage.setEnseignant(enseignant);
         return stage;
     }
 
     private EtapeStage step() {
         EtapeStage step = new EtapeStage();
+        step.setId(7L);
         step.setTitre("Étape de test");
         step.setDescription("Progression");
         step.setOrdre(1);

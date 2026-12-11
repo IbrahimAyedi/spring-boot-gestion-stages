@@ -1,6 +1,7 @@
 package tn.iit.gestionstages.config;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -23,6 +24,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -61,12 +63,12 @@ class MesStagesSuiviSecurityTest {
             new Route(HttpMethod.GET, "/stages/42/observations"),
             new Route(HttpMethod.GET, "/stages/42/observations/nouveau"),
             new Route(HttpMethod.POST, "/stages/42/reunions"),
-            new Route(HttpMethod.POST, "/stages/42/observations"));
-
-    private static final List<Route> ADMIN_ONLY_ROUTES = List.of(
             new Route(HttpMethod.GET, "/stages/42/reunions/3/modifier"),
             new Route(HttpMethod.POST, "/stages/42/reunions/3/modifier"),
             new Route(HttpMethod.POST, "/stages/42/reunions/3/supprimer"),
+            new Route(HttpMethod.POST, "/stages/42/observations"));
+
+    private static final List<Route> ADMIN_ONLY_ROUTES = List.of(
             new Route(HttpMethod.GET, "/stages/42/observations/3/modifier"),
             new Route(HttpMethod.POST, "/stages/42/observations/3/modifier"),
             new Route(HttpMethod.POST, "/stages/42/observations/3/supprimer"));
@@ -131,12 +133,16 @@ class MesStagesSuiviSecurityTest {
                 .findByUsername(TEACHER_USERNAME);
         verify(stageRepository, times(TEACHER_ROUTES.size()))
                 .existsByIdAndEnseignant_Id(STAGE_ID, TEACHER_ID);
-        verify(stageService, times(TEACHER_ROUTES.size()))
+        verify(stageService, times(TEACHER_ROUTES.size() - 1))
                 .chercherStage(STAGE_ID);
         verify(reunionService).listerReunions(STAGE_ID);
         verify(observationService).listerObservations(STAGE_ID);
         verify(reunionService)
-                .ajouterReunion(org.mockito.ArgumentMatchers.eq(STAGE_ID), any(Reunion.class));
+                .ajouterReunion(any(Authentication.class), eq(STAGE_ID), any(Reunion.class));
+        verify(reunionService).chercherReunion(STAGE_ID, FOLLOW_UP_ID);
+        verify(reunionService).modifierReunion(any(Authentication.class), eq(STAGE_ID), eq(FOLLOW_UP_ID),
+                any(Reunion.class));
+        verify(reunionService).supprimerReunion(any(Authentication.class), eq(STAGE_ID), eq(FOLLOW_UP_ID));
         verify(observationService)
                 .ajouterObservation(org.mockito.ArgumentMatchers.eq(STAGE_ID), any(Observation.class));
     }
@@ -167,10 +173,8 @@ class MesStagesSuiviSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/mes-stages\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Ajouter une réunion")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(
-                        org.hamcrest.Matchers.containsString("Modifier"))))
-                .andExpect(content().string(org.hamcrest.Matchers.not(
-                        org.hamcrest.Matchers.containsString("Supprimer"))));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Modifier")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Supprimer")));
 
         mvc.perform(get("/stages/42/observations").session(session))
                 .andExpect(status().isOk())
@@ -254,7 +258,7 @@ class MesStagesSuiviSecurityTest {
     }
 
     @Test
-    void teacherCannotModifyOrDeleteMeetingsOrObservations() throws Exception {
+    void teacherCannotModifyOrDeleteObservations() throws Exception {
         MockHttpSession session = authenticatedSession(
                 RoleUtilisateur.ENSEIGNANT,
                 TEACHER_USERNAME);

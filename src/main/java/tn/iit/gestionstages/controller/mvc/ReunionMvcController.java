@@ -3,6 +3,7 @@ package tn.iit.gestionstages.controller.mvc;
 
 import jakarta.validation.Valid;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -142,6 +143,7 @@ public class ReunionMvcController {
         try {
 
             reunionService.ajouterReunion(
+                    authentication,
                     stageId,
                     toEntity(form)
             );
@@ -162,11 +164,13 @@ public class ReunionMvcController {
             );
 
             return "reunions/form";
+        } catch (ResourceNotFoundException ex) {
+            flash.addFlashAttribute("erreur", ex.getMessage());
+            return "redirect:" + returnUrl(authentication);
         }
     }
 
     // ===== FORMULAIRE MODIFIER =====
-    // ADMIN uniquement via SecurityConfig
 
     @GetMapping("/{id}/modifier")
     public String formulaireModifier(
@@ -176,6 +180,7 @@ public class ReunionMvcController {
             Model model,
             RedirectAttributes flash) {
 
+        mesStagesService.verifierAccesSuiviStage(authentication, stageId);
         ajouterNavigation(model, authentication);
         if (!chargerStage(stageId, model)) {
             flash.addFlashAttribute(
@@ -183,7 +188,7 @@ public class ReunionMvcController {
                     "Stage introuvable"
             );
 
-            return "redirect:/stages";
+            return "redirect:" + returnUrl(authentication);
         }
 
         try {
@@ -204,19 +209,11 @@ public class ReunionMvcController {
             return "reunions/form";
 
         } catch (ResourceNotFoundException ex) {
-
-            flash.addFlashAttribute(
-                    "erreur",
-                    ex.getMessage()
-            );
-
-            return "redirect:/stages/"
-                    + stageId + "/reunions";
+            return reunionIntrouvable(authentication, stageId, flash, ex);
         }
     }
 
     // ===== ENREGISTRER MODIFICATION =====
-    // ADMIN uniquement via SecurityConfig
 
     @PostMapping("/{id}/modifier")
     public String modifier(
@@ -229,6 +226,7 @@ public class ReunionMvcController {
             Model model,
             RedirectAttributes flash) {
 
+        mesStagesService.verifierAccesSuiviStage(authentication, stageId);
         ajouterNavigation(model, authentication);
         if (!chargerStage(stageId, model)) {
 
@@ -237,18 +235,19 @@ public class ReunionMvcController {
                     "Stage introuvable"
             );
 
-            return "redirect:/stages";
+            return "redirect:" + returnUrl(authentication);
         }
 
         model.addAttribute("editId", id);
 
-        if (errors.hasErrors()) {
-            return "reunions/form";
-        }
-
         try {
+            if (errors.hasErrors()) {
+                reunionService.chercherReunion(stageId, id);
+                return "reunions/form";
+            }
 
             reunionService.modifierReunion(
+                    authentication,
                     stageId,
                     id,
                     toEntity(form)
@@ -272,29 +271,24 @@ public class ReunionMvcController {
             return "reunions/form";
 
         } catch (ResourceNotFoundException ex) {
-
-            flash.addFlashAttribute(
-                    "erreur",
-                    ex.getMessage()
-            );
-
-            return "redirect:/stages/"
-                    + stageId + "/reunions";
+            return reunionIntrouvable(authentication, stageId, flash, ex);
         }
     }
 
     // ===== SUPPRIMER UNE REUNION =====
-    // ADMIN uniquement via SecurityConfig
 
     @PostMapping("/{id}/supprimer")
     public String supprimer(
             @PathVariable Long stageId,
             @PathVariable Long id,
+            Authentication authentication,
             RedirectAttributes flash) {
 
+        mesStagesService.verifierAccesSuiviStage(authentication, stageId);
         try {
 
             reunionService.supprimerReunion(
+                    authentication,
                     stageId,
                     id
             );
@@ -305,11 +299,7 @@ public class ReunionMvcController {
             );
 
         } catch (ResourceNotFoundException ex) {
-
-            flash.addFlashAttribute(
-                    "erreur",
-                    ex.getMessage()
-            );
+            return reunionIntrouvable(authentication, stageId, flash, ex);
         }
 
         return "redirect:/stages/"
@@ -344,9 +334,7 @@ public class ReunionMvcController {
     }
 
     private void ajouterNavigation(Model model, Authentication authentication) {
-        boolean admin = isAdmin(authentication);
-        model.addAttribute("admin", admin);
-        model.addAttribute("returnUrl", admin ? "/stages" : "/mes-stages");
+        model.addAttribute("returnUrl", returnUrl(authentication));
     }
 
     private String returnUrl(Authentication authentication) {
@@ -356,6 +344,15 @@ public class ReunionMvcController {
     private boolean isAdmin(Authentication authentication) {
         return authentication.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+    }
+
+    private String reunionIntrouvable(Authentication authentication, Long stageId,
+            RedirectAttributes flash, ResourceNotFoundException exception) {
+        if (!isAdmin(authentication)) {
+            throw new AccessDeniedException("Cette réunion est inaccessible pour ce stage", exception);
+        }
+        flash.addFlashAttribute("erreur", exception.getMessage());
+        return "redirect:/stages/" + stageId + "/reunions";
     }
 
     // ===== FORM -> ENTITY =====

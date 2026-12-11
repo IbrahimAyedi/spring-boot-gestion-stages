@@ -58,7 +58,7 @@
                 <th>Sujet</th>
                 <th>Date et heure</th>
                 <th>Compte rendu</th>
-                <th th:if="${admin}">Actions</th>
+                <th>Actions</th>
             </tr>
             </thead>
 
@@ -75,7 +75,7 @@
                     th:text="${reunion.compteRendu}">
                 </td>
 
-                <td th:if="${admin}">
+                <td>
                     <div class="actions">
 
                         <a class="btn btn-edit"
@@ -100,7 +100,7 @@
             </tr>
 
             <tr th:if="${#lists.isEmpty(reunions)}">
-                <td th:colspan="${admin ? 5 : 4}" class="empty">
+                <td colspan="5" class="empty">
                     Aucune réunion enregistrée pour ce stage.
                 </td>
             </tr>

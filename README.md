@@ -1,6 +1,65 @@
 # spring-boot-gestion-stages
 Mini-projet Spring Boot - Gestion des stages et suivi des étudiants - IIT 2026/2027
 
+## Développement local et tests PostgreSQL
+
+Utilisez le JDK 21 et `mvnw.cmd` sous Windows. Le POM conserve une cible Java 17.
+Les commandes de cette section utilisent PostgreSQL sur `127.0.0.1:5432` et des bases dédiées,
+à préparer au préalable avec les rôles correspondants.
+
+| Usage | Profil | Base | Rôle PostgreSQL | Variable du mot de passe |
+|---|---|---|---|---|
+| Développement | `local` | `gestion_stages_dev` | `gestion_stages_dev_app` | `GESTION_STAGES_DEV_DB_PASSWORD` |
+| Tests avec PostgreSQL | `test`, activé par le test de contexte | `gestion_stages_test` | `gestion_stages_test_app` | `GESTION_STAGES_TEST_DB_PASSWORD` |
+
+Dans le terminal du projet, ajoutez le JDK 21 au début du `PATH` de la session après avoir
+pointé `JAVA_HOME` vers ce JDK. Pour saisir les mots de passe nécessaires dans ce même terminal
+sans les écrire dans un fichier ni dans l'historique PowerShell, utilisez cette fonction.
+
+```powershell
+$env:Path = "$(Join-Path $env:JAVA_HOME 'bin');$env:Path"
+function Saisir-Secret([string]$Nom) {
+    $secret = Read-Host $Nom -AsSecureString
+    $adresse = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
+    try {
+        [Environment]::SetEnvironmentVariable(
+            $Nom, [Runtime.InteropServices.Marshal]::PtrToStringBSTR($adresse), 'Process'
+        )
+    } finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($adresse)
+        $secret.Dispose()
+    }
+}
+```
+
+Pour les tests unitaires et MVC seuls, utilisez `.\mvnw.cmd '-Dtest=*Test' test`.
+Pour la suite complète, exécutez `Saisir-Secret GESTION_STAGES_TEST_DB_PASSWORD` puis
+`.\mvnw.cmd clean test`. Le test de contexte contrôle la base, le rôle et l'absence d'objets
+utilisateur avant l'ouverture de JPA. Il verrouille la base de test pendant le contexte.
+Hibernate crée le schéma pour ce test et le retire à la fermeture. Si le test s'interrompt
+et laisse des objets, le prochain lancement s'arrête avant toute suppression.
+Les variables génériques de datasource ne choisissent pas la destination de ce test.
+
+Pour le développement, exécutez `Saisir-Secret GESTION_STAGES_DEV_DB_PASSWORD`, puis
+`.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'`. Le profil contrôle la connexion
+avant l'initialisation JPA et écoute sur `127.0.0.1:8081`. La procédure Windows ci-dessous
+continue d'utiliser la configuration historique lorsqu'elle est lancée sans ce profil.
+
+Pour amorcer la démonstration locale, saisissez aussi les trois secrets suivants, un par rôle.
+
+```powershell
+Saisir-Secret GESTION_STAGES_DEMO_ADMIN_PASSWORD
+Saisir-Secret GESTION_STAGES_DEMO_ENSEIGNANT_PASSWORD
+Saisir-Secret GESTION_STAGES_DEMO_ETUDIANT_PASSWORD
+.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local' '-Dspring-boot.run.arguments=--app.demo.enabled=true'
+```
+
+Le jeu fictif initialise une base de développement vide. Les comptes `demo-admin`,
+`demo-enseignant-1`, `demo-enseignant-2`, `demo-etudiant-1` et `demo-etudiant-2` permettent
+de vérifier deux affectations distinctes. Le compte `demo-etudiant-3` est lié à un profil
+sans stage. L'initialisation est facultative et ignore une base contenant déjà des données.
+Fermez le terminal de travail pour effacer les variables de sa session.
+
 ## Exécuter le serveur sous Windows
 
 GestionStages écoute sur `http://localhost:8081`. La datasource utilise `localhost:5433`, la base
