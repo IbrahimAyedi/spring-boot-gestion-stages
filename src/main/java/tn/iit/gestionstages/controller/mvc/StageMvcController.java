@@ -95,7 +95,7 @@ public class StageMvcController {
 
             return "redirect:/stages";
 
-        } catch (IllegalArgumentException |
+        } catch (IllegalArgumentException | BusinessConflictException |
                  ResourceNotFoundException ex) {
 
             errors.reject("business", ex.getMessage());
@@ -169,7 +169,7 @@ public class StageMvcController {
 
             return "redirect:/stages";
 
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException | BusinessConflictException ex) {
 
             errors.reject("business", ex.getMessage());
             chargerListes(model);

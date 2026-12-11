@@ -14,6 +14,12 @@ import java.util.Optional;
 public interface StageRepository
         extends JpaRepository<Stage, Long> {
 
+    @EntityGraph(attributePaths = {"etudiant", "enseignant", "entreprise"})
+    List<Stage> findAllByOrderByDateDebutDesc();
+
+    @EntityGraph(attributePaths = {"etudiant", "enseignant", "entreprise"})
+    Optional<Stage> findAvecRelationsById(Long id);
+
     // Stages d'un étudiant
     List<Stage> findByEtudiant_Id(Long etudiantId);
 
