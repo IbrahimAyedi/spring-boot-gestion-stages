@@ -37,7 +37,7 @@ import tn.iit.gestionstages.repository.StageRepository;
 import tn.iit.gestionstages.repository.UtilisateurRepository;
 
 @Component
-@Profile("local & !test")
+@Profile("(local | docker) & !test")
 @ConditionalOnProperty(name = "app.demo.enabled", havingValue = "true")
 class DemoLocaleBootstrap implements ApplicationRunner {
 
