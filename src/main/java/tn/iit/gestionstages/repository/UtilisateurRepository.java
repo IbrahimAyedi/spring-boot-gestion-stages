@@ -14,4 +14,6 @@ public interface UtilisateurRepository
 
     boolean existsByUsername(String username);
 
+    boolean existsByEnseignant_Id(Long enseignantId);
+
 }

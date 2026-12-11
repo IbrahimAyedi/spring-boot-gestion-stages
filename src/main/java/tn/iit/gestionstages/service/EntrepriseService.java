@@ -1,10 +1,14 @@
 
 package tn.iit.gestionstages.service;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import tn.iit.gestionstages.entity.Entreprise;
 import tn.iit.gestionstages.repository.EntrepriseRepository;
@@ -50,6 +54,7 @@ public class EntrepriseService {
 
     // ===== MODIFIER =====
 
+    @Transactional
     public Entreprise modifierEntreprise(
             Long id,
             Entreprise donnees) {
@@ -68,11 +73,16 @@ public class EntrepriseService {
         existante.setEmail(donnees.getEmail());
         existante.setTelephone(donnees.getTelephone());
 
-        return entrepriseRepository.save(existante);
+        try {
+            return entrepriseRepository.saveAndFlush(existante);
+        } catch (OptimisticLockingFailureException ex) {
+            throw new ResourceNotFoundException("Entreprise introuvable");
+        }
     }
 
     // ===== SUPPRIMER =====
 
+    @Transactional
     public void supprimerEntreprise(Long id) {
 
         Entreprise existante = entrepriseRepository.findById(id)
@@ -90,7 +100,19 @@ public class EntrepriseService {
             );
         }
 
-        entrepriseRepository.delete(existante);
+        try {
+            entrepriseRepository.delete(existante);
+            entrepriseRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getMostSpecificCause() instanceof SQLException cause
+                    && "23503".equals(cause.getSQLState())) {
+                throw new BusinessConflictException(
+                        "Impossible de supprimer une entreprise associée à un stage");
+            }
+            throw ex;
+        } catch (OptimisticLockingFailureException ex) {
+            throw new ResourceNotFoundException("Entreprise introuvable");
+        }
     }
 
     // ===== VALIDATION METIER =====
