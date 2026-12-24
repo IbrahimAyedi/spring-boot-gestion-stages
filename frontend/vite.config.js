@@ -22,6 +22,14 @@ export default defineConfig({
         target: backend,
         changeOrigin: true,
       },
+      "/css": {
+        target: backend,
+        changeOrigin: true,
+      },
+      "/images": {
+        target: backend,
+        changeOrigin: true,
+      },
     },
   },
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { GraduationCap } from "lucide-react";
 import useChargement from "../hooks/useChargement";
 import { listerEtudiants, supprimerEtudiant } from "../services/etudiantApi";
+import { initialesPersonne } from "../utils/formatters";
 import AjouterEtudiantForm from "./AjouterEtudiantForm";
 import ConfirmationSuppression from "./ConfirmationSuppression";
 import ListeGestion from "./ListeGestion";
@@ -12,29 +13,46 @@ const libelles = {
   chargement: "Chargement des étudiants…",
   ajouter: "Ajouter un étudiant",
   rechercher: "Rechercher un étudiant",
-  placeholder: "Rechercher par nom, matricule, filière…",
+  placeholder: "Rechercher par nom, matricule, email, filière…",
   vide: "Aucun étudiant enregistré.",
   sansResultat: "Aucun étudiant trouvé.",
-  compter: (nombre) => `${nombre} étudiant(s) enregistré(s)`,
+  compter: (nombre) =>
+    nombre > 1 ? `${nombre} étudiants enregistrés` : `${nombre} étudiant enregistré`,
 };
 
 const identifier = ({ prenom, nom, matricule }) => `${prenom} ${nom} (${matricule})`;
+
 const colonnes = [
   {
     cle: "nom",
     titre: "Étudiant",
     afficher: ({ prenom, nom }) => (
-      <div className="student-identity">
-        <span className="student-avatar"><GraduationCap size={18} aria-hidden="true" /></span>
-        <strong>{prenom} {nom}</strong>
+      <div className="sf-row-identity">
+        <span className="sf-row-avatar" aria-hidden="true">
+          {initialesPersonne(prenom, nom, "ET")}
+        </span>
+        <div className="sf-row-identity-text">
+          <strong>
+            {prenom} {nom}
+          </strong>
+        </div>
       </div>
     ),
   },
-  { cle: "matricule", titre: "Matricule" },
+  {
+    cle: "matricule",
+    titre: "Matricule",
+    afficher: ({ matricule }) => <code className="sf-code-badge">{matricule}</code>,
+  },
   {
     cle: "filiere",
     titre: "Filière",
-    afficher: ({ filiere }) => <span className="student-filiere">{filiere || "—"}</span>,
+    afficher: ({ filiere }) =>
+      filiere ? (
+        <span className="sf-filiere-pill">{filiere}</span>
+      ) : (
+        <span className="sf-empty-value">Non renseignée</span>
+      ),
   },
   { cle: "email", titre: "Email" },
 ];
@@ -62,22 +80,33 @@ export default function EtudiantsPage() {
 
   return (
     <ListeGestion
-      liste={liste} libelles={libelles} colonnes={colonnes} identifier={identifier}
+      liste={liste}
+      libelles={libelles}
+      colonnes={colonnes}
+      identifier={identifier}
       rechercherDans={({ matricule, nom, prenom, email, filiere }) => [
-        matricule, nom, prenom, `${prenom} ${nom}`, email, filiere,
+        matricule,
+        nom,
+        prenom,
+        `${prenom} ${nom}`,
+        email,
+        filiere,
       ]}
-      recherche={recherche} surRechercher={setRecherche}
+      recherche={recherche}
+      surRechercher={setRecherche}
       surAjouter={() => ouvrir("ajout")}
       surModifier={(etudiant) => ouvrir("modification", etudiant)}
       surSupprimer={(etudiant) => ouvrir("suppression", etudiant)}
-      actionOuverte={Boolean(formulaire)} succes={succes}
+      actionOuverte={Boolean(formulaire)}
+      succes={succes}
+      icone={GraduationCap}
     >
       {formulaire?.mode === "ajout" && (
         <AjouterEtudiantForm
           onClose={fermer}
           onCreated={() => {
             setRecherche("");
-            actualiserApres("Étudiant ajouté avec succès !");
+            actualiserApres("Étudiant ajouté avec succès.");
           }}
         />
       )}
@@ -85,14 +114,15 @@ export default function EtudiantsPage() {
         <ModifierEtudiantForm
           etudiant={formulaire.etudiant}
           onClose={fermer}
-          onUpdated={() => actualiserApres("Étudiant modifié avec succès !")}
+          onUpdated={() => actualiserApres("Étudiant modifié avec succès.")}
         />
       )}
       {formulaire?.mode === "suppression" && (
         <ConfirmationSuppression
-          libelle={identifier(formulaire.etudiant)} onClose={fermer}
+          libelle={identifier(formulaire.etudiant)}
+          onClose={fermer}
           onDelete={(signal) => supprimerEtudiant(formulaire.etudiant.id, signal)}
-          onDeleted={() => actualiserApres("Étudiant supprimé avec succès !")}
+          onDeleted={() => actualiserApres("Étudiant supprimé avec succès.")}
         />
       )}
     </ListeGestion>

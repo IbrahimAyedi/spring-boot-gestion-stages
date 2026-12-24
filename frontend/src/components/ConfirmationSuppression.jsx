@@ -1,13 +1,15 @@
-import { useEffect, useId, useRef } from "react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import useSoumission from "../hooks/useSoumission";
 import ErreurEtudiant from "./ErreurEtudiant";
+import ModalDialog from "./ModalDialog";
 
-export default function ConfirmationSuppression({ libelle, onClose, onDelete, onDeleted }) {
-  const titre = useId();
-  const annuler = useRef(null);
+export default function ConfirmationSuppression({
+  libelle,
+  onClose,
+  onDelete,
+  onDeleted,
+}) {
   const { enCours, erreur, soumettre } = useSoumission();
-
-  useEffect(() => annuler.current?.focus(), []);
 
   function confirmer(event) {
     event.preventDefault();
@@ -15,21 +17,49 @@ export default function ConfirmationSuppression({ libelle, onClose, onDelete, on
   }
 
   return (
-    <form className="student-form confirmation-suppression" onSubmit={confirmer}
-      aria-labelledby={titre} aria-busy={enCours}>
-      <h3 id={titre}>Confirmer la suppression</h3>
-      <p>Voulez-vous supprimer <strong>{libelle}</strong> ? Cette action est définitive.</p>
-      {erreur && <ErreurEtudiant erreur={erreur} />}
+    <ModalDialog
+      titre="Confirmer la suppression"
+      sousTitre="Action irréversible"
+      icone={AlertTriangle}
+      variante="danger"
+      taille="sm"
+      bloque={enCours}
+      ariaBusy={enCours}
+      onClose={onClose}
+    >
+      <form className="sf-confirm-form" onSubmit={confirmer}>
+        <div className="sf-confirm-box">
+          <p>
+            Voulez-vous supprimer définitivement la ressource suivante ?
+          </p>
+          <strong className="sf-confirm-target">{libelle}</strong>
+          <span className="sf-confirm-note">
+            Les contraintes d’intégrité et dépendances associées restent contrôlées par le serveur.
+          </span>
+        </div>
 
-      <div className="form-actions">
-        <button ref={annuler} type="button" className="form-cancel" onClick={onClose}
-          disabled={enCours}>
-          Annuler
-        </button>
-        <button type="submit" className="form-submit form-danger" disabled={enCours}>
-          {enCours ? "Suppression…" : "Supprimer définitivement"}
-        </button>
-      </div>
-    </form>
+        {erreur && <ErreurEtudiant erreur={erreur} />}
+
+        <div className="sf-form-actions">
+          <button
+            data-sf-initial-focus
+            type="button"
+            className="sf-btn sf-btn-secondary"
+            onClick={onClose}
+            disabled={enCours}
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            className="sf-btn sf-btn-danger-solid"
+            disabled={enCours}
+          >
+            <Trash2 size={15} aria-hidden="true" />
+            <span>{enCours ? "Suppression…" : "Supprimer définitivement"}</span>
+          </button>
+        </div>
+      </form>
+    </ModalDialog>
   );
 }

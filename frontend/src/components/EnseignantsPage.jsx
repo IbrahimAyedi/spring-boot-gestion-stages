@@ -1,4 +1,6 @@
+import { UsersRound } from "lucide-react";
 import { enseignantApi } from "../services/enseignantApi";
+import { initialesPersonne } from "../utils/formatters";
 import GestionRessource from "./GestionRessource";
 
 const libelles = {
@@ -6,8 +8,11 @@ const libelles = {
   chargement: "Chargement des enseignants…",
   ajouter: "Ajouter un enseignant",
   rechercher: "Rechercher un enseignant",
+  placeholder: "Rechercher par nom, prénom, email, spécialité…",
   vide: "Aucun enseignant enregistré.",
-  compter: (nombre) => `${nombre} enseignant(s) enregistré(s)`,
+  sansResultat: "Aucun enseignant trouvé.",
+  compter: (nombre) =>
+    nombre > 1 ? `${nombre} enseignants enregistrés` : `${nombre} enseignant enregistré`,
 };
 
 const champs = [
@@ -18,18 +23,53 @@ const champs = [
 ];
 
 const identifier = ({ nom, prenom }) => `${prenom} ${nom}`;
+
 const colonnes = [
-  { cle: "nom", titre: "Enseignant", afficher: (fiche) => <strong>{identifier(fiche)}</strong> },
+  {
+    cle: "nom",
+    titre: "Enseignant",
+    afficher: ({ prenom, nom }) => (
+      <div className="sf-row-identity">
+        <span className="sf-row-avatar is-violet" aria-hidden="true">
+          {initialesPersonne(prenom, nom, "EN")}
+        </span>
+        <div className="sf-row-identity-text">
+          <strong>
+            {prenom} {nom}
+          </strong>
+        </div>
+      </div>
+    ),
+  },
   { cle: "email", titre: "Email" },
-  { cle: "specialite", titre: "Spécialité" },
+  {
+    cle: "specialite",
+    titre: "Spécialité",
+    afficher: ({ specialite }) =>
+      specialite ? (
+        <span className="sf-spec-pill">{specialite}</span>
+      ) : (
+        <span className="sf-empty-value">Non renseignée</span>
+      ),
+  },
 ];
 
 export default function EnseignantsPage() {
   return (
     <GestionRessource
-      service={enseignantApi} libelles={libelles} champs={champs} colonnes={colonnes}
+      service={enseignantApi}
+      libelles={libelles}
+      champs={champs}
+      colonnes={colonnes}
       identifier={identifier}
-      rechercherDans={(fiche) => [identifier(fiche), fiche.nom, fiche.email, fiche.specialite]}
+      icone={UsersRound}
+      rechercherDans={(fiche) => [
+        identifier(fiche),
+        fiche.nom,
+        fiche.prenom,
+        fiche.email,
+        fiche.specialite,
+      ]}
     />
   );
 }

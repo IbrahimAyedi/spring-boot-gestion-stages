@@ -1,19 +1,26 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
+import { PencilLine, PlusCircle, Save } from "lucide-react";
 import useSoumission from "../hooks/useSoumission";
 import ErreurEtudiant from "./ErreurEtudiant";
+import ModalDialog from "./ModalDialog";
 
 export default function FormulaireGestion({
-  titre, champs, fiche, onClose, onSave, onSaved, validerDates,
+  titre,
+  sousTitre,
+  icone,
+  champs,
+  fiche,
+  onClose,
+  onSave,
+  onSaved,
+  validerDates,
 }) {
-  const [valeurs, setValeurs] = useState(() => Object.fromEntries(
-    champs.map(({ nom }) => [nom, String(fiche?.[nom] ?? "")])
-  ));
+  const [valeurs, setValeurs] = useState(() =>
+    Object.fromEntries(champs.map(({ nom }) => [nom, String(fiche?.[nom] ?? "")]))
+  );
   const [erreurs, setErreurs] = useState({});
   const { enCours, erreur, soumettre, effacerErreur } = useSoumission();
   const id = useId();
-  const premierChamp = useRef(null);
-
-  useEffect(() => premierChamp.current?.focus(), []);
 
   function changer(event) {
     const { name, value } = event.target;
@@ -51,9 +58,14 @@ export default function FormulaireGestion({
       }
     }
 
-    if (validerDates && !erreursChamps.dateDebut && !erreursChamps.dateFin
-        && saisie.dateFin < saisie.dateDebut) {
-      erreursChamps.dateFin = "La date de fin doit être égale ou postérieure à la date de début.";
+    if (
+      validerDates &&
+      !erreursChamps.dateDebut &&
+      !erreursChamps.dateFin &&
+      saisie.dateFin < saisie.dateDebut
+    ) {
+      erreursChamps.dateFin =
+        "La date de fin doit être égale ou postérieure à la date de début.";
     }
     setErreurs(erreursChamps);
     const premierInvalide = Object.keys(erreursChamps)[0];
@@ -65,52 +77,115 @@ export default function FormulaireGestion({
     soumettre((signal) => onSave(saisie, signal), onSaved);
   }
 
-  return (
-    <form className="student-form" onSubmit={enregistrer} noValidate
-      aria-busy={enCours} aria-labelledby={`${id}-titre`}>
-      <h3 id={`${id}-titre`}>{titre}</h3>
-      <div className="student-form-grid">
-        {champs.map(({ nom, libelle, requis, type = "text", longueur, options }, index) => {
-          const champId = `${id}-${nom}`;
-          const attributs = {
-            id: champId,
-            name: nom,
-            ref: index === 0 ? premierChamp : undefined,
-            value: valeurs[nom],
-            onChange: changer,
-            disabled: enCours,
-            required: requis,
-            "aria-invalid": Boolean(erreurs[nom]),
-            "aria-describedby": erreurs[nom] ? `${champId}-erreur` : undefined,
-          };
+  const IconeDialog = icone || (fiche ? PencilLine : PlusCircle);
 
-          return (
-            <div className="student-field" key={nom}>
-              <label htmlFor={champId}>{libelle}{requis && " *"}</label>
-              {options ? (
-                <select {...attributs}>
-                  <option value="">Sélectionner</option>
-                  {options.map(({ id, libelle }) => <option key={id} value={id}>{libelle}</option>)}
-                </select>
-              ) : (
-                <input {...attributs} type={type} maxLength={longueur} />
-              )}
-              {erreurs[nom] && (
-                <small className="field-error" id={`${champId}-erreur`}>{erreurs[nom]}</small>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {erreur && <ErreurEtudiant erreur={erreur} />}
-      <div className="form-actions">
-        <button type="button" className="form-cancel" onClick={onClose} disabled={enCours}>
-          Annuler
-        </button>
-        <button type="submit" className="form-submit" disabled={enCours}>
-          {enCours ? "Enregistrement…" : "Enregistrer"}
-        </button>
-      </div>
-    </form>
+  return (
+    <ModalDialog
+      titre={titre}
+      sousTitre={
+        sousTitre ||
+        (fiche
+          ? "Mettez à jour les informations puis enregistrez."
+          : "Complétez les champs obligatoires marqués d’un astérisque.")
+      }
+      icone={IconeDialog}
+      taille="lg"
+      bloque={enCours}
+      ariaBusy={enCours}
+      onClose={onClose}
+    >
+      <form className="sf-crud-form" onSubmit={enregistrer} noValidate>
+        <p className="sf-form-hint">Les champs marqués * sont obligatoires.</p>
+
+        <div className="sf-form-grid">
+          {champs.map(
+            (
+              { nom, libelle, requis, type = "text", longueur, options, large },
+              index
+            ) => {
+              const champId = `${id}-${nom}`;
+              const attributs = {
+                id: champId,
+                name: nom,
+                "data-sf-initial-focus": index === 0 ? "" : undefined,
+                value: valeurs[nom],
+                onChange: changer,
+                disabled: enCours,
+                required: requis,
+                "aria-required": requis || undefined,
+                "aria-invalid": Boolean(erreurs[nom]),
+                "aria-describedby": erreurs[nom] ? `${champId}-erreur` : undefined,
+              };
+
+              return (
+                <div
+                  className={large ? "sf-field is-full" : "sf-field"}
+                  key={nom}
+                >
+                  <label htmlFor={champId}>
+                    {libelle}
+                    {requis && (
+                      <span className="sf-required-mark" aria-hidden="true">
+                        {" "}
+                        *
+                      </span>
+                    )}
+                  </label>
+
+                  {options ? (
+                    <select {...attributs}>
+                      <option value="">Sélectionner</option>
+                      {options.map(({ id: optId, libelle: optLibelle }) => (
+                        <option key={optId} value={optId}>
+                          {optLibelle}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      {...attributs}
+                      type={type}
+                      maxLength={longueur}
+                      placeholder={
+                        type === "date"
+                          ? undefined
+                          : `Saisir ${libelle.toLowerCase()}`
+                      }
+                    />
+                  )}
+
+                  {erreurs[nom] && (
+                    <small className="field-error" id={`${champId}-erreur`}>
+                      {erreurs[nom]}
+                    </small>
+                  )}
+                </div>
+              );
+            }
+          )}
+        </div>
+
+        {erreur && <ErreurEtudiant erreur={erreur} />}
+
+        <div className="sf-form-actions">
+          <button
+            type="button"
+            className="sf-btn sf-btn-secondary"
+            onClick={onClose}
+            disabled={enCours}
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            className="sf-btn sf-btn-primary"
+            disabled={enCours}
+          >
+            <Save size={15} aria-hidden="true" />
+            <span>{enCours ? "Enregistrement…" : "Enregistrer"}</span>
+          </button>
+        </div>
+      </form>
+    </ModalDialog>
   );
 }

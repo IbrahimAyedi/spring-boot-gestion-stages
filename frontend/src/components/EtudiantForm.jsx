@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { GraduationCap, Save } from "lucide-react";
 import useSoumission from "../hooks/useSoumission";
 import ErreurEtudiant from "./ErreurEtudiant";
+import ModalDialog from "./ModalDialog";
 
 const LONGUEUR_MAX = 255;
 
@@ -11,11 +13,12 @@ const champs = [
     inputMode: "numeric",
     maxLength: 6,
     autoComplete: "off",
+    hint: "6 chiffres (zéros initiaux conservés)",
   },
   { name: "nom", label: "Nom" },
   { name: "prenom", label: "Prénom" },
   { name: "email", label: "Email", type: "email" },
-  { name: "filiere", label: "Filière" },
+  { name: "filiere", label: "Filière", large: true },
 ];
 
 export default function EtudiantForm({
@@ -33,15 +36,11 @@ export default function EtudiantForm({
 
   const [erreurs, setErreurs] = useState({});
   const {
-    enCours: enregistrement, erreur: erreurServeur, soumettre, effacerErreur,
+    enCours: enregistrement,
+    erreur: erreurServeur,
+    soumettre,
+    effacerErreur,
   } = useSoumission();
-  const champMatricule = useRef(null);
-
-  useEffect(() => {
-    if (etudiant) {
-      champMatricule.current.focus();
-    }
-  }, [etudiant]);
 
   function modifierChamp(name, value) {
     setForm((ancien) => ({
@@ -88,11 +87,12 @@ export default function EtudiantForm({
         champ.name !== "filiere" &&
         !donnees[champ.name]
       ) {
-        nouvellesErreurs[champ.name] =
-          "Ce champ est obligatoire.";
-      } else if (champ.name !== "matricule" && donnees[champ.name].length > LONGUEUR_MAX) {
-        nouvellesErreurs[champ.name] =
-          `Utilisez au maximum ${LONGUEUR_MAX} caractères.`;
+        nouvellesErreurs[champ.name] = "Ce champ est obligatoire.";
+      } else if (
+        champ.name !== "matricule" &&
+        donnees[champ.name].length > LONGUEUR_MAX
+      ) {
+        nouvellesErreurs[champ.name] = `Utilisez au maximum ${LONGUEUR_MAX} caractères.`;
       }
     }
 
@@ -102,16 +102,18 @@ export default function EtudiantForm({
     }
 
     if (
-      donnees.email && !nouvellesErreurs.email &&
+      donnees.email &&
+      !nouvellesErreurs.email &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donnees.email)
     ) {
-      nouvellesErreurs.email =
-        "Veuillez saisir un email valide.";
+      nouvellesErreurs.email = "Veuillez saisir un email valide.";
     }
 
     setErreurs(nouvellesErreurs);
 
-    if (Object.keys(nouvellesErreurs).length > 0) {
+    const premierInvalide = Object.keys(nouvellesErreurs)[0];
+    if (premierInvalide) {
+      event.currentTarget.elements[premierInvalide]?.focus();
       return;
     }
 
@@ -119,72 +121,100 @@ export default function EtudiantForm({
   }
 
   return (
-    <form
-      className="student-form"
-      onSubmit={enregistrer}
-      noValidate
-      aria-busy={enregistrement}
+    <ModalDialog
+      titre={titre}
+      sousTitre={description}
+      icone={GraduationCap}
+      taille="lg"
+      bloque={enregistrement}
+      ariaBusy={enregistrement}
+      onClose={onClose}
     >
-      <h3>{titre}</h3>
-      <p>{description}</p>
+      <form className="sf-crud-form" onSubmit={enregistrer} noValidate>
+        <p className="sf-form-hint">Les champs marqués * sont obligatoires.</p>
 
-      <div className="student-form-grid">
-        {champs.map((champ) => (
-          <div className="student-field" key={champ.name}>
-            <label htmlFor={champ.name}>
-              {champ.label}
-              {champ.name !== "filiere" && " *"}
-            </label>
+        <div className="sf-form-grid">
+          {champs.map((champ) => {
+            const obligatoire = champ.name !== "filiere";
+            return (
+              <div
+                className={champ.large ? "sf-field is-full" : "sf-field"}
+                key={champ.name}
+              >
+                <label htmlFor={champ.name}>
+                  {champ.label}
+                  {obligatoire && (
+                    <span className="sf-required-mark" aria-hidden="true">
+                      {" "}
+                      *
+                    </span>
+                  )}
+                </label>
 
-            <input
-              id={champ.name}
-              name={champ.name}
-              ref={champ.name === "matricule" ? champMatricule : undefined}
-              type={champ.type || "text"}
-              inputMode={champ.inputMode}
-              maxLength={champ.maxLength ?? LONGUEUR_MAX}
-              autoComplete={champ.autoComplete}
-              value={form[champ.name]}
-              onChange={(event) => modifierChamp(event.target.name, event.target.value)}
-              onPaste={champ.name === "matricule" ? collerMatricule : undefined}
-              disabled={enregistrement}
-              aria-required={champ.name !== "filiere"}
-              aria-invalid={Boolean(erreurs[champ.name])}
-              aria-describedby={erreurs[champ.name] ? `${champ.name}-erreur` : undefined}
-              placeholder={`Saisir ${champ.label.toLowerCase()}`}
-            />
+                <input
+                  id={champ.name}
+                  name={champ.name}
+                  data-sf-initial-focus={champ.name === "matricule" ? "" : undefined}
+                  type={champ.type || "text"}
+                  inputMode={champ.inputMode}
+                  maxLength={champ.maxLength ?? LONGUEUR_MAX}
+                  autoComplete={champ.autoComplete}
+                  value={form[champ.name]}
+                  onChange={(event) =>
+                    modifierChamp(event.target.name, event.target.value)
+                  }
+                  onPaste={champ.name === "matricule" ? collerMatricule : undefined}
+                  disabled={enregistrement}
+                  aria-required={obligatoire}
+                  aria-invalid={Boolean(erreurs[champ.name])}
+                  aria-describedby={
+                    erreurs[champ.name]
+                      ? `${champ.name}-erreur`
+                      : champ.hint
+                        ? `${champ.name}-hint`
+                        : undefined
+                  }
+                  placeholder={`Saisir ${champ.label.toLowerCase()}`}
+                />
 
-            {erreurs[champ.name] && (
-              <small className="field-error" id={`${champ.name}-erreur`}>
-                {erreurs[champ.name]}
-              </small>
-            )}
-          </div>
-        ))}
-      </div>
+                {champ.hint && !erreurs[champ.name] && (
+                  <small className="sf-field-hint" id={`${champ.name}-hint`}>
+                    {champ.hint}
+                  </small>
+                )}
 
-      {erreurServeur && <ErreurEtudiant erreur={erreurServeur} />}
+                {erreurs[champ.name] && (
+                  <small className="field-error" id={`${champ.name}-erreur`}>
+                    {erreurs[champ.name]}
+                  </small>
+                )}
+              </div>
+            );
+          })}
+        </div>
 
-      <div className="form-actions">
-        <button
-          type="button"
-          className="form-cancel"
-          onClick={onClose}
-          disabled={enregistrement}
-        >
-          Annuler
-        </button>
+        {erreurServeur && <ErreurEtudiant erreur={erreurServeur} />}
 
-        <button
-          type="submit"
-          className="form-submit"
-          disabled={enregistrement}
-        >
-          {enregistrement
-            ? "Enregistrement..."
-            : libelleEnregistrer}
-        </button>
-      </div>
-    </form>
+        <div className="sf-form-actions">
+          <button
+            type="button"
+            className="sf-btn sf-btn-secondary"
+            onClick={onClose}
+            disabled={enregistrement}
+          >
+            Annuler
+          </button>
+
+          <button
+            type="submit"
+            className="sf-btn sf-btn-primary"
+            disabled={enregistrement}
+          >
+            <Save size={15} aria-hidden="true" />
+            <span>{enregistrement ? "Enregistrement…" : libelleEnregistrer}</span>
+          </button>
+        </div>
+      </form>
+    </ModalDialog>
   );
 }

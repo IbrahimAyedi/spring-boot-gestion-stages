@@ -1,17 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
+  ArrowLeftRight,
   ArrowRight,
   BriefcaseBusiness,
   Building2,
+  CheckCircle2,
   ChevronRight,
-  CircleCheck,
-  ExternalLink,
   GraduationCap,
-  Layers3,
   LayoutDashboard,
   LogOut,
-  ShieldCheck,
+  Menu,
+  PauseCircle,
+  Sparkles,
   UsersRound,
+  X,
 } from "lucide-react";
 
 import EcranSession from "./components/EcranSession";
@@ -29,12 +31,16 @@ import {
   definirGestionnaireSessionExpiree,
 } from "./services/apiClient";
 import { deconnecter, verifierSession } from "./services/authService";
+import { bouclerFocus } from "./utils/focus";
 import "./App.css";
+
+const MOTION_STORAGE_KEY = "sf_motion_paused";
 
 const navigation = [
   {
     id: "Tableau de bord",
     icon: LayoutDashboard,
+    title: "Tableau de bord",
   },
   {
     id: "Étudiants",
@@ -42,7 +48,7 @@ const navigation = [
     page: EtudiantsPage,
     theme: "blue",
     title: "Gestion des étudiants",
-    description: "Consultez et gérez les dossiers étudiants.",
+    description: "Consultez et administrez les dossiers étudiants.",
   },
   {
     id: "Enseignants",
@@ -58,7 +64,7 @@ const navigation = [
     page: EntreprisesPage,
     theme: "blue",
     title: "Gestion des entreprises",
-    description: "Administration des entreprises d'accueil.",
+    description: "Administration des entreprises d’accueil.",
   },
   {
     id: "Stages",
@@ -86,6 +92,76 @@ function App() {
   const [activePage, setActivePage] = useState("Tableau de bord");
   const [erreurDeconnexion, setErreurDeconnexion] = useState("");
   const [verificationNonce, setVerificationNonce] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [motionPaused, setMotionPaused] = useState(() => {
+    try {
+      return window.sessionStorage.getItem(MOTION_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const burgerRef = useRef(null);
+  const closeDrawerRef = useRef(null);
+  const titrePageRef = useRef(null);
+  const focusTitre = useRef(false);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("sf-motion-paused", motionPaused);
+    try {
+      window.sessionStorage.setItem(MOTION_STORAGE_KEY, motionPaused ? "1" : "0");
+    } catch {
+      // Ignorer si sessionStorage est indisponible
+    }
+  }, [motionPaused]);
+
+  const fermerTiroir = useCallback((restaurerFocus = false) => {
+    setDrawerOpen(false);
+    if (restaurerFocus) {
+      window.requestAnimationFrame(() => burgerRef.current?.focus());
+    }
+  }, []);
+
+  const ouvrirTiroir = useCallback(() => {
+    setDrawerOpen(true);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (drawerOpen) closeDrawerRef.current?.focus();
+  }, [drawerOpen]);
+
+  useLayoutEffect(() => {
+    if (!focusTitre.current) return;
+    focusTitre.current = false;
+    titrePageRef.current?.focus();
+  }, [activePage]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function onKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        fermerTiroir(true);
+      }
+    }
+
+    function onResize() {
+      if (window.innerWidth > 1024) {
+        fermerTiroir(false);
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [drawerOpen, fermerTiroir]);
 
   const relancerVerification = useCallback(() => {
     definirAccesAdminAutorise(false);
@@ -98,6 +174,7 @@ function App() {
     definirGestionnaireSessionExpiree((raison) => {
       setActivePage("Tableau de bord");
       setErreurDeconnexion("");
+      setDrawerOpen(false);
       if (raison === "forbidden") {
         relancerVerification();
       } else {
@@ -141,6 +218,7 @@ function App() {
 
   async function gererDeconnexion() {
     definirAccesAdminAutorise(false);
+    setDrawerOpen(false);
     setEtatSession({ etat: "deconnexion" });
     setActivePage("Tableau de bord");
     setErreurDeconnexion("");
@@ -156,6 +234,16 @@ function App() {
       setEtatSession({ etat: "chargement" });
       setVerificationNonce((n) => n + 1);
     }
+  }
+
+  function naviguerVers(pageId) {
+    if (pageId === activePage) {
+      if (drawerOpen) fermerTiroir(true);
+      return;
+    }
+    focusTitre.current = true;
+    setActivePage(pageId);
+    fermerTiroir(false);
   }
 
   if (etatSession.etat !== "autorise") {
@@ -175,76 +263,168 @@ function App() {
   const isHome = pageCourante.id === "Tableau de bord";
   const ActiveIcon = pageCourante.icon;
   const PageGestion = pageCourante.page;
+  const initials = initialesUtilisateur(utilisateur.username);
 
   return (
-    <div className="app-shell">
-      {/* Navigation latérale */}
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-logo">
-            <GraduationCap size={25} />
+    <div className="sf-shell sf-react-shell">
+      <div
+        className={drawerOpen ? "sf-backdrop is-open" : "sf-backdrop"}
+        onClick={() => fermerTiroir(true)}
+        aria-hidden="true"
+      />
+
+      {/* ===== SIDEBAR UNIFIÉE STAGEFLOW ===== */}
+      <aside
+        id="sf-sidebar"
+        className={drawerOpen ? "sf-sidebar is-open" : "sf-sidebar"}
+        aria-label="Navigation principale"
+        onKeyDown={drawerOpen ? (event) => bouclerFocus(event, event.currentTarget) : undefined}
+      >
+        <div className="sf-brand">
+          <img
+            className="sf-brand-mark"
+            src="/images/stageflow-mark.svg"
+            alt="StageFlow"
+            width="42"
+            height="42"
+          />
+          <div className="sf-brand-text">
+            <span className="sf-brand-name">
+              Stage<span>Flow</span>
+            </span>
+            <span className="sf-brand-space">Administration</span>
           </div>
-          <div className="brand-text">
-            <strong>Gestion des stages</strong>
-            <span>Espace administrateur</span>
-          </div>
+          <button
+            ref={closeDrawerRef}
+            type="button"
+            className="sf-sidebar-close"
+            onClick={() => fermerTiroir(true)}
+            aria-label="Fermer le menu"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
 
-        <div className="sidebar-menu">
-          <p className="menu-label">MENU PRINCIPAL</p>
-
-          <nav aria-label="Navigation principale">
-            {navigation.map(({ id, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className={activePage === id ? "nav-link active" : "nav-link"}
-                aria-current={activePage === id ? "page" : undefined}
-                onClick={() => setActivePage(id)}
-              >
-                <Icon size={19} />
-                <span>{id}</span>
-                {activePage === id && (
-                  <ChevronRight className="nav-chevron" size={16} />
-                )}
-              </button>
-            ))}
+        <div className="sf-nav-section">
+          <p className="sf-nav-label">Navigation</p>
+          <nav className="sf-nav-list" aria-label="Menu principal">
+            {navigation.map(({ id, icon: Icon }) => {
+              const active = activePage === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={active ? "sf-nav-item is-active" : "sf-nav-item"}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => naviguerVers(id)}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{id}</span>
+                  {active && (
+                    <ChevronRight className="sf-nav-chevron" size={15} aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
           </nav>
         </div>
 
-        <div className="sidebar-bottom">
-          <div className="sidebar-info-icon">
-            <ShieldCheck size={21} />
+        <div className="sf-bridge-card">
+          <div className="sf-bridge-head">
+            <span>Interface</span>
+            <span className="sf-bridge-mode">React CSR</span>
           </div>
-          <strong>Projet universitaire</strong>
-          <p>Architecture Spring Boot, React et PostgreSQL.</p>
-          <span className="sidebar-tag">IIT · 2026 / 2027</span>
+          <a className="sf-bridge-link" href={SSR_DASHBOARD_URL}>
+            <span>Basculer vers Thymeleaf SSR</span>
+            <ArrowLeftRight size={15} aria-hidden="true" />
+          </a>
+        </div>
+
+        <div className="sf-sidebar-footer">
+          <div className="sf-sidebar-user">
+            <div className="sf-avatar" aria-hidden="true">
+              {initials}
+            </div>
+            <div className="sf-user-info">
+              <strong>{utilisateur.username}</strong>
+              <span>Administrateur</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="sf-logout-full"
+            onClick={gererDeconnexion}
+          >
+            <LogOut size={16} aria-hidden="true" />
+            <span>Déconnexion</span>
+          </button>
+
+          <div className="sf-sidebar-academic">
+            <span>IIT · 2026/2027</span>
+            <span>StageFlow</span>
+          </div>
         </div>
       </aside>
 
-      <main className="main-content">
-        <header className="topbar">
-          <div className="breadcrumb">
-            <span>Administration</span>
-            <ChevronRight size={15} />
-            <strong>{activePage}</strong>
+      {/* ===== CONTENU PRINCIPAL ===== */}
+      <div className="sf-main" inert={drawerOpen}>
+        <header className="sf-topbar">
+          <div className="sf-topbar-left">
+            <button
+              ref={burgerRef}
+              type="button"
+              className="sf-burger"
+              aria-controls="sf-sidebar"
+              aria-expanded={drawerOpen}
+              aria-label={drawerOpen ? "Fermer le menu" : "Ouvrir le menu"}
+              onClick={drawerOpen ? () => fermerTiroir(true) : ouvrirTiroir}
+            >
+              <Menu size={20} aria-hidden="true" />
+            </button>
+
+            <div className="sf-topbar-title-group">
+              <nav className="sf-breadcrumb" aria-label="Fil d'Ariane">
+                <span>StageFlow</span>
+                <span>/</span>
+                <span>Administration</span>
+                <span>/</span>
+                <strong aria-current="page">{activePage}</strong>
+              </nav>
+              <p className="sf-topbar-title">{pageCourante.title}</p>
+            </div>
           </div>
 
-          <div className="topbar-right">
+          <div className="sf-topbar-right">
+            <button
+              type="button"
+              className="sf-motion-btn"
+              aria-pressed={motionPaused}
+              title={
+                motionPaused
+                  ? "Réactiver les animations décoratives"
+                  : "Suspendre les animations décoratives"
+              }
+              aria-label="Suspendre les animations décoratives"
+              onClick={() => setMotionPaused((prev) => !prev)}
+            >
+              <PauseCircle size={17} aria-hidden="true" />
+            </button>
+
             <a
-              className="topbar-ssr-link"
+              className="sf-switch-pill"
               href={SSR_DASHBOARD_URL}
               title="Basculer vers l'interface Thymeleaf"
             >
+              <ArrowLeftRight size={15} aria-hidden="true" />
               <span>Interface Thymeleaf</span>
-              <ExternalLink size={14} aria-hidden="true" />
             </a>
 
-            <div className="user-session-badge">
-              <div className="profile-avatar" aria-hidden="true">
-                {initialesUtilisateur(utilisateur.username)}
+            <div className="sf-user-chip">
+              <div className="sf-avatar" aria-hidden="true">
+                {initials}
               </div>
-              <div className="user-session-meta">
+              <div className="sf-user-chip-meta">
                 <strong>{utilisateur.username}</strong>
                 <span>Administrateur</span>
               </div>
@@ -252,8 +432,9 @@ function App() {
 
             <button
               type="button"
-              className="logout-button"
+              className="sf-logout-chip"
               onClick={gererDeconnexion}
+              title="Se déconnecter"
             >
               <LogOut size={15} aria-hidden="true" />
               <span>Déconnexion</span>
@@ -261,7 +442,7 @@ function App() {
           </div>
         </header>
 
-        <div className="page-container">
+        <main className="sf-content">
           {erreurDeconnexion && (
             <div className="students-error topbar-alert" role="alert">
               {erreurDeconnexion}
@@ -269,117 +450,117 @@ function App() {
           )}
 
           {isHome ? (
-            <>
-              {/* Présentation du tableau de bord */}
-              <section className="hero">
-                <div className="hero-content">
-                  <span className="hero-eyebrow">
-                    PLATEFORME DE GESTION ACADÉMIQUE
+            <div className="sf-bento">
+              <section className="sf-hero sf-reveal">
+                <div className="sf-hero-content">
+                  <span className="sf-eyebrow">
+                    <Sparkles size={14} aria-hidden="true" />
+                    <span>STAGEFLOW · ADMINISTRATION REACT</span>
                   </span>
 
-                  <h1>
-                    Simplifiez le suivi
-                    <br />
-                    de vos stages.
+                  <h1 ref={titrePageRef} tabIndex={-1}>
+                    Pilotez vos <span className="sf-text-gradient">stages</span> en temps réel.
                   </h1>
 
                   <p>
-                    Un espace centralisé pour organiser les étudiants, les
-                    encadrants, les entreprises et le suivi pédagogique des
-                    stages.
+                    Un espace centralisé pour administrer les étudiants, les encadrants pédagogiques, les entreprises d’accueil et l’organisation des stages.
                   </p>
 
-                  <button
-                    className="hero-button"
-                    type="button"
-                    onClick={() => setActivePage("Étudiants")}
-                  >
-                    Explorer les étudiants
-                    <ArrowRight size={18} />
-                  </button>
+                  <div className="sf-hero-actions">
+                    <button
+                      type="button"
+                      className="sf-btn sf-btn-primary"
+                      onClick={() => naviguerVers("Stages")}
+                    >
+                      <span>Gérer les stages</span>
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                    <a className="sf-btn sf-btn-secondary" href={SSR_DASHBOARD_URL}>
+                      <ArrowLeftRight size={16} aria-hidden="true" />
+                      <span>Ouvrir le dashboard Thymeleaf</span>
+                    </a>
+                  </div>
                 </div>
 
-                <div className="hero-visual" aria-hidden="true">
-                  <div className="visual-circle">
-                    <Layers3 size={64} strokeWidth={1.4} />
+                <div className="sf-hero-stage" aria-hidden="true">
+                  <div className="sf-hero-3d-wrap">
+                    <img
+                      className="sf-hero-illustration"
+                      src="/images/stageflow-hero-3d.svg"
+                      alt=""
+                      width="360"
+                      height="280"
+                    />
+                    <div className="sf-float-chip chip-top">
+                      <CheckCircle2 size={15} />
+                      <span>8 indicateurs réels</span>
+                    </div>
+                    <div className="sf-float-chip chip-bottom">
+                      <BriefcaseBusiness size={15} />
+                      <span>IIT · 2026 / 2027</span>
+                    </div>
                   </div>
-
-                  <span className="floating-icon icon-one">
-                    <GraduationCap size={24} />
-                  </span>
-
-                  <span className="floating-icon icon-two">
-                    <BriefcaseBusiness size={23} />
-                  </span>
-
-                  <span className="floating-icon icon-three">
-                    <CircleCheck size={23} />
-                  </span>
                 </div>
               </section>
 
-              <StatistiquesDashboard />
+              <StatistiquesDashboard onNavigate={naviguerVers} />
 
-              <div className="section-heading modules-heading">
-                <div>
-                  <h2>Modules de gestion</h2>
+              <section className="sf-reveal sf-delay-3" aria-labelledby="titre-modules">
+                <div className="sf-section-head">
+                  <div>
+                    <h2 id="titre-modules">Modules de gestion</h2>
+                    <p>Accès direct aux quatre référentiels administratifs REST.</p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="modules-grid">
-                {modules.map(
-                  ({
-                    id,
-                    title,
-                    description,
-                    icon: Icon,
-                    theme,
-                  }) => (
+                <div className="sf-modules-grid">
+                  {modules.map(({ id, title, description, icon: Icon, theme }) => (
                     <button
                       key={id}
-                      className="module-card"
                       type="button"
-                      onClick={() => setActivePage(id)}
+                      className="sf-module-card"
+                      onClick={() => naviguerVers(id)}
                     >
-                      <span className={`module-icon ${theme}`}>
-                        <Icon size={26} />
+                      <span className={theme === "purple" ? "sf-module-icon is-violet" : "sf-module-icon"}>
+                        <Icon size={24} aria-hidden="true" />
                       </span>
 
-                      <span className="module-info">
+                      <span className="sf-module-body">
                         <strong>{title}</strong>
                         <span>{description}</span>
                       </span>
 
-                      <ArrowRight className="module-arrow" size={20} />
+                      <ArrowRight className="sf-module-arrow" size={18} aria-hidden="true" />
                     </button>
-                  )
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <section className="page-title">
-                <div className="page-title-icon">
-                  <ActiveIcon size={28} />
+                  ))}
                 </div>
-
+              </section>
+            </div>
+          ) : (
+            <div className="sf-react-fade" key={activePage}>
+              <section className="sf-page-head">
+                <div className="sf-page-head-icon">
+                  <ActiveIcon size={26} aria-hidden="true" />
+                </div>
                 <div>
-                  <span className="page-eyebrow">ESPACE DE GESTION</span>
-                  <h1>{pageCourante.title}</h1>
+                  <span className="sf-eyebrow">ESPACE DE GESTION</span>
+                  <h1 ref={titrePageRef} tabIndex={-1}>{pageCourante.title}</h1>
                   <p>{pageCourante.description}</p>
                 </div>
               </section>
 
               <PageGestion />
-            </>
+            </div>
           )}
 
-          <footer className="footer">
-            <span>Gestion des stages · Projet universitaire</span>
-            <span>Espace administrateur React</span>
+          <footer className="sf-footer">
+            <span>
+              Gestion des stages et du suivi des étudiants · Institut International de Technologie — 2026/2027
+            </span>
+            <span>Interface StageFlow (React CSR)</span>
           </footer>
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

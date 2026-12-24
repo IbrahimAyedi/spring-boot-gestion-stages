@@ -29,6 +29,17 @@ function lienEspaceSsr(role) {
   return { url: SSR_DASHBOARD_URL, libelle: "Accéder à l’interface Thymeleaf" };
 }
 
+function BrandStageFlow() {
+  return (
+    <div className="sf-session-brand">
+      <img src="/images/stageflow-mark.svg" alt="StageFlow" width="36" height="36" />
+      <span>
+        Stage<em>Flow</em>
+      </span>
+    </div>
+  );
+}
+
 export default function EcranSession({
   etatSession,
   onReverifier,
@@ -39,7 +50,8 @@ export default function EcranSession({
     const deconnexion = etatSession.etat === "deconnexion";
     return (
       <main className="session-gate">
-        <section className="session-card" aria-busy="true" aria-live="polite">
+        <section className="session-card sf-reveal" aria-busy="true" aria-live="polite">
+          <BrandStageFlow />
           <div className="session-icon info">
             <RefreshCw size={28} className="spin-slow" aria-hidden="true" />
           </div>
@@ -61,7 +73,8 @@ export default function EcranSession({
     const expiree = Boolean(etatSession.expiree);
     return (
       <main className="session-gate">
-        <section className="session-card" role="region" aria-labelledby="titre-connexion">
+        <section className="session-card sf-reveal" role="region" aria-labelledby="titre-connexion">
+          <BrandStageFlow />
           <div className="session-icon auth">
             <Lock size={28} aria-hidden="true" />
           </div>
@@ -107,7 +120,8 @@ export default function EcranSession({
 
     return (
       <main className="session-gate">
-        <section className="session-card" role="alert" aria-labelledby="titre-refus">
+        <section className="session-card sf-reveal" role="alert" aria-labelledby="titre-refus">
+          <BrandStageFlow />
           <div className="session-icon forbidden">
             <ShieldAlert size={28} aria-hidden="true" />
           </div>
@@ -152,7 +166,8 @@ export default function EcranSession({
 
   return (
     <main className="session-gate">
-      <section className="session-card" role="alert" aria-labelledby="titre-erreur">
+      <section className="session-card sf-reveal" role="alert" aria-labelledby="titre-erreur">
+        <BrandStageFlow />
         <div className="session-icon forbidden">
           <WifiOff size={28} aria-hidden="true" />
         </div>

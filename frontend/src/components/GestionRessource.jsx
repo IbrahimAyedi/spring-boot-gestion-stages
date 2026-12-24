@@ -11,16 +11,28 @@ function LectureFiche({ consulter, id, onClose, children }) {
 
   if (enCours || erreur) {
     return (
-      <AttenteGestion titre="Détail de la fiche" message="Chargement de la fiche…"
-        erreur={erreur} reessayer={erreur ? actualiser : undefined} onClose={onClose} />
+      <AttenteGestion
+        titre="Détail de la fiche"
+        message="Chargement de la fiche…"
+        erreur={erreur}
+        reessayer={erreur ? actualiser : undefined}
+        onClose={onClose}
+      />
     );
   }
   return children(donnees);
 }
 
 export default function GestionRessource({
-  service, libelles, colonnes, identifier, rechercherDans, champs,
-  Formulaire = FormulaireGestion, Detail,
+  service,
+  libelles,
+  colonnes,
+  identifier,
+  rechercherDans,
+  champs,
+  icone,
+  Formulaire = FormulaireGestion,
+  Detail,
 }) {
   const liste = useChargement(service.lister);
   const [recherche, setRecherche] = useState("");
@@ -45,13 +57,16 @@ export default function GestionRessource({
   function editer(fiche) {
     return (
       <Formulaire
-        titre={fiche ? "Modifier la fiche" : libelles.ajouter}
+        titre={fiche ? `Modifier — ${identifier(fiche)}` : libelles.ajouter}
+        icone={icone}
         champs={champs}
         fiche={fiche}
         onClose={fermer}
-        onSave={fiche
-          ? (donnees, signal) => service.modifier(fiche.id, donnees, signal)
-          : service.ajouter}
+        onSave={
+          fiche
+            ? (donnees, signal) => service.modifier(fiche.id, donnees, signal)
+            : service.ajouter
+        }
         onSaved={() => {
           if (!fiche) setRecherche("");
           actualiserApres(fiche ? "Modification enregistrée." : "Ajout enregistré.");
@@ -62,25 +77,37 @@ export default function GestionRessource({
 
   return (
     <ListeGestion
-      liste={liste} libelles={libelles} colonnes={colonnes} identifier={identifier}
-      rechercherDans={rechercherDans} recherche={recherche} surRechercher={setRecherche}
+      liste={liste}
+      libelles={libelles}
+      colonnes={colonnes}
+      identifier={identifier}
+      rechercherDans={rechercherDans}
+      recherche={recherche}
+      surRechercher={setRecherche}
       surAjouter={() => ouvrir("ajout")}
       surModifier={(fiche) => ouvrir("modification", fiche)}
       surSupprimer={(fiche) => ouvrir("suppression", fiche)}
       surConsulter={Detail && ((fiche) => ouvrir("detail", fiche))}
-      actionOuverte={Boolean(action)} succes={succes}
+      actionOuverte={Boolean(action)}
+      succes={succes}
+      icone={icone}
     >
       {action?.type === "ajout" && editer()}
       {(action?.type === "modification" || action?.type === "detail") && (
         <LectureFiche consulter={service.consulter} id={action.fiche.id} onClose={fermer}>
-          {(fiche) => action.type === "detail"
-            ? <Detail fiche={fiche} onClose={fermer} />
-            : editer(fiche)}
+          {(fiche) =>
+            action.type === "detail" ? (
+              <Detail fiche={fiche} onClose={fermer} />
+            ) : (
+              editer(fiche)
+            )
+          }
         </LectureFiche>
       )}
       {action?.type === "suppression" && (
         <ConfirmationSuppression
-          libelle={identifier(action.fiche)} onClose={fermer}
+          libelle={identifier(action.fiche)}
+          onClose={fermer}
           onDelete={(signal) => service.supprimer(action.fiche.id, signal)}
           onDeleted={() => actualiserApres("Suppression effectuée.")}
         />
