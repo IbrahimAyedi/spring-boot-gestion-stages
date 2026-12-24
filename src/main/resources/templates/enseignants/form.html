@@ -17,28 +17,28 @@
         <div class="sf-management-form-grid">
           <div class="sf-management-field">
             <label for="prenom">Prénom <span aria-hidden="true">*</span></label>
-            <input type="text" id="prenom" th:field="*{prenom}" autocomplete="given-name" required
+            <input type="text" id="prenom" th:field="*{prenom}" maxlength="255" autocomplete="given-name" required
                  th:attr="aria-invalid=${#fields.hasErrors('prenom')} ? 'true' : null,
                           aria-describedby=${#fields.hasErrors('prenom')} ? 'prenom-error' : null">
             <p th:replace="~{fragments/management :: fieldError('prenom')}"></p>
           </div>
           <div class="sf-management-field">
             <label for="nom">Nom <span aria-hidden="true">*</span></label>
-            <input type="text" id="nom" th:field="*{nom}" autocomplete="family-name" required
+            <input type="text" id="nom" th:field="*{nom}" maxlength="255" autocomplete="family-name" required
                  th:attr="aria-invalid=${#fields.hasErrors('nom')} ? 'true' : null,
                           aria-describedby=${#fields.hasErrors('nom')} ? 'nom-error' : null">
             <p th:replace="~{fragments/management :: fieldError('nom')}"></p>
           </div>
           <div class="sf-management-field">
             <label for="email">Adresse email <span aria-hidden="true">*</span></label>
-            <input type="email" id="email" th:field="*{email}" autocomplete="email" required
+            <input type="email" id="email" th:field="*{email}" maxlength="255" autocomplete="email" required
                  th:attr="aria-invalid=${#fields.hasErrors('email')} ? 'true' : null,
                           aria-describedby=${#fields.hasErrors('email')} ? 'email-error' : null">
             <p th:replace="~{fragments/management :: fieldError('email')}"></p>
           </div>
           <div class="sf-management-field">
             <label for="specialite">Spécialité</label>
-            <input type="text" id="specialite" th:field="*{specialite}"
+            <input type="text" id="specialite" th:field="*{specialite}" maxlength="255"
                  th:attr="aria-invalid=${#fields.hasErrors('specialite')} ? 'true' : null,
                           aria-describedby=${#fields.hasErrors('specialite')} ? 'specialite-error' : null">
             <p th:replace="~{fragments/management :: fieldError('specialite')}"></p>

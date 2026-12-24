@@ -156,13 +156,10 @@ public class EtapeStageMvcController {
             form.setTitre(etape.getTitre());
             form.setDescription(etape.getDescription());
             form.setOrdre(etape.getOrdre());
-            form.setStatut(
-                String.valueOf(etape.getStatut())
-            );
 
             model.addAttribute("etapeForm", form);
             model.addAttribute("editId", id);
-            ajouterStatutDeclare(etape, model);
+            model.addAttribute("statutEtape", etape.getStatut());
 
             return "etapes/form";
 
@@ -194,7 +191,7 @@ public class EtapeStageMvcController {
         try {
             if (!errors.hasErrors()) {
                 try {
-                    etapeService.modifierEtape(stageId, id, form);
+                    etapeService.modifierDefinitionEtape(stageId, id, form);
                     flash.addFlashAttribute("succes", "Étape modifiée avec succès");
                     return "redirect:/stages/" + stageId + "/etapes";
                 } catch (IllegalArgumentException ex) {
@@ -202,17 +199,11 @@ public class EtapeStageMvcController {
                 }
             }
 
-            ajouterStatutDeclare(etapeService.chercherEtape(stageId, id), model);
+            model.addAttribute("statutEtape", etapeService.chercherEtape(stageId, id).getStatut());
             return "etapes/form";
         } catch (ResourceNotFoundException ex) {
             flash.addFlashAttribute("erreur", ex.getMessage());
             return "redirect:/stages/" + stageId + "/etapes";
-        }
-    }
-
-    private void ajouterStatutDeclare(EtapeStage etape, Model model) {
-        if (etape.getCommentaireAvancement() != null) {
-            model.addAttribute("statutDeclare", etape.getStatut());
         }
     }
 

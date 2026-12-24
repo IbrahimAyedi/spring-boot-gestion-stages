@@ -17,28 +17,28 @@
         <div class="sf-management-form-grid">
           <div class="sf-management-field sf-management-field-wide">
             <label for="nom">Nom de l’entreprise <span aria-hidden="true">*</span></label>
-            <input type="text" id="nom" th:field="*{nom}" autocomplete="organization" required
+            <input type="text" id="nom" th:field="*{nom}" maxlength="255" autocomplete="organization" required
                  th:attr="aria-invalid=${#fields.hasErrors('nom')} ? 'true' : null,
                           aria-describedby=${#fields.hasErrors('nom')} ? 'nom-error' : null">
             <p th:replace="~{fragments/management :: fieldError('nom')}"></p>
           </div>
           <div class="sf-management-field">
             <label for="adresse">Adresse</label>
-            <input type="text" id="adresse" th:field="*{adresse}" autocomplete="street-address"
+            <input type="text" id="adresse" th:field="*{adresse}" maxlength="255" autocomplete="street-address"
                  th:attr="aria-invalid=${#fields.hasErrors('adresse')} ? 'true' : null,
                           aria-describedby=${#fields.hasErrors('adresse')} ? 'adresse-error' : null">
             <p th:replace="~{fragments/management :: fieldError('adresse')}"></p>
           </div>
           <div class="sf-management-field">
             <label for="email">Adresse email</label>
-            <input type="email" id="email" th:field="*{email}" autocomplete="email"
+            <input type="email" id="email" th:field="*{email}" maxlength="255" autocomplete="email"
                  th:attr="aria-invalid=${#fields.hasErrors('email')} ? 'true' : null,
                           aria-describedby=${#fields.hasErrors('email')} ? 'email-error' : null">
             <p th:replace="~{fragments/management :: fieldError('email')}"></p>
           </div>
           <div class="sf-management-field">
             <label for="telephone">Téléphone</label>
-            <input type="tel" id="telephone" th:field="*{telephone}" autocomplete="tel"
+            <input type="tel" id="telephone" th:field="*{telephone}" maxlength="255" autocomplete="tel"
                  th:attr="aria-invalid=${#fields.hasErrors('telephone')} ? 'true' : null,
                           aria-describedby=${#fields.hasErrors('telephone')} ? 'telephone-error' : null">
             <p th:replace="~{fragments/management :: fieldError('telephone')}"></p>

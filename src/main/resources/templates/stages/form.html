@@ -26,7 +26,7 @@
         <div class="sf-management-form-grid">
           <div class="sf-management-field sf-management-field-wide">
             <label for="sujet">Sujet du stage <span aria-hidden="true">*</span></label>
-            <input type="text" id="sujet" th:field="*{sujet}" required
+            <input type="text" id="sujet" th:field="*{sujet}" maxlength="255" required
                  th:attr="aria-invalid=${#fields.hasErrors('sujet')} ? 'true' : null,
                           aria-describedby=${#fields.hasErrors('sujet')} ? 'sujet-error' : null">
             <p th:replace="~{fragments/management :: fieldError('sujet')}"></p>

@@ -91,6 +91,61 @@ class SuiviSsrPostgresTest {
     }
 
     @Test
+    void lesTroisFormulairesSignalentLesDepassementsSansErreurServeur() throws Exception {
+        var admin = session("admin", "ADMIN");
+        String tropLong = "x".repeat(256);
+        for (var requete : List.of(
+                avecCsrf("/stages", admin).param("sujet", tropLong)
+                        .param("dateDebut", "2027-01-01").param("dateFin", "2027-02-01")
+                        .param("etudiantId", "101").param("enseignantId", "101").param("entrepriseId", "101"),
+                avecCsrf("/enseignants", admin).param("nom", tropLong).param("prenom", "Test")
+                        .param("email", "limite@example.test"),
+                avecCsrf("/entreprises", admin).param("nom", tropLong))) {
+            mvc.perform(requete).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Maximum 255 caractères")))
+                    .andExpect(content().string(containsString("maxlength=\"255\"")));
+        }
+    }
+
+    @Test
+    void administrationNePeutNiValiderNiEffacerLeSuivi() throws Exception {
+        var admin = session("admin", "ADMIN");
+        String url = "/stages/" + stage + "/etapes";
+        mvc.perform(avecCsrf(url, admin).param("titre", "Nouvelle").param("ordre", "9")
+                        .param("statut", "VALIDEE").param("dateValidation", "2026-01-01")
+                        .param("commentaireAvancement", "Interdit"))
+                .andExpect(redirectedUrl(url));
+        long id = jdbc.queryForObject("select id from etapes_stage where stage_id = ? and ordre = 9",
+                Long.class, stage);
+        assertThat(valeurEtape(id, "statut")).isEqualTo("A_FAIRE");
+        assertThat(valeurEtape(id, "date_validation")).isNull();
+        assertThat(valeurEtape(id, "commentaire_avancement")).isNull();
+
+        String modifier = url + "/" + id + "/modifier";
+        for (String statut : List.of("A_FAIRE", "EN_COURS", "VALIDEE")) {
+            if (statut.equals("EN_COURS")) {
+                mvc.perform(avecCsrf(declaration(stage, id), session("etudiant-suivi", "ETUDIANT"))
+                        .param("commentaire", "Travail remis")).andExpect(flash().attributeExists("succes"));
+            } else if (statut.equals("VALIDEE")) {
+                mvc.perform(avecCsrf(url + "/" + id + "/valider", session("enseignant-suivi", "ENSEIGNANT")))
+                        .andExpect(flash().attributeExists("succes"));
+            }
+            String date = valeurEtape(id, "date_validation");
+            mvc.perform(get(modifier).session(admin)).andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("name=\"statut\""))));
+            mvc.perform(avecCsrf(modifier, admin).param("titre", "Titre " + statut).param("ordre", "9")
+                            .param("statut", statut.equals("A_FAIRE") ? "VALIDEE" : "A_FAIRE")
+                            .param("commentaireAvancement", "Interdit").param("dateValidation", "2000-01-01"))
+                    .andExpect(redirectedUrl(url));
+            assertThat(valeurEtape(id, "titre")).isEqualTo("Titre " + statut);
+            assertThat(valeurEtape(id, "statut")).isEqualTo(statut);
+            assertThat(valeurEtape(id, "date_validation")).isEqualTo(date);
+            assertThat(valeurEtape(id, "commentaire_avancement"))
+                    .isEqualTo(statut.equals("A_FAIRE") ? null : "Travail remis");
+        }
+    }
+
+    @Test
     void declarationModifiablePuisValidationPersistee() throws Exception {
         MockHttpSession etudiant = session("etudiant-suivi", "ETUDIANT");
         MockHttpSession enseignant = session("enseignant-suivi", "ENSEIGNANT");

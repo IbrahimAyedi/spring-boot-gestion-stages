@@ -85,6 +85,7 @@ public class EtapeStageService {
         EtapeStage etape = new EtapeStage();
 
         remplir(etape, form);
+        etape.setStatut(StatutEtape.A_FAIRE);
         etape.setStage(stage);
 
         return etapeRepository.save(etape);
@@ -93,32 +94,10 @@ public class EtapeStageService {
     // ===== MODIFIER =====
 
     @Transactional
-    public EtapeStage modifierEtape(
-            Long stageId,
-            Long id,
-            EtapeStageForm form) {
-
-        verrouillerStage(stageId);
-        EtapeStage etape = chercherEtape(stageId, id);
-
-        return modifierEtape(stageId, etape, form);
-    }
-
-    @Transactional
     public EtapeStage modifierDefinitionEtape(Long stageId, Long id, EtapeStageForm form) {
         verrouillerStage(stageId);
         EtapeStage etape = chercherEtape(stageId, id);
-        form.setStatut(etape.getStatut().name());
-        return modifierEtape(stageId, etape, form);
-    }
-
-    private EtapeStage modifierEtape(Long stageId, EtapeStage etape, EtapeStageForm form) {
         valider(form);
-        if (etape.getCommentaireAvancement() != null
-                && etape.getStatut() != StatutEtape.valueOf(form.getStatut())) {
-            throw new IllegalArgumentException("Le statut d'une étape déclarée relève du suivi pédagogique");
-        }
-
         verifierOrdre(stageId, form.getOrdre(), etape.getId());
 
         remplir(etape, form);
@@ -177,19 +156,6 @@ public class EtapeStageService {
         etape.setTitre(form.getTitre().trim());
         etape.setDescription(form.getDescription());
         etape.setOrdre(form.getOrdre());
-
-        etape.setStatut(StatutEtape.valueOf(form.getStatut()));
-
-        // Enregistrer automatiquement la date de validation
-        if ("VALIDEE".equals(form.getStatut())) {
-
-            if (etape.getDateValidation() == null) {
-                etape.setDateValidation(LocalDate.now());
-            }
-
-        } else {
-            etape.setDateValidation(null);
-        }
     }
 
     // ===== VALIDATION METIER =====
@@ -205,17 +171,6 @@ public class EtapeStageService {
 
             throw new IllegalArgumentException(
                 "Titre et ordre valide sont obligatoires"
-            );
-        }
-
-        // Vérifier le statut, y compris null
-        if (form.getStatut() == null
-                || !List.of(
-                    "A_FAIRE", "EN_COURS", "VALIDEE"
-                ).contains(form.getStatut())) {
-
-            throw new IllegalArgumentException(
-                "Statut invalide"
             );
         }
 

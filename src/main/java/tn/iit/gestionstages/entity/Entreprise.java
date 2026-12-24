@@ -2,6 +2,9 @@
 package tn.iit.gestionstages.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "entreprises")
@@ -12,12 +15,18 @@ public class Entreprise {
     private Long id;
 
     @Column(nullable = false)
+    @NotBlank
+    @Size(max = 255, message = "Maximum 255 caractères")
     private String nom;
 
+    @Size(max = 255, message = "Maximum 255 caractères")
     private String adresse;
 
+    @Email
+    @Size(max = 255, message = "Maximum 255 caractères")
     private String email;
 
+    @Size(max = 255, message = "Maximum 255 caractères")
     private String telephone;
 
     public Entreprise() {

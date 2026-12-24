@@ -33,22 +33,10 @@
                           aria-describedby=${#fields.hasErrors('ordre')} ? 'ordre-error' : null">
             <p th:replace="~{fragments/management :: fieldError('ordre')}"></p>
           </div>
-          <div class="sf-management-field" th:if="${statutDeclare == null}">
-            <label for="statut">Statut <span aria-hidden="true">*</span></label>
-            <select id="statut" th:field="*{statut}" required
-                 th:attr="aria-invalid=${#fields.hasErrors('statut')} ? 'true' : null,
-                          aria-describedby=${#fields.hasErrors('statut')} ? 'statut-error' : null">
-              <option value="A_FAIRE">À faire</option>
-              <option value="EN_COURS">En cours</option>
-              <option value="VALIDEE">Validée</option>
-            </select>
-            <p th:replace="~{fragments/management :: fieldError('statut')}"></p>
-          </div>
-          <div class="sf-management-field" th:if="${statutDeclare != null}">
-            <span class="sf-management-field-label">Statut de l’étape déclarée</span>
-            <p><span class="sf-badge sf-badge-info" th:text="${statutDeclare.libelle}"></span></p>
-            <input type="hidden" name="statut" th:value="${statutDeclare.name()}">
-            <p th:replace="~{fragments/management :: fieldError('statut')}"></p>
+          <div class="sf-management-field">
+            <span class="sf-management-field-label">Statut</span>
+            <p><span class="sf-badge sf-badge-info"
+                     th:text="${statutEtape != null ? statutEtape.libelle : 'À faire'}">À faire</span></p>
           </div>
           <div class="sf-management-field sf-management-field-wide">
             <label for="description">Description</label>

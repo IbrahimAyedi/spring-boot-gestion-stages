@@ -3,19 +3,24 @@ package tn.iit.gestionstages.controller.mvc.form;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class EnseignantForm {
 
     @NotBlank(message = "Le nom est obligatoire")
+    @Size(max = 255, message = "Maximum 255 caractères")
     private String nom;
 
     @NotBlank(message = "Le prénom est obligatoire")
+    @Size(max = 255, message = "Maximum 255 caractères")
     private String prenom;
 
     @NotBlank(message = "L'email est obligatoire")
     @Email(message = "L'email est invalide")
+    @Size(max = 255, message = "Maximum 255 caractères")
     private String email;
 
+    @Size(max = 255, message = "Maximum 255 caractères")
     private String specialite;
 
     public String getNom() {
