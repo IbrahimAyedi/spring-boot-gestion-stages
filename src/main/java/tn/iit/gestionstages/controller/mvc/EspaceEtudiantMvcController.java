@@ -11,28 +11,21 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import tn.iit.gestionstages.controller.mvc.form.LivrableForm;
 import tn.iit.gestionstages.entity.Stage;
+import tn.iit.gestionstages.exception.BusinessConflictException;
 import tn.iit.gestionstages.service.EspaceEtudiantService;
-import tn.iit.gestionstages.service.EtapeStageService;
-import tn.iit.gestionstages.service.LivrableService;
 
 @Controller
 @RequestMapping("/mon-stage")
 public class EspaceEtudiantMvcController {
     private final EspaceEtudiantService espaceEtudiantService;
-    private final EtapeStageService etapeStageService;
-    private final LivrableService livrableService;
 
-    public EspaceEtudiantMvcController(
-            EspaceEtudiantService espaceEtudiantService,
-            EtapeStageService etapeStageService,
-            LivrableService livrableService) {
+    public EspaceEtudiantMvcController(EspaceEtudiantService espaceEtudiantService) {
         this.espaceEtudiantService = espaceEtudiantService;
-        this.etapeStageService = etapeStageService;
-        this.livrableService = livrableService;
     }
 
     @GetMapping
@@ -51,14 +44,28 @@ public class EspaceEtudiantMvcController {
             @PathVariable Long stageId,
             Authentication authentication,
             Model model) {
-        model.addAttribute(
-                "stage",
-                espaceEtudiantService.chercherStageAccessible(
-                        authentication.getName(),
-                        stageId));
-        model.addAttribute("etapes", etapeStageService.listerEtapes(stageId));
-        model.addAttribute("livrables", livrableService.listerLivrables(stageId));
+        var suivi = espaceEtudiantService.consulterSuivi(authentication.getName(), stageId);
+        model.addAttribute("stage", suivi.stage());
+        model.addAttribute("etapes", suivi.etapes());
+        model.addAttribute("livrables", suivi.livrables());
+        model.addAttribute("observations", suivi.observations());
         return "etudiant/stage-detail";
+    }
+
+    @PostMapping("/{stageId}/etapes/{etapeId}/declarer")
+    public String declarerAvancement(
+            @PathVariable Long stageId,
+            @PathVariable Long etapeId,
+            @RequestParam(required = false) String commentaire,
+            Authentication authentication,
+            RedirectAttributes flash) {
+        try {
+            espaceEtudiantService.declarerAvancement(authentication.getName(), stageId, etapeId, commentaire);
+            flash.addFlashAttribute("succes", "Avancement déclaré.");
+        } catch (BusinessConflictException | IllegalArgumentException ex) {
+            flash.addFlashAttribute("erreur", ex.getMessage());
+        }
+        return "redirect:/mon-stage/" + stageId + "#progression";
     }
 
     @GetMapping("/{stageId}/livrables/nouveau")

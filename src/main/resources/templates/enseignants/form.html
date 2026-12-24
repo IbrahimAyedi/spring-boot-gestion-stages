@@ -1,124 +1,53 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Formulaire enseignant</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, formTitle=${editId != null ? 'Modifier un enseignant' : 'Ajouter un enseignant'}">
+<head th:replace="~{fragments/layout :: head(|${formTitle} — StageFlow|)}"></head>
 <body>
+<div th:replace="~{fragments/layout :: managementShell(
+     'enseignants', ${formTitle}, 'Enseignants', @{/enseignants}, ${editId != null ? 'Modification' : 'Ajout'}, ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('enseignants', ${formTitle}, 'Gérez les coordonnées et les spécialités des enseignants.', ~{})}"></header>
 
-<main class="container container-small">
+    <form method="post" th:object="${enseignantForm}"
+          th:action="${editId != null} ? @{/enseignants/{id}/modifier(id=${editId})} : @{/enseignants}"
+          class="sf-card sf-management-form sf-reveal sf-delay-1" data-sf-submit-once>
+      <div th:replace="~{fragments/management :: formIntro}"></div>
 
-    <nav class="breadcrumb">
-        <a th:href="@{/enseignants}">Enseignants</a>
-        <span> / Formulaire</span>
-    </nav>
-
-    <h1 th:text="${editId != null}
-        ? 'Modifier un enseignant'
-        : 'Ajouter un enseignant'">
-        Formulaire enseignant
-    </h1>
-
-    <p class="description">
-        Complétez les informations de l'enseignant.
-    </p>
-
-    <!-- Formulaire Ajouter / Modifier -->
-    <form method="post"
-          th:object="${enseignantForm}"
-          th:action="${editId != null}
-            ? @{/enseignants/{id}/modifier(id=${editId})}
-            : @{/enseignants}">
-
-        <!-- Erreurs métier -->
-        <div class="alert alert-error"
-             th:if="${#fields.hasGlobalErrors()}">
-
-            <p th:each="err : ${#fields.globalErrors()}"
-               th:text="${err}">
-            </p>
-
-        </div>
-
-        <!-- Nom -->
-        <div class="form-group">
-            <label for="nom">Nom *</label>
-
-            <input id="nom"
-                   type="text"
-                   th:field="*{nom}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('nom')}"
-               th:errors="*{nom}">
-            </p>
-        </div>
-
-        <!-- Prénom -->
-        <div class="form-group">
-            <label for="prenom">Prénom *</label>
-
-            <input id="prenom"
-                   type="text"
-                   th:field="*{prenom}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('prenom')}"
-               th:errors="*{prenom}">
-            </p>
-        </div>
-
-        <!-- Email -->
-        <div class="form-group">
-            <label for="email">Email *</label>
-
-            <input id="email"
-                   type="email"
-                   th:field="*{email}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('email')}"
-               th:errors="*{email}">
-            </p>
-        </div>
-
-        <!-- Spécialité -->
-        <div class="form-group">
+      <fieldset class="sf-management-fieldset">
+        <legend><svg th:replace="~{fragments/icons :: icon('enseignants')}"></svg> <span>Identité et coordonnées</span></legend>
+        <div class="sf-management-form-grid">
+          <div class="sf-management-field">
+            <label for="prenom">Prénom <span aria-hidden="true">*</span></label>
+            <input type="text" id="prenom" th:field="*{prenom}" maxlength="255" autocomplete="given-name" required
+                 th:attr="aria-invalid=${#fields.hasErrors('prenom')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('prenom')} ? 'prenom-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('prenom')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="nom">Nom <span aria-hidden="true">*</span></label>
+            <input type="text" id="nom" th:field="*{nom}" maxlength="255" autocomplete="family-name" required
+                 th:attr="aria-invalid=${#fields.hasErrors('nom')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('nom')} ? 'nom-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('nom')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="email">Adresse email <span aria-hidden="true">*</span></label>
+            <input type="email" id="email" th:field="*{email}" maxlength="255" autocomplete="email" required
+                 th:attr="aria-invalid=${#fields.hasErrors('email')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('email')} ? 'email-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('email')}"></p>
+          </div>
+          <div class="sf-management-field">
             <label for="specialite">Spécialité</label>
-
-            <input id="specialite"
-                   type="text"
-                   placeholder="Ex : Génie Logiciel"
-                   th:field="*{specialite}">
+            <input type="text" id="specialite" th:field="*{specialite}" maxlength="255"
+                 th:attr="aria-invalid=${#fields.hasErrors('specialite')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('specialite')} ? 'specialite-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('specialite')}"></p>
+          </div>
         </div>
-
-        <!-- Actions -->
-        <div class="form-actions">
-
-            <button type="submit"
-                    class="btn btn-primary">
-                Enregistrer
-            </button>
-
-            <a class="btn btn-secondary"
-               th:href="@{/enseignants}">
-                Annuler
-            </a>
-
-        </div>
-
+      </fieldset>
+      <div th:replace="~{fragments/management :: formActions(@{/enseignants})}"></div>
     </form>
-
-</main>
-
+  </th:block>
+</div>
 </body>
 </html>

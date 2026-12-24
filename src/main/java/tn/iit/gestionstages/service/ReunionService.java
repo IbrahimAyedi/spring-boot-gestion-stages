@@ -3,6 +3,8 @@ package tn.iit.gestionstages.service;
 
 import java.util.List;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,12 +19,15 @@ public class ReunionService {
 
     private final ReunionRepository reunionRepository;
     private final StageRepository stageRepository;
+    private final MesStagesService mesStagesService;
 
     public ReunionService(
             ReunionRepository reunionRepository,
-            StageRepository stageRepository) {
+            StageRepository stageRepository,
+            MesStagesService mesStagesService) {
         this.reunionRepository = reunionRepository;
         this.stageRepository = stageRepository;
+        this.mesStagesService = mesStagesService;
     }
 
     // ===== LISTER LES REUNIONS D'UN STAGE =====
@@ -39,31 +44,18 @@ public class ReunionService {
 
     @Transactional(readOnly = true)
     public Reunion chercherReunion(Long stageId, Long reunionId) {
-
-        Reunion reunion = reunionRepository.findById(reunionId)
-                .orElseThrow(() ->
-                    new ResourceNotFoundException(
-                        "Réunion introuvable"
-                    )
-                );
-
-        if (!reunion.getStage().getId().equals(stageId)) {
-            throw new ResourceNotFoundException(
-                "Cette réunion n'appartient pas à ce stage"
-            );
-        }
-
-        return reunion;
+        return reunionRepository.findByIdAndStage_Id(reunionId, stageId)
+                .orElseThrow(() -> new ResourceNotFoundException("Réunion introuvable pour ce stage"));
     }
 
     // ===== AJOUTER =====
 
     @Transactional
-    public Reunion ajouterReunion(Long stageId, Reunion donnees) {
+    public Reunion ajouterReunion(Authentication authentication, Long stageId, Reunion donnees) {
+        Stage stage = mesStagesService.verrouillerStageSuivi(authentication, stageId);
 
         validerReunion(donnees);
 
-        Stage stage = chercherStage(stageId);
 
         Reunion reunion = new Reunion();
 
@@ -77,11 +69,13 @@ public class ReunionService {
 
     @Transactional
     public Reunion modifierReunion(
+            Authentication authentication,
             Long stageId,
             Long reunionId,
             Reunion donnees) {
 
-        Reunion existante = chercherReunion(stageId, reunionId);
+        mesStagesService.verrouillerStageSuivi(authentication, stageId);
+        Reunion existante = chercherReunionPourSuivi(authentication, stageId, reunionId);
 
         validerReunion(donnees);
 
@@ -93,11 +87,23 @@ public class ReunionService {
     // ===== SUPPRIMER =====
 
     @Transactional
-    public void supprimerReunion(Long stageId, Long reunionId) {
+    public void supprimerReunion(Authentication authentication, Long stageId, Long reunionId) {
+        mesStagesService.verrouillerStageSuivi(authentication, stageId);
 
-        Reunion reunion = chercherReunion(stageId, reunionId);
+        Reunion reunion = chercherReunionPourSuivi(authentication, stageId, reunionId);
 
         reunionRepository.delete(reunion);
+    }
+
+    Reunion chercherReunionPourSuivi(Authentication authentication, Long stageId, Long reunionId) {
+        try {
+            return chercherReunion(stageId, reunionId);
+        } catch (ResourceNotFoundException ex) {
+            if (!mesStagesService.estAdministrateurDuSuivi(authentication, stageId)) {
+                throw new AccessDeniedException("Cette réunion est inaccessible pour ce stage", ex);
+            }
+            throw ex;
+        }
     }
 
     // ===== CHERCHER LE STAGE =====

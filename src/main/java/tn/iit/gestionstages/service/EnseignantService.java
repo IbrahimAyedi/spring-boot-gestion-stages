@@ -1,14 +1,19 @@
 
 package tn.iit.gestionstages.service;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import tn.iit.gestionstages.entity.Enseignant;
 import tn.iit.gestionstages.repository.EnseignantRepository;
 import tn.iit.gestionstages.repository.StageRepository;
+import tn.iit.gestionstages.repository.UtilisateurRepository;
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
 import tn.iit.gestionstages.exception.DuplicateResourceException;
 import tn.iit.gestionstages.exception.BusinessConflictException;
@@ -18,13 +23,16 @@ public class EnseignantService {
 
     private final EnseignantRepository enseignantRepository;
     private final StageRepository stageRepository;
+    private final UtilisateurRepository utilisateurRepository;
 
     public EnseignantService(
             EnseignantRepository enseignantRepository,
-            StageRepository stageRepository) {
+            StageRepository stageRepository,
+            UtilisateurRepository utilisateurRepository) {
 
         this.enseignantRepository = enseignantRepository;
         this.stageRepository = stageRepository;
+        this.utilisateurRepository = utilisateurRepository;
     }
 
     // LISTER
@@ -50,10 +58,11 @@ public class EnseignantService {
             );
         }
 
-        return enseignantRepository.save(enseignant);
+        return enregistrerEnseignant(enseignant);
     }
 
     // MODIFIER
+    @Transactional
     public Enseignant modifierEnseignant(
             Long id,
             Enseignant donnees) {
@@ -85,10 +94,15 @@ public class EnseignantService {
         existant.setEmail(donnees.getEmail());
         existant.setSpecialite(donnees.getSpecialite());
 
-        return enseignantRepository.save(existant);
+        try {
+            return enregistrerEnseignant(existant);
+        } catch (OptimisticLockingFailureException ex) {
+            throw new ResourceNotFoundException("Enseignant introuvable");
+        }
     }
 
     // SUPPRIMER
+    @Transactional
     public void supprimerEnseignant(Long id) {
 
         Enseignant existant = enseignantRepository.findById(id)
@@ -105,7 +119,39 @@ public class EnseignantService {
             );
         }
 
-        enseignantRepository.delete(existant);
+        // Préserver le compte utilisateur éventuellement rattaché à l'enseignant
+        if (utilisateurRepository.existsByEnseignant_Id(id)) {
+            throw new BusinessConflictException(
+                "Impossible de supprimer un enseignant "
+                + "associé à un compte utilisateur"
+            );
+        }
+
+        try {
+            enseignantRepository.delete(existant);
+            enseignantRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getMostSpecificCause() instanceof SQLException cause
+                    && "23503".equals(cause.getSQLState())) {
+                throw new BusinessConflictException(
+                        "Impossible de supprimer un enseignant encore référencé");
+            }
+            throw ex;
+        } catch (OptimisticLockingFailureException ex) {
+            throw new ResourceNotFoundException("Enseignant introuvable");
+        }
+    }
+
+    private Enseignant enregistrerEnseignant(Enseignant enseignant) {
+        try {
+            return enseignantRepository.saveAndFlush(enseignant);
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getMostSpecificCause() instanceof SQLException cause
+                    && "23505".equals(cause.getSQLState())) {
+                throw new DuplicateResourceException("Cet email est déjà utilisé");
+            }
+            throw ex;
+        }
     }
 
     // VALIDATION METIER

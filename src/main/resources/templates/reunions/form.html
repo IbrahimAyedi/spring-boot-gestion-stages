@@ -1,129 +1,50 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Formulaire réunion</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, formTitle=${editId != null ? 'Modifier une réunion' : 'Ajouter une réunion'}">
+<head th:replace="~{fragments/layout :: head(|${formTitle} — StageFlow|)}"></head>
 <body>
-
-<main class="container container-small">
-
-    <nav class="breadcrumb">
-        <a th:href="${returnUrl}">
-            Réunions
-        </a>
-        <span> / Formulaire</span>
-    </nav>
-
-    <h1 th:text="${editId != null}
-        ? 'Modifier une réunion'
-        : 'Ajouter une réunion'">
-        Formulaire réunion
-    </h1>
-
-    <p class="description">
-        Suivi du stage :
-        <strong th:text="${stage.sujet}"></strong>
+<div th:replace="~{fragments/layout :: managementShell(
+     'stages', ${formTitle}, 'Réunions', @{/stages/{sid}/reunions(sid=${stageId})}, ${editId != null ? 'Modification' : 'Ajout'}, ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('reunions', ${formTitle}, 'Renseignez la date, le sujet et le compte rendu de la réunion.', ~{})}"></header>
+    <p class="sf-management-stage-ref">
+      <span>Stage <strong th:text="|#${stageId}|"></strong></span>
+      <strong th:text="${stage.sujet}"></strong>
     </p>
 
-    <form method="post"
-          th:object="${reunionForm}"
-          th:action="${editId != null}
-          ? @{/stages/{sid}/reunions/{rid}/modifier(sid=${stageId},rid=${editId})}
-          : @{/stages/{sid}/reunions(sid=${stageId})}">
+    <form method="post" th:object="${reunionForm}"
+          th:action="${editId != null} ? @{/stages/{sid}/reunions/{id}/modifier(sid=${stageId},id=${editId})} : @{/stages/{sid}/reunions(sid=${stageId})}"
+          class="sf-card sf-management-form sf-reveal sf-delay-1" data-sf-submit-once>
+      <div th:replace="~{fragments/management :: formIntro}"></div>
 
-        <!-- Erreurs métier -->
-        <div class="alert alert-error"
-             th:if="${#fields.hasGlobalErrors()}">
-
-            <p th:each="err : ${#fields.globalErrors()}"
-               th:text="${err}">
-            </p>
-
+      <fieldset class="sf-management-fieldset">
+        <legend><svg th:replace="~{fragments/icons :: icon('reunions')}"></svg> <span>Informations de la réunion</span></legend>
+        <div class="sf-management-form-grid">
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="sujet">Sujet <span aria-hidden="true">*</span></label>
+            <input type="text" id="sujet" th:field="*{sujet}" required
+                 th:attr="aria-invalid=${#fields.hasErrors('sujet')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('sujet')} ? 'sujet-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('sujet')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="dateReunion">Date et heure <span aria-hidden="true">*</span></label>
+            <input type="datetime-local" id="dateReunion" th:field="*{dateReunion}" step="60" required
+                 th:attr="aria-invalid=${#fields.hasErrors('dateReunion')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('dateReunion')} ? 'dateReunion-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('dateReunion')}"></p>
+          </div>
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="compteRendu">Compte rendu</label>
+            <textarea id="compteRendu" th:field="*{compteRendu}" rows="6"
+                 th:attr="aria-invalid=${#fields.hasErrors('compteRendu')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('compteRendu')} ? 'compteRendu-error' : null"></textarea>
+            <p th:replace="~{fragments/management :: fieldError('compteRendu')}"></p>
+          </div>
         </div>
-
-        <!-- Sujet -->
-        <div class="form-group">
-
-            <label for="sujet">Sujet de la réunion *</label>
-
-            <input id="sujet"
-                   type="text"
-                   placeholder="Ex : Réunion de suivi n°1"
-                   th:field="*{sujet}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('sujet')}"
-               th:errors="*{sujet}">
-            </p>
-
-        </div>
-
-        <!-- Date et heure -->
-        <div class="form-group">
-
-            <label for="dateReunion">
-                Date et heure *
-            </label>
-
-            <input id="dateReunion"
-                   type="datetime-local"
-                   step="60"
-                   th:field="*{dateReunion}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('dateReunion')}"
-               th:errors="*{dateReunion}">
-            </p>
-
-        </div>
-
-        <!-- Compte rendu -->
-        <div class="form-group">
-
-            <label for="compteRendu">
-                Compte rendu
-            </label>
-
-            <textarea id="compteRendu"
-                      rows="6"
-                      placeholder="Décisions, remarques et actions à réaliser..."
-                      th:field="*{compteRendu}">
-            </textarea>
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('compteRendu')}"
-               th:errors="*{compteRendu}">
-            </p>
-
-        </div>
-
-        <!-- Actions -->
-        <div class="form-actions">
-
-            <button type="submit" class="btn btn-primary">
-                Enregistrer
-            </button>
-
-            <a class="btn btn-secondary"
-               th:href="${returnUrl}">
-                Retour
-            </a>
-
-        </div>
-
+      </fieldset>
+      <div th:replace="~{fragments/management :: formActions(@{/stages/{sid}/reunions(sid=${stageId})})}"></div>
     </form>
-
-</main>
-
+  </th:block>
+</div>
 </body>
 </html>

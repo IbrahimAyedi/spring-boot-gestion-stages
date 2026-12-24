@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(pageTitle)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${pageTitle}">StageFlow — Gestion des stages</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/stageflow-favicon.svg}">
+  <link rel="stylesheet" th:href="@{/css/stageflow-tokens.css}">
+  <link rel="stylesheet" th:href="@{/css/stageflow-app.css}">
+  <th:block th:if="${managementPage}">
+    <link rel="stylesheet" th:href="@{/css/stageflow-management.css}">
+    <script defer th:src="@{/js/stageflow-management.js}"></script>
+  </th:block>
+  <link th:if="${portalPage}" rel="stylesheet" th:href="@{/css/stageflow-portals.css}">
+  <link th:if="${publicPage}" rel="stylesheet" th:href="@{/css/stageflow-public.css}">
+  <script defer th:src="@{/js/stageflow-ui.js}"></script>
+  <script th:if="${publicPage}" defer th:src="@{/js/stageflow-public.js}"></script>
+</head>
+
+<th:block th:fragment="publicHead(pageTitle)" th:with="publicPage=true">
+  <th:block th:replace="~{fragments/layout :: head(${pageTitle})}"></th:block>
+</th:block>
+
+<body>
+
+<th:block th:fragment="portalShell(activeNav, pageTitle, breadcrumbParent, breadcrumbUrl, breadcrumbCurrent, content)"
+          th:with="principal=${#ctx.getExchange().getPrincipal()},
+                   authorities=${principal != null ? principal.authorities.![authority] : {}}">
+  <div th:replace="~{fragments/layout :: appShell(
+       ${activeNav}, ${pageTitle}, ${breadcrumbParent}, ${breadcrumbCurrent},
+       ${authorities.contains('ROLE_ADMIN')}, ${authorities.contains('ROLE_ENSEIGNANT')},
+       ${authorities.contains('ROLE_ETUDIANT')}, ${principal?.name}, ${content})}"></div>
+</th:block>
+
+<th:block th:fragment="managementShell(activeNav, pageTitle, breadcrumbParent, breadcrumbUrl, breadcrumbCurrent, content)"
+          th:with="principal=${#ctx.getExchange().getPrincipal()},
+                   authorities=${principal != null ? principal.authorities.![authority] : {}},
+                   gestionAdmin=${authorities.contains('ROLE_ADMIN')},
+                   gestionEnseignant=${authorities.contains('ROLE_ENSEIGNANT')}">
+  <div th:replace="~{fragments/layout :: appShell(
+       ${gestionEnseignant ? 'mes-stages' : activeNav}, ${pageTitle}, ${breadcrumbParent}, ${breadcrumbCurrent},
+       ${gestionAdmin}, ${gestionEnseignant}, ${false}, ${principal?.name}, ${content})}"></div>
+</th:block>
+
+<div th:fragment="appShell(activeNav, pageTitle, breadcrumbParent, breadcrumbCurrent, roleAdmin, roleEnseignant, roleEtudiant, username, content)"
+     class="sf-shell"
+     th:classappend="${managementPage} ? 'sf-management-shell'"
+     th:with="roleLabel=${roleAdmin ? 'Administrateur' : (roleEnseignant ? 'Enseignant' : 'Étudiant')},
+              spaceLabel=${roleAdmin ? 'Administration' : (roleEnseignant ? 'Encadrement pédagogique' : 'Espace stagiaire')},
+              displayUser=${username != null and !#strings.isEmpty(username) ? username : roleLabel},
+              usernameParts=${#strings.arraySplit(displayUser, ' ._-')},
+              initials=${usernameParts.length >= 2
+                ? #strings.toUpperCase(#strings.substring(usernameParts[0], 0, 1) + #strings.substring(usernameParts[1], 0, 1))
+                : #strings.toUpperCase(#strings.substring(displayUser, 0, displayUser.length() > 1 ? 2 : 1))}">
+
+  <div class="sf-backdrop" data-sf-backdrop aria-hidden="true"></div>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside id="sf-sidebar" class="sf-sidebar" aria-label="Navigation principale">
+    <div class="sf-brand">
+      <img class="sf-brand-mark" th:src="@{/images/stageflow-mark.svg}" alt="StageFlow" width="42" height="42">
+      <div class="sf-brand-text">
+        <span class="sf-brand-name">Stage<span>Flow</span></span>
+        <span class="sf-brand-space" th:text="${spaceLabel}">Espace</span>
+      </div>
+      <button type="button" class="sf-sidebar-close" data-sf-sidebar-close aria-label="Fermer le menu">
+        <svg th:replace="~{fragments/icons :: icon('close')}"></svg>
+      </button>
+    </div>
+
+    <div class="sf-nav-section">
+      <p class="sf-nav-label">Navigation</p>
+      <nav class="sf-nav-list" aria-label="Menu principal">
+        <a class="sf-nav-item"
+           th:classappend="${activeNav == 'dashboard'} ? ' is-active'"
+           th:attr="aria-current=${activeNav == 'dashboard'} ? 'page' : null"
+           th:href="@{/dashboard}">
+          <svg th:replace="~{fragments/icons :: icon('dashboard')}"></svg>
+          <span>Tableau de bord</span>
+          <span th:if="${activeNav == 'dashboard'}" class="sf-nav-chevron">
+            <svg th:replace="~{fragments/icons :: icon('chevron-right')}"></svg>
+          </span>
+        </a>
+
+        <!-- Liens ADMIN uniquement -->
+        <th:block th:if="${roleAdmin}">
+          <a class="sf-nav-item"
+             th:classappend="${activeNav == 'etudiants'} ? ' is-active'"
+             th:attr="aria-current=${activeNav == 'etudiants'} ? 'page' : null"
+             th:href="@{/etudiants}">
+            <svg th:replace="~{fragments/icons :: icon('etudiants')}"></svg>
+            <span>Étudiants</span>
+          </a>
+          <a class="sf-nav-item"
+             th:classappend="${activeNav == 'enseignants'} ? ' is-active'"
+             th:attr="aria-current=${activeNav == 'enseignants'} ? 'page' : null"
+             th:href="@{/enseignants}">
+            <svg th:replace="~{fragments/icons :: icon('enseignants')}"></svg>
+            <span>Enseignants</span>
+          </a>
+          <a class="sf-nav-item"
+             th:classappend="${activeNav == 'entreprises'} ? ' is-active'"
+             th:attr="aria-current=${activeNav == 'entreprises'} ? 'page' : null"
+             th:href="@{/entreprises}">
+            <svg th:replace="~{fragments/icons :: icon('entreprises')}"></svg>
+            <span>Entreprises</span>
+          </a>
+          <a class="sf-nav-item"
+             th:classappend="${activeNav == 'stages'} ? ' is-active'"
+             th:attr="aria-current=${activeNav == 'stages'} ? 'page' : null"
+             th:href="@{/stages}">
+            <svg th:replace="~{fragments/icons :: icon('stages')}"></svg>
+            <span>Stages</span>
+          </a>
+        </th:block>
+
+        <!-- Lien ENSEIGNANT uniquement -->
+        <a th:if="${roleEnseignant}"
+           class="sf-nav-item"
+           th:classappend="${activeNav == 'mes-stages'} ? ' is-active'"
+           th:attr="aria-current=${activeNav == 'mes-stages'} ? 'page' : null"
+           th:href="@{/mes-stages}">
+          <svg th:replace="~{fragments/icons :: icon('stages')}"></svg>
+          <span>Mes stages</span>
+        </a>
+
+        <!-- Lien ETUDIANT uniquement -->
+        <a th:if="${roleEtudiant}"
+           class="sf-nav-item"
+           th:classappend="${activeNav == 'mon-stage'} ? ' is-active'"
+           th:attr="aria-current=${activeNav == 'mon-stage'} ? 'page' : null"
+           th:href="@{/mon-stage}">
+          <svg th:replace="~{fragments/icons :: icon('etapes')}"></svg>
+          <span>Mon stage</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Passerelle SSR/CSR réservée à l'administrateur -->
+    <div th:if="${roleAdmin}" class="sf-bridge-card">
+      <div class="sf-bridge-head">
+        <span>Interface</span>
+        <span class="sf-bridge-mode">Thymeleaf SSR</span>
+      </div>
+      <a class="sf-bridge-link" th:href="@{/admin/}">
+        <span>Basculer vers React CSR</span>
+        <svg width="15" height="15" th:replace="~{fragments/icons :: icon('switch')}"></svg>
+      </a>
+    </div>
+
+    <!-- Pied de sidebar : utilisateur connecté + déconnexion CSRF -->
+    <div class="sf-sidebar-footer">
+      <div class="sf-sidebar-user" th:attr="data-sf-user-hydrate=${username == null} ? '1' : null">
+        <div class="sf-avatar" data-sf-initials aria-hidden="true" th:text="${initials}">SF</div>
+        <div class="sf-user-info">
+          <strong data-sf-username th:text="${displayUser}">Utilisateur</strong>
+          <span th:text="${roleLabel}">Rôle</span>
+        </div>
+      </div>
+
+      <form method="post" th:action="@{/logout}">
+        <button type="submit" class="sf-logout-full">
+          <svg width="16" height="16" th:replace="~{fragments/icons :: icon('logout')}"></svg>
+          <span>Déconnexion</span>
+        </button>
+      </form>
+
+      <div class="sf-sidebar-academic">
+        <span>IIT · 2026/2027</span>
+        <span>StageFlow</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== ZONE PRINCIPALE ===== -->
+  <div class="sf-main">
+    <header class="sf-topbar">
+      <div class="sf-topbar-left">
+        <button type="button" class="sf-burger" data-sf-burger
+                aria-controls="sf-sidebar" aria-expanded="false" aria-label="Ouvrir le menu">
+          <svg width="20" height="20" th:replace="~{fragments/icons :: icon('menu')}"></svg>
+        </button>
+
+        <div class="sf-topbar-title-group">
+          <nav class="sf-breadcrumb" aria-label="Fil d'Ariane">
+            <a th:if="${breadcrumbUrl != null}" th:href="@{/dashboard}">Tableau de bord</a>
+            <span th:unless="${breadcrumbUrl != null}">StageFlow</span>
+            <th:block th:if="${breadcrumbParent != null}">
+              <span>/</span>
+              <a th:if="${breadcrumbUrl != null}" th:href="${breadcrumbUrl}" th:text="${breadcrumbParent}">Espace</a>
+              <span th:unless="${breadcrumbUrl != null}" th:text="${breadcrumbParent}">Espace</span>
+            </th:block>
+            <span>/</span>
+            <strong aria-current="page" th:text="${breadcrumbCurrent}">Tableau de bord</strong>
+          </nav>
+          <p class="sf-topbar-title" th:text="${pageTitle}">Tableau de bord</p>
+        </div>
+      </div>
+
+      <div class="sf-topbar-right">
+        <button type="button" class="sf-motion-btn" data-sf-motion-toggle
+                aria-pressed="false" title="Suspendre les animations décoratives"
+                aria-label="Suspendre les animations décoratives">
+          <svg width="17" height="17" th:replace="~{fragments/icons :: icon('motion')}"></svg>
+        </button>
+
+        <a th:if="${roleAdmin}" class="sf-switch-pill" th:href="@{/admin/}" aria-label="Interface React"
+           title="Basculer vers l'interface React CSR">
+          <svg width="15" height="15" th:replace="~{fragments/icons :: icon('switch')}"></svg>
+          <span>Interface React</span>
+        </a>
+
+        <div class="sf-user-chip">
+          <div class="sf-avatar" data-sf-initials aria-hidden="true" th:text="${initials}">SF</div>
+          <div class="sf-user-chip-meta">
+            <strong data-sf-username th:text="${displayUser}">Utilisateur</strong>
+            <span th:text="${roleLabel}">Rôle</span>
+          </div>
+        </div>
+
+        <form method="post" th:action="@{/logout}">
+          <button type="submit" class="sf-logout-chip" title="Se déconnecter" aria-label="Déconnexion">
+            <svg width="15" height="15" th:replace="~{fragments/icons :: icon('logout')}"></svg>
+            <span>Déconnexion</span>
+          </button>
+        </form>
+      </div>
+    </header>
+
+    <main class="sf-content">
+      <th:block th:replace="${content}"/>
+
+      <footer class="sf-footer">
+        <span>Gestion des stages et du suivi des étudiants · Institut International de Technologie — 2026/2027</span>
+        <span>Interface StageFlow (Thymeleaf SSR)</span>
+      </footer>
+    </main>
+  </div>
+
+</div>
+
+</body>
+</html>

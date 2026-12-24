@@ -155,6 +155,7 @@ public class ObservationMvcController {
         try {
 
             observationService.ajouterObservation(
+                    authentication,
                     stageId,
                     toEntity(form)
             );
@@ -175,6 +176,9 @@ public class ObservationMvcController {
             );
 
             return "observations/form";
+        } catch (ResourceNotFoundException ex) {
+            flash.addFlashAttribute("erreur", ex.getMessage());
+            return "redirect:" + returnUrl(authentication);
         }
     }
 

@@ -5,9 +5,12 @@ import java.time.LocalDateTime;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice(
     basePackages = "tn.iit.gestionstages.controller.rest"
@@ -21,6 +24,9 @@ public class GlobalExceptionHandler {
         String message,
         LocalDateTime timestamp
     ) {
+        public static ApiError de(HttpStatus status, String message) {
+            return new ApiError(status.value(), status.getReasonPhrase(), message, LocalDateTime.now());
+        }
     }
 
     // Construire une réponse d'erreur
@@ -28,14 +34,12 @@ public class GlobalExceptionHandler {
             HttpStatus status,
             String message) {
 
-        ApiError erreur = new ApiError(
-            status.value(),
-            status.getReasonPhrase(),
-            message,
-            LocalDateTime.now()
-        );
+        return ResponseEntity.status(status).body(ApiError.de(status, message));
+    }
 
-        return ResponseEntity.status(status).body(erreur);
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> gererAccesInterdit() {
+        return construireErreur(HttpStatus.FORBIDDEN, "Accès interdit.");
     }
 
     // 404 - Ressource introuvable
@@ -69,6 +73,11 @@ public class GlobalExceptionHandler {
             HttpStatus.BAD_REQUEST,
             ex.getMessage()
         );
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiError> gererFormatInvalide() {
+        return construireErreur(HttpStatus.BAD_REQUEST, "Format de requête invalide");
     }
 
     // 400 - Validation des DTO avec @Valid

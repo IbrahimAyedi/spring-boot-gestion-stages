@@ -1,166 +1,166 @@
-
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+<head th:replace="~{fragments/layout :: publicHead('Connexion — StageFlow')}"></head>
 
-    <title>Connexion - Gestion des stages</title>
+<body class="sf-login-page">
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            background: #f4f6fb;
-            font-family: Arial, sans-serif;
-            color: #1e293b;
-        }
-
-        .login-card {
-            width: 100%;
-            max-width: 430px;
-            background: white;
-            padding: 35px;
-            border-radius: 14px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-        }
-
-        h1 {
-            margin: 0 0 12px;
-            color: #1d4ed8;
-            font-size: 28px;
-        }
-
-        .subtitle {
-            color: #64748b;
-            margin-bottom: 30px;
-        }
-
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: bold;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 7px;
-            font-size: 15px;
-        }
-
-        input:focus {
-            outline: none;
-            border-color: #2563eb;
-        }
-
-        button {
-            width: 100%;
-            padding: 13px;
-            background: #2563eb;
-            color: white;
-            border: none;
-            border-radius: 7px;
-            font-weight: bold;
-            font-size: 15px;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #1d4ed8;
-        }
-
-        .alert {
-            padding: 12px;
-            margin-bottom: 20px;
-            border-radius: 7px;
-        }
-
-        .error {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .success {
-            background: #dcfce7;
-            color: #166534;
-        }
-    </style>
-</head>
-
-<body>
-
-<main class="login-card">
-
-    <h1>Connexion</h1>
-
-    <p class="subtitle">
-        Gestion des stages et suivi des étudiants
-    </p>
-
-    <!-- Identifiants incorrects -->
-    <div class="alert error"
-         th:if="${param.error}">
-        Nom d'utilisateur ou mot de passe incorrect.
+  <!-- ===== PANNEAU VISUEL 3D GAUCHE ===== -->
+  <section class="sf-login-showcase" aria-label="Présentation visuelle StageFlow">
+    <div class="sf-login-showcase-head">
+      <a th:href="@{/}" aria-label="StageFlow — Retour à la page d'accueil">
+        <img th:src="@{/images/stageflow-logo.svg}" alt="StageFlow — IIT 2026/2027" width="205" height="55">
+      </a>
     </div>
 
-    <!-- Déconnexion réussie -->
-    <div class="alert success"
-         th:if="${param.logout}">
-        Déconnexion effectuée avec succès.
+    <div class="sf-login-visual-stage" aria-hidden="true">
+      <div class="sf-login-scene">
+        <div class="sf-login-orbit sf-login-orbit-1"></div>
+        <div class="sf-login-orbit sf-login-orbit-2"></div>
+        <div class="sf-login-prism prism-a"></div>
+        <div class="sf-login-prism prism-b"></div>
+
+        <img class="sf-login-svg"
+             th:src="@{/images/stageflow-login-3d.svg}"
+             alt=""
+             width="420"
+             height="340">
+
+        <div class="sf-login-chip chip-left">
+          <svg th:replace="~{fragments/icons :: icon('shield')}"></svg>
+          <span>Session Spring Security</span>
+        </div>
+
+        <div class="sf-login-chip chip-right">
+          <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
+          <span>Protection CSRF active</span>
+        </div>
+      </div>
     </div>
 
-    <form method="post" th:action="@{/login}">
+    <div class="sf-login-showcase-foot">
+      <h2>Pilotage et suivi académique des stages en toute sérénité.</h2>
+      <p>
+        Accédez à votre espace Administrateur, Enseignant ou Étudiant selon les autorisations de
+        votre compte institutionnel.
+      </p>
+      <span class="sf-login-academic">
+        Institut International de Technologie (IIT) — 2026/2027 · Ibrahim Ayedi &amp; Noor Ksaier
+      </span>
+    </div>
+  </section>
 
-        <div class="form-group">
-            <label for="username">
-                Nom d'utilisateur
-            </label>
+  <!-- ===== PANNEAU FORMULAIRE DROIT ===== -->
+  <div class="sf-login-panel">
+    <header class="sf-login-topbar">
+      <a class="sf-back-link" th:href="@{/}" aria-label="Retour à l'accueil">
+        <svg th:replace="~{fragments/icons :: icon('arrow-left')}"></svg>
+        <span>Retour à l'accueil</span>
+      </a>
 
+      <div class="sf-login-topbar-right">
+        <button type="button"
+                class="sf-motion-btn"
+                data-sf-motion-toggle
+                aria-pressed="false"
+                title="Suspendre les animations décoratives"
+                aria-label="Suspendre les animations décoratives">
+          <svg th:replace="~{fragments/icons :: icon('motion')}"></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="sf-login-card">
+      <div class="sf-login-card-head">
+        <span class="sf-badge sf-badge-info">Authentification requise</span>
+        <h1>Bienvenue sur StageFlow</h1>
+        <p>Connectez-vous à votre espace</p>
+      </div>
+
+      <!-- Identifiants incorrects -->
+      <div class="sf-alert sf-alert-error sf-login-alert"
+           role="alert"
+           th:if="${param.error}">
+        <svg th:replace="~{fragments/icons :: icon('alert-circle')}"></svg>
+        <span>Nom d'utilisateur ou mot de passe incorrect.</span>
+      </div>
+
+      <!-- Déconnexion réussie -->
+      <div class="sf-alert sf-alert-success sf-login-alert"
+           role="status"
+           th:if="${param.logout}">
+        <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
+        <span>Déconnexion effectuée avec succès.</span>
+      </div>
+
+      <form method="post" th:action="@{/login}" class="sf-login-form">
+
+        <div class="sf-login-field">
+          <label for="username">Nom d'utilisateur</label>
+          <div class="sf-login-input-wrap">
+            <span class="sf-login-input-icon" aria-hidden="true">
+              <svg th:replace="~{fragments/icons :: icon('user')}"></svg>
+            </span>
             <input
                 id="username"
                 type="text"
                 name="username"
+                placeholder="Saisissez votre nom d'utilisateur"
                 required
                 autocomplete="username"
                 autofocus>
+          </div>
         </div>
 
-        <div class="form-group">
-            <label for="password">
-                Mot de passe
-            </label>
-
+        <div class="sf-login-field">
+          <label for="password">Mot de passe</label>
+          <div class="sf-login-input-wrap has-toggle">
+            <span class="sf-login-input-icon" aria-hidden="true">
+              <svg th:replace="~{fragments/icons :: icon('lock')}"></svg>
+            </span>
             <input
                 id="password"
                 type="password"
                 name="password"
+                placeholder="Saisissez votre mot de passe"
                 required
                 autocomplete="current-password">
+            <button type="button"
+                    class="sf-pwd-toggle"
+                    data-sf-pwd-toggle
+                    aria-pressed="false"
+                    aria-label="Afficher le mot de passe"
+                    aria-controls="password"
+                    title="Afficher le mot de passe">
+              <span data-sf-eye-open>
+                <svg th:replace="~{fragments/icons :: icon('eye')}"></svg>
+              </span>
+              <span data-sf-eye-off hidden>
+                <svg th:replace="~{fragments/icons :: icon('eye-off')}"></svg>
+              </span>
+            </button>
+          </div>
         </div>
 
-        <button type="submit">
-            Se connecter
+        <button type="submit" class="sf-btn sf-btn-primary sf-login-submit">
+          <span>Se connecter</span>
+          <svg th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
         </button>
 
-    </form>
+      </form>
 
-</main>
+      <div class="sf-login-card-foot">
+        <span class="sf-login-security-pill">
+          <svg th:replace="~{fragments/icons :: icon('shield')}"></svg>
+          <span>Session protégée par Spring Security &amp; CSRF</span>
+        </span>
+      </div>
+    </main>
+
+    <footer class="sf-login-panel-foot">
+      <span>StageFlow — Gestion des stages · IIT 2026/2027</span>
+    </footer>
+  </div>
 
 </body>
 </html>

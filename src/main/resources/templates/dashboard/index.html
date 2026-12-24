@@ -1,328 +1,437 @@
-
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Dashboard - Gestion des stages</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/dashboard.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Tableau de bord — StageFlow')}"></head>
 
 <body>
 
-<!-- ===== NAVIGATION ===== -->
-<header class="topbar">
+<div th:replace="~{fragments/layout :: appShell(
+        'dashboard',
+        'Tableau de bord',
+        ${admin ? 'Administration' : (enseignant ? 'Encadrement' : 'Espace stagiaire')},
+        'Tableau de bord',
+        ${admin},
+        ${enseignant},
+        ${etudiant},
+        ${null},
+        ~{::mainContent})}">
 
-    <a class="brand" th:href="@{/dashboard}">
-        🎓 Gestion des stages
-    </a>
+  <th:block th:fragment="mainContent">
+    <div class="sf-bento">
 
-    <nav class="nav-links">
-        <a th:href="@{/dashboard}" class="active">
-            Dashboard
-        </a>
+      <!-- ===== HERO BENTO (COMMUN ADAPTÉ AU RÔLE) ===== -->
+      <section class="sf-hero sf-reveal">
+        <div class="sf-hero-content">
+          <span class="sf-eyebrow">
+            <svg width="14" height="14" th:replace="~{fragments/icons :: icon('sparkles')}"></svg>
+            <span th:if="${admin}">STAGEFLOW · ADMINISTRATION PÉDAGOGIQUE</span>
+            <span th:if="${enseignant}">STAGEFLOW · ESPACE ENCADRANT</span>
+            <span th:if="${etudiant}">STAGEFLOW · ESPACE ÉTUDIANT</span>
+          </span>
 
-        <a th:if="${etudiant}" th:href="@{/mon-stage}">
-            Espace étudiant
-        </a>
+          <h1 th:if="${admin}">
+            Pilotez vos <span class="sf-text-gradient">stages</span> en un coup d’œil.
+          </h1>
+          <h1 th:if="${enseignant}">
+            Accompagnez vos <span class="sf-text-gradient">étudiants</span> avec précision.
+          </h1>
+          <h1 th:if="${etudiant}">
+            Suivez l’évolution de <span class="sf-text-gradient">votre stage</span>.
+          </h1>
 
-        <a th:if="${enseignant}" th:href="@{/mes-stages}">
-            Mes stages
-        </a>
+          <p th:if="${admin}">
+            Vue centralisée des étudiants, encadrants, entreprises d’accueil et indicateurs réels du suivi pédagogique.
+          </p>
+          <p th:if="${enseignant}">
+            Retrouvez vos stages affectés, validez les jalons déclarés et consignez vos réunions et observations pédagogiques.
+          </p>
+          <p th:if="${etudiant}">
+            Consultez les informations de votre stage, déclarez votre avancement par étape, déposez vos livrables et suivez les retours de votre encadrant.
+          </p>
 
-        <a th:if="${admin}" th:href="@{/etudiants}">Étudiants</a>
+          <div class="sf-hero-actions">
+            <!-- Actions ADMIN -->
+            <th:block th:if="${admin}">
+              <a class="sf-btn sf-btn-primary" th:href="@{/stages/nouveau}">
+                <svg width="17" height="17" th:replace="~{fragments/icons :: icon('plus')}"></svg>
+                <span>Nouveau stage</span>
+              </a>
+              <a class="sf-btn sf-btn-secondary" href="/admin/">
+                <svg width="16" height="16" th:replace="~{fragments/icons :: icon('switch')}"></svg>
+                <span>Ouvrir l’admin React</span>
+              </a>
+            </th:block>
 
-        <a th:if="${admin}" th:href="@{/enseignants}">Enseignants</a>
+            <!-- Action ENSEIGNANT -->
+            <a th:if="${enseignant}" class="sf-btn sf-btn-primary" th:href="@{/mes-stages}">
+              <span>Accéder à Mes stages</span>
+              <svg width="17" height="17" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
+            </a>
 
-        <a th:if="${admin}" th:href="@{/entreprises}">Entreprises</a>
-
-        <a th:if="${admin}" th:href="@{/stages}">Stages</a>
-    </nav>
-
-
-        <!-- Déconnexion -->
-        <form method="post" th:action="@{/logout}">
-
-            <button type="submit" class="logout-btn">
-                Déconnexion
-            </button>
-
-        </form>
-
-
-</header>
-
-<main class="dashboard">
-
-    <!-- ===== BIENVENUE ===== -->
-    <section class="welcome">
-
-        <div>
-            <p class="eyebrow">TABLEAU DE BORD</p>
-
-            <h1>Gestion et suivi des stages</h1>
-
-            <p class="subtitle" th:if="${admin}">
-                Vue d'ensemble des étudiants,
-                enseignants, entreprises et stages.
-            </p>
-            <p class="subtitle" th:if="${enseignant}">
-                Consultez vos stages et leur suivi pédagogique.
-            </p>
-            <p class="subtitle" th:if="${etudiant}">
-                Consultez votre stage, sa progression et ses livrables.
-            </p>
+            <!-- Action ETUDIANT -->
+            <a th:if="${etudiant}" class="sf-btn sf-btn-primary" th:href="@{/mon-stage}">
+              <span>Consulter Mon stage</span>
+              <svg width="17" height="17" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
+            </a>
+          </div>
         </div>
 
-        <a class="btn btn-primary"
-           th:if="${admin}"
-           th:href="@{/stages/nouveau}">
-            + Nouveau stage
-        </a>
+        <div class="sf-hero-stage" aria-hidden="true">
+          <div class="sf-hero-3d-wrap">
+            <img class="sf-hero-illustration"
+                 th:src="@{/images/stageflow-hero-3d.svg}"
+                 alt="" width="360" height="280">
 
-    </section>
+            <div class="sf-float-chip chip-top">
+              <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
+              <span th:if="${admin}">8 indicateurs réels</span>
+              <span th:if="${enseignant}">Validation des jalons</span>
+              <span th:if="${etudiant}">Progression &amp; livrables</span>
+            </div>
 
-    <!-- ===== STATISTIQUES PRINCIPALES ===== -->
+            <div class="sf-float-chip chip-bottom">
+              <svg th:replace="~{fragments/icons :: icon('stages')}"></svg>
+              <span>IIT · 2026 / 2027</span>
+            </div>
+          </div>
+        </div>
+      </section>
 
-    <section class="section" th:if="${admin}">
+      <!-- =================================================================
+           VUE ADMINISTRATEUR : 8 STATISTIQUES RÉELLES + 4 ACCÈS RAPIDES
+           ================================================================= -->
+      <th:block th:if="${admin}">
+        <section class="sf-reveal sf-delay-1" aria-labelledby="sf-admin-stats-title">
+          <div class="sf-section-head">
+            <div>
+              <h2 id="sf-admin-stats-title">Statistiques générales</h2>
+              <p>Compteurs consolidés en temps réel depuis PostgreSQL.</p>
+            </div>
+          </div>
 
-        <h2>Statistiques générales</h2>
-
-        <div class="stats-grid">
-
-            <!-- Étudiants -->
-            <a class="stat-card"
-               th:href="@{/etudiants}">
-
-                <div class="stat-icon">🎓</div>
-
-                <p>Étudiants</p>
-
-                <strong th:text="${stats.etudiants}">
-                    0
-                </strong>
-
+          <div class="sf-stats-grid">
+            <a class="sf-stat-card is-interactive" th:href="@{/etudiants}" data-accent="cyan">
+              <div class="sf-stat-top">
+                <span class="sf-stat-label">Étudiants</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('etudiants')}"></svg>
+                </div>
+              </div>
+              <strong class="sf-stat-value" data-sf-count th:text="${stats.etudiants}">0</strong>
+              <span class="sf-stat-foot">
                 <span>Voir les étudiants</span>
+                <svg width="15" height="15" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
+              </span>
             </a>
 
-            <!-- Enseignants -->
-            <a class="stat-card"
-               th:href="@{/enseignants}">
-
-                <div class="stat-icon">👨‍🏫</div>
-
-                <p>Enseignants</p>
-
-                <strong th:text="${stats.enseignants}">
-                    0
-                </strong>
-
+            <a class="sf-stat-card is-interactive" th:href="@{/enseignants}" data-accent="indigo">
+              <div class="sf-stat-top">
+                <span class="sf-stat-label">Enseignants</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('enseignants')}"></svg>
+                </div>
+              </div>
+              <strong class="sf-stat-value" data-sf-count th:text="${stats.enseignants}">0</strong>
+              <span class="sf-stat-foot">
                 <span>Voir les enseignants</span>
+                <svg width="15" height="15" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
+              </span>
             </a>
 
-            <!-- Entreprises -->
-            <a class="stat-card"
-               th:href="@{/entreprises}">
-
-                <div class="stat-icon">🏢</div>
-
-                <p>Entreprises</p>
-
-                <strong th:text="${stats.entreprises}">
-                    0
-                </strong>
-
+            <a class="sf-stat-card is-interactive" th:href="@{/entreprises}" data-accent="violet">
+              <div class="sf-stat-top">
+                <span class="sf-stat-label">Entreprises</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('entreprises')}"></svg>
+                </div>
+              </div>
+              <strong class="sf-stat-value" data-sf-count th:text="${stats.entreprises}">0</strong>
+              <span class="sf-stat-foot">
                 <span>Voir les entreprises</span>
+                <svg width="15" height="15" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
+              </span>
             </a>
 
-            <!-- Stages -->
-            <a class="stat-card"
-               th:href="@{/stages}">
-
-                <div class="stat-icon">💼</div>
-
-                <p>Stages</p>
-
-                <strong th:text="${stats.stages}">
-                    0
-                </strong>
-
+            <a class="sf-stat-card is-interactive" th:href="@{/stages}" data-accent="pink">
+              <div class="sf-stat-top">
+                <span class="sf-stat-label">Stages</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('stages')}"></svg>
+                </div>
+              </div>
+              <strong class="sf-stat-value" data-sf-count th:text="${stats.stages}">0</strong>
+              <span class="sf-stat-foot">
                 <span>Voir les stages</span>
+                <svg width="15" height="15" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
+              </span>
             </a>
+          </div>
+        </section>
 
-        </div>
-
-    </section>
-
-    <!-- ===== SUIVI DES STAGES ===== -->
-
-    <section class="section" th:if="${admin}">
-
-        <h2>Suivi pédagogique</h2>
-
-        <p class="section-description">
-            Activités enregistrées dans tous les stages.
-        </p>
-
-        <div class="stats-grid">
-
-            <!-- Réunions -->
-            <div class="stat-card secondary">
-
-                <div class="stat-icon">📅</div>
-
-                <p>Réunions de suivi</p>
-
-                <strong th:text="${stats.reunions}">
-                    0
-                </strong>
-
-                <span>Réunions enregistrées</span>
+        <section class="sf-reveal sf-delay-2" aria-labelledby="sf-admin-suivi-title">
+          <div class="sf-section-head">
+            <div>
+              <h2 id="sf-admin-suivi-title">Suivi pédagogique</h2>
+              <p>Activités enregistrées sur l’ensemble des stages.</p>
             </div>
+          </div>
 
-            <!-- Observations -->
-            <div class="stat-card secondary">
+          <div class="sf-stats-grid">
+            <article class="sf-stat-card" data-accent="cyan">
+              <div class="sf-stat-top">
+                <span class="sf-stat-label">Réunions</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('reunions')}"></svg>
+                </div>
+              </div>
+              <strong class="sf-stat-value" data-sf-count th:text="${stats.reunions}">0</strong>
+              <span class="sf-stat-foot is-muted">Réunions de suivi</span>
+            </article>
 
-                <div class="stat-icon">📝</div>
+            <article class="sf-stat-card" data-accent="indigo">
+              <div class="sf-stat-top">
+                <span class="sf-stat-label">Observations</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('observations')}"></svg>
+                </div>
+              </div>
+              <strong class="sf-stat-value" data-sf-count th:text="${stats.observations}">0</strong>
+              <span class="sf-stat-foot is-muted">Observations enregistrées</span>
+            </article>
 
-                <p>Observations</p>
+            <article class="sf-stat-card" data-accent="success">
+              <div class="sf-stat-top">
+                <span class="sf-stat-label">Étapes</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('etapes')}"></svg>
+                </div>
+              </div>
+              <strong class="sf-stat-value" data-sf-count th:text="${stats.etapes}">0</strong>
+              <span class="sf-stat-foot is-muted">Étapes pédagogiques</span>
+            </article>
 
-                <strong th:text="${stats.observations}">
-                    0
-                </strong>
+            <article class="sf-stat-card" data-accent="violet">
+              <div class="sf-stat-top">
+                <span class="sf-stat-label">Livrables</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('livrables')}"></svg>
+                </div>
+              </div>
+              <strong class="sf-stat-value" data-sf-count th:text="${stats.livrables}">0</strong>
+              <span class="sf-stat-foot is-muted">Documents référencés</span>
+            </article>
+          </div>
+        </section>
 
-                <span>Observations enregistrées</span>
+        <section class="sf-reveal sf-delay-3" aria-labelledby="sf-admin-quick-title">
+          <div class="sf-section-head">
+            <div>
+              <h2 id="sf-admin-quick-title">Accès rapides</h2>
+              <p>Créer directement une ressource ou gérer les affectations.</p>
             </div>
+          </div>
 
-            <!-- Étapes -->
-            <div class="stat-card secondary">
-
-                <div class="stat-icon">✅</div>
-
-                <p>Étapes de stage</p>
-
-                <strong th:text="${stats.etapes}">
-                    0
-                </strong>
-
-                <span>Étapes enregistrées</span>
-            </div>
-
-            <!-- Livrables -->
-            <div class="stat-card secondary">
-
-                <div class="stat-icon">📄</div>
-
-                <p>Livrables</p>
-
-                <strong th:text="${stats.livrables}">
-                    0
-                </strong>
-
-                <span>Documents référencés</span>
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- ===== ACCES RAPIDE ===== -->
-
-    <section class="section" th:if="${admin}">
-
-        <h2>Accès rapide</h2>
-
-        <div class="quick-grid">
-
-            <a class="quick-card"
-               th:href="@{/etudiants/nouveau}">
-
-                <span class="quick-icon">🎓</span>
-
-                <div>
-                    <strong>Ajouter un étudiant</strong>
-                    <p>Enregistrer un nouvel étudiant</p>
-                </div>
-
-                <span class="arrow">→</span>
+          <div class="sf-modules-grid">
+            <a class="sf-module-card" th:href="@{/etudiants/nouveau}">
+              <span class="sf-module-icon">
+                <svg width="24" height="24" th:replace="~{fragments/icons :: icon('etudiants')}"></svg>
+              </span>
+              <span class="sf-module-body">
+                <strong>Ajouter un étudiant</strong>
+                <span>Enregistrer un dossier étudiant avec matricule unique.</span>
+              </span>
+              <svg class="sf-module-arrow" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
             </a>
 
-            <a class="quick-card"
-               th:href="@{/enseignants/nouveau}">
-
-                <span class="quick-icon">👨‍🏫</span>
-
-                <div>
-                    <strong>Ajouter un enseignant</strong>
-                    <p>Enregistrer un encadrant</p>
-                </div>
-
-                <span class="arrow">→</span>
+            <a class="sf-module-card" th:href="@{/enseignants/nouveau}">
+              <span class="sf-module-icon is-violet">
+                <svg width="24" height="24" th:replace="~{fragments/icons :: icon('enseignants')}"></svg>
+              </span>
+              <span class="sf-module-body">
+                <strong>Ajouter un enseignant</strong>
+                <span>Déclarer un encadrant pédagogique et sa spécialité.</span>
+              </span>
+              <svg class="sf-module-arrow" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
             </a>
 
-            <a class="quick-card"
-               th:href="@{/entreprises/nouveau}">
-
-                <span class="quick-icon">🏢</span>
-
-                <div>
-                    <strong>Ajouter une entreprise</strong>
-                    <p>Enregistrer une entreprise d'accueil</p>
-                </div>
-
-                <span class="arrow">→</span>
+            <a class="sf-module-card" th:href="@{/entreprises/nouveau}">
+              <span class="sf-module-icon">
+                <svg width="24" height="24" th:replace="~{fragments/icons :: icon('entreprises')}"></svg>
+              </span>
+              <span class="sf-module-body">
+                <strong>Ajouter une entreprise</strong>
+                <span>Référencer une entreprise d’accueil partenaire.</span>
+              </span>
+              <svg class="sf-module-arrow" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
             </a>
 
-            <a class="quick-card"
-               th:href="@{/stages/nouveau}">
-
-                <span class="quick-icon">💼</span>
-
-                <div>
-                    <strong>Créer un stage</strong>
-                    <p>Affecter étudiant et encadrant</p>
-                </div>
-
-                <span class="arrow">→</span>
+            <a class="sf-module-card" th:href="@{/stages/nouveau}">
+              <span class="sf-module-icon is-violet">
+                <svg width="24" height="24" th:replace="~{fragments/icons :: icon('stages')}"></svg>
+              </span>
+              <span class="sf-module-body">
+                <strong>Créer un stage</strong>
+                <span>Affecter un étudiant, un encadrant et une entreprise.</span>
+              </span>
+              <svg class="sf-module-arrow" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
             </a>
+          </div>
+        </section>
 
-        </div>
-
-    </section>
-
-    <!-- ===== INFORMATIONS ===== -->
-
-    <section class="info-panel" th:if="${admin}">
-
-        <div>
+        <section class="sf-info-banner sf-reveal sf-delay-4">
+          <div>
             <h2>Suivi détaillé des stages</h2>
-
             <p>
-                Pour gérer les réunions, observations,
-                étapes et livrables, ouvrez la liste
-                des stages et sélectionnez
-                le suivi correspondant.
+              Pour gérer les réunions, observations, étapes et livrables d’un dossier, ouvrez la liste des stages et sélectionnez le module correspondant.
             </p>
-        </div>
+          </div>
+          <a class="sf-btn sf-btn-primary" th:href="@{/stages}">
+            <span>Accéder aux stages</span>
+            <svg width="16" height="16" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
+          </a>
+        </section>
+      </th:block>
 
-        <a class="btn btn-primary"
-           th:href="@{/stages}">
-            Accéder aux stages
-        </a>
+      <!-- =================================================================
+           VUE ENSEIGNANT : ESPACE PEDAGOGIQUE + ACCES DIRECT MES STAGES
+           ================================================================= -->
+      <th:block th:if="${enseignant}">
+        <section class="sf-reveal sf-delay-1" aria-labelledby="sf-teacher-guide-title">
+          <div class="sf-section-head">
+            <div>
+              <h2 id="sf-teacher-guide-title">Votre espace d’encadrement</h2>
+              <p>Outils pédagogiques disponibles pour chacun de vos stages affectés.</p>
+            </div>
+          </div>
 
-    </section>
+          <div class="sf-role-grid">
+            <article class="sf-card sf-role-card">
+              <div class="sf-stat-top">
+                <span class="sf-badge sf-badge-success">Suivi d’avancement</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('etapes')}"></svg>
+                </div>
+              </div>
+              <h3>Validation des étapes</h3>
+              <p>
+                Consultez l’avancement déclaré par chaque étudiant et validez les jalons pédagogiques une fois les objectifs atteints.
+              </p>
+            </article>
 
-</main>
+            <article class="sf-card sf-role-card">
+              <div class="sf-stat-top">
+                <span class="sf-badge sf-badge-info">Planification</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('reunions')}"></svg>
+                </div>
+              </div>
+              <h3>Réunions de suivi</h3>
+              <p>
+                Enregistrez vos points d’avancement datés et conservez un compte rendu structuré pour chaque séance.
+              </p>
+            </article>
 
-<footer>
-    Gestion des stages et suivi des étudiants
-    — Projet Spring Boot
-</footer>
+            <article class="sf-card sf-role-card">
+              <div class="sf-stat-top">
+                <span class="sf-badge">Encadrement</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('observations')}"></svg>
+                </div>
+              </div>
+              <h3>Observations &amp; conseils</h3>
+              <p>
+                Rédigez des observations et recommandations consultables directement par l’étudiant depuis son espace.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="sf-info-banner sf-reveal sf-delay-2">
+          <div>
+            <h2>Accéder à vos stages encadrés</h2>
+            <p>
+              Ouvrez la vue dédiée pour consulter vos étudiants assignés et accéder directement aux étapes, réunions et observations de chaque stage.
+            </p>
+          </div>
+          <a class="sf-btn sf-btn-primary" th:href="@{/mes-stages}">
+            <span>Ouvrir Mes stages</span>
+            <svg width="16" height="16" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
+          </a>
+        </section>
+      </th:block>
+
+      <!-- =================================================================
+           VUE ÉTUDIANT : ESPACE STAGIAIRE + ACCES DIRECT MON STAGE
+           ================================================================= -->
+      <th:block th:if="${etudiant}">
+        <section class="sf-reveal sf-delay-1" aria-labelledby="sf-student-guide-title">
+          <div class="sf-section-head">
+            <div>
+              <h2 id="sf-student-guide-title">Votre parcours de stage</h2>
+              <p>Les trois volets disponibles dans votre espace personnel.</p>
+            </div>
+          </div>
+
+          <div class="sf-role-grid">
+            <article class="sf-card sf-role-card">
+              <div class="sf-stat-top">
+                <span class="sf-badge sf-badge-info">Progression</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('etapes')}"></svg>
+                </div>
+              </div>
+              <h3>Étapes &amp; déclarations</h3>
+              <p>
+                Suivez les étapes définies pour votre stage et déclarez votre avancement sur les étapes ouvertes avant validation par votre encadrant.
+              </p>
+            </article>
+
+            <article class="sf-card sf-role-card">
+              <div class="sf-stat-top">
+                <span class="sf-badge sf-badge-success">Documents</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('livrables')}"></svg>
+                </div>
+              </div>
+              <h3>Dépôt des livrables</h3>
+              <p>
+                Soumettez le titre, la description et le lien documentaire de vos livrables tout au long de la période de stage.
+              </p>
+            </article>
+
+            <article class="sf-card sf-role-card">
+              <div class="sf-stat-top">
+                <span class="sf-badge">Encadrement</span>
+                <div class="sf-stat-icon">
+                  <svg width="20" height="20" th:replace="~{fragments/icons :: icon('observations')}"></svg>
+                </div>
+              </div>
+              <h3>Observations &amp; retours</h3>
+              <p>
+                Consultez l’historique des observations et recommandations formulées par votre enseignant encadrant.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="sf-info-banner sf-reveal sf-delay-2">
+          <div>
+            <h2>Consulter mon dossier de stage</h2>
+            <p>
+              Accédez à la vue détaillée de votre stage, à votre entreprise d’accueil, à votre encadrant et à vos actions de suivi.
+            </p>
+          </div>
+          <a class="sf-btn sf-btn-primary" th:href="@{/mon-stage}">
+            <span>Ouvrir Mon stage</span>
+            <svg width="16" height="16" th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
+          </a>
+        </section>
+      </th:block>
+
+    </div>
+  </th:block>
+
+</div>
 
 </body>
 </html>

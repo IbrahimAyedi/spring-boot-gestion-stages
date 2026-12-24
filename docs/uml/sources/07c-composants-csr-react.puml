@@ -1,0 +1,158 @@
+@startuml
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam componentStyle rectangle
+skinparam package {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    FontColor #0F172A
+}
+skinparam component {
+    BackgroundColor #EFF6FF
+    BorderColor #1D4ED8
+    FontColor #0F172A
+}
+
+title Architecture des composants React — Interface CSR administrative (frontend/src)
+
+package "Application React (SPA sous /admin/)" {
+
+    package "Racine & session" {
+        component "App.jsx" as App
+        component "EcranSession.jsx" as EcranSession
+        component "StatistiquesDashboard.jsx" as StatsDash
+    }
+
+    package "Pages métier" {
+        component "EtudiantsPage.jsx" as EtudiantsPage
+        component "EnseignantsPage.jsx" as EnseignantsPage
+        component "EntreprisesPage.jsx" as EntreprisesPage
+        component "StagesPage.jsx" as StagesPage
+    }
+
+    package "Composants génériques & formulaires" {
+        component "ModalDialog.jsx" as Dialog
+        component "GestionRessource.jsx" as GestionRessource
+        component "ListeGestion.jsx" as ListeGestion
+        component "FormulaireGestion.jsx" as FormulaireGestion
+        component "ConfirmationSuppression.jsx" as ConfirmSupp
+        component "AttenteGestion.jsx" as AttenteGestion
+        component "ErreurEtudiant.jsx" as ErreurUI
+        component "AjouterEtudiantForm.jsx" as AjoutEtu
+        component "ModifierEtudiantForm.jsx" as ModifEtu
+        component "EtudiantForm.jsx" as EtuForm
+    }
+
+    package "Utilitaires" {
+        component "focus.js" as Focus
+        component "formatters.js" as Formatters
+    }
+
+    package "Hooks React" {
+        component "useChargement.js" as UseChargement
+        component "useSoumission.js" as UseSoumission
+    }
+
+    package "Services HTTP & Configuration" {
+        component "authService.js" as AuthSvc
+        component "statistiquesApi.js" as StatsApi
+        component "etudiantApi.js" as EtuApi
+        component "enseignantApi.js" as EnsApi
+        component "entrepriseApi.js" as EntApi
+        component "stageApi.js" as StageApi
+        component "apiClient.js" as ApiClient
+        component "appConfig.js" as AppConfig
+    }
+}
+
+package "Backend REST & Sécurité (/api/**, /logout)" #F0FDFA {
+    interface "EspacesRestController\nCsrfRestController" as API_Session
+    interface "Déconnexion\nSpring Security" as API_Logout
+    interface "StatistiquesRestController" as API_Stats
+    interface "EtudiantRestController\nEnseignantRestController\nEntrepriseRestController\nStageRestController" as API_Crud
+}
+
+App --> EcranSession
+App --> StatsDash
+App --> EtudiantsPage
+App --> EnseignantsPage
+App --> EntreprisesPage
+App --> StagesPage
+App --> AuthSvc
+App --> ApiClient
+App --> AppConfig
+App --> Focus
+Dialog --> Focus
+EcranSession --> AppConfig
+ErreurUI --> AppConfig
+StagesPage --> AppConfig
+EnseignantsPage --> Formatters
+EtudiantsPage --> Formatters
+StagesPage --> Formatters
+StagesPage --> Dialog
+AttenteGestion --> Dialog
+EtuForm --> Dialog
+FormulaireGestion --> Dialog
+ConfirmSupp --> Dialog
+
+StatsDash --> UseChargement
+StatsDash --> StatsApi
+StatsDash --> ErreurUI
+
+EtudiantsPage --> UseChargement
+EtudiantsPage --> ListeGestion
+EtudiantsPage --> AjoutEtu
+EtudiantsPage --> ModifEtu
+EtudiantsPage --> ConfirmSupp
+EtudiantsPage --> EtuApi
+AjoutEtu --> EtuForm
+ModifEtu --> EtuForm
+EtuForm --> UseSoumission
+AjoutEtu --> EtuApi
+ModifEtu --> EtuApi
+
+EnseignantsPage --> GestionRessource
+EnseignantsPage --> EnsApi
+EntreprisesPage --> GestionRessource
+EntreprisesPage --> EntApi
+StagesPage --> GestionRessource
+StagesPage --> StageApi
+StagesPage --> FormulaireGestion
+StagesPage --> AttenteGestion
+StagesPage --> UseChargement
+
+GestionRessource --> UseChargement
+GestionRessource --> ListeGestion
+GestionRessource --> FormulaireGestion
+GestionRessource --> ConfirmSupp
+GestionRessource --> AttenteGestion
+FormulaireGestion --> UseSoumission
+ConfirmSupp --> UseSoumission
+ListeGestion --> ErreurUI
+AttenteGestion --> ErreurUI
+EtuForm --> ErreurUI
+FormulaireGestion --> ErreurUI
+ConfirmSupp --> ErreurUI
+
+AuthSvc --> ApiClient
+StatsApi --> ApiClient
+EtuApi --> ApiClient
+EnsApi --> ApiClient
+EntApi --> ApiClient
+StageApi --> ApiClient
+StageApi --> EtuApi
+StageApi --> EnsApi
+StageApi --> EntApi
+
+ApiClient ..> API_Session : GET /api/me, /api/session/csrf
+AuthSvc ..> API_Logout : POST /logout
+StatsApi ..> API_Stats : GET /api/statistiques
+EtuApi ..> API_Crud : /api/etudiants
+EnsApi ..> API_Crud : /api/enseignants
+EntApi ..> API_Crud : /api/entreprises
+StageApi ..> API_Crud : /api/stages
+
+@enduml

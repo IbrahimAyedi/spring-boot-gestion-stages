@@ -6,6 +6,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 @Entity
@@ -13,9 +14,19 @@ import java.time.LocalDate;
 public class EtapeStage {
 
     public enum StatutEtape {
-        A_FAIRE,
-        EN_COURS,
-        VALIDEE
+        A_FAIRE("À faire"),
+        EN_COURS("En cours"),
+        VALIDEE("Validée");
+
+        private final String libelle;
+
+        StatutEtape(String libelle) {
+            this.libelle = libelle;
+        }
+
+        public String getLibelle() {
+            return libelle;
+        }
     }
 
     @Id
@@ -40,6 +51,10 @@ public class EtapeStage {
     private StatutEtape statut = StatutEtape.A_FAIRE;
 
     private LocalDate dateValidation;
+
+    @Size(max = 2000)
+    @Column(name = "commentaire_avancement", length = 2000)
+    private String commentaireAvancement;
 
     @NotNull(message = "Le stage est obligatoire")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -104,6 +119,22 @@ public class EtapeStage {
 
     public void setDateValidation(LocalDate dateValidation) {
         this.dateValidation = dateValidation;
+    }
+
+    public String getCommentaireAvancement() {
+        return commentaireAvancement;
+    }
+
+    public void setCommentaireAvancement(String commentaireAvancement) {
+        this.commentaireAvancement = commentaireAvancement;
+    }
+
+    public boolean isDeclarationAutorisee() {
+        return statut == StatutEtape.A_FAIRE || statut == StatutEtape.EN_COURS;
+    }
+
+    public boolean isValidationAttendue() {
+        return statut == StatutEtape.EN_COURS && commentaireAvancement != null;
     }
 
     public Stage getStage() {

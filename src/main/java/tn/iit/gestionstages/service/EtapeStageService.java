@@ -5,18 +5,19 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
-import org.springframework.beans.BeanWrapperImpl;
-import org.springframework.core.convert.support.DefaultConversionService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tn.iit.gestionstages.entity.EtapeStage;
+import tn.iit.gestionstages.entity.EtapeStage.StatutEtape;
 import tn.iit.gestionstages.entity.Stage;
 
 import tn.iit.gestionstages.repository.EtapeStageRepository;
 import tn.iit.gestionstages.repository.StageRepository;
 
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
+import tn.iit.gestionstages.exception.BusinessConflictException;
 import tn.iit.gestionstages.controller.mvc.form.EtapeStageForm;
 
 @Service
@@ -24,13 +25,16 @@ public class EtapeStageService {
 
     private final EtapeStageRepository etapeRepository;
     private final StageRepository stageRepository;
+    private final MesStagesService mesStagesService;
 
     public EtapeStageService(
             EtapeStageRepository etapeRepository,
-            StageRepository stageRepository) {
+            StageRepository stageRepository,
+            MesStagesService mesStagesService) {
 
         this.etapeRepository = etapeRepository;
         this.stageRepository = stageRepository;
+        this.mesStagesService = mesStagesService;
     }
 
     // ===== LISTER =====
@@ -74,13 +78,14 @@ public class EtapeStageService {
 
         valider(form);
 
-        Stage stage = chercherStage(stageId);
+        Stage stage = verrouillerStage(stageId);
 
         verifierOrdre(stageId, form.getOrdre(), null);
 
         EtapeStage etape = new EtapeStage();
 
         remplir(etape, form);
+        etape.setStatut(StatutEtape.A_FAIRE);
         etape.setStage(stage);
 
         return etapeRepository.save(etape);
@@ -89,16 +94,11 @@ public class EtapeStageService {
     // ===== MODIFIER =====
 
     @Transactional
-    public EtapeStage modifierEtape(
-            Long stageId,
-            Long id,
-            EtapeStageForm form) {
-
+    public EtapeStage modifierDefinitionEtape(Long stageId, Long id, EtapeStageForm form) {
+        verrouillerStage(stageId);
         EtapeStage etape = chercherEtape(stageId, id);
-
         valider(form);
-
-        verifierOrdre(stageId, form.getOrdre(), id);
+        verifierOrdre(stageId, form.getOrdre(), etape.getId());
 
         remplir(etape, form);
 
@@ -110,9 +110,41 @@ public class EtapeStageService {
     @Transactional
     public void supprimerEtape(Long stageId, Long id) {
 
+        verrouillerStage(stageId);
         EtapeStage etape = chercherEtape(stageId, id);
 
         etapeRepository.delete(etape);
+    }
+
+    // Appelée par l'espace étudiant après vérification et verrouillage du stage.
+    EtapeStage declarerAvancement(Long stageId, Long etapeId, String commentaire) {
+        EtapeStage etape = chercherEtapePourSuivi(stageId, etapeId);
+        if (!etape.isDeclarationAutorisee()) {
+            throw new BusinessConflictException("Cette étape est déjà validée.");
+        }
+        if (commentaire == null || commentaire.isBlank() || commentaire.length() > 2000) {
+            throw new IllegalArgumentException("Saisissez un commentaire d'avancement de 1 à 2000 caractères.");
+        }
+        etape.setCommentaireAvancement(commentaire.strip());
+        etape.setStatut(StatutEtape.EN_COURS);
+        return etape;
+    }
+
+    @Transactional
+    public EtapeStage validerEtape(String username, Long stageId, Long etapeId) {
+        mesStagesService.verrouillerStageEnseignant(username, stageId);
+        EtapeStage etape = chercherEtapePourSuivi(stageId, etapeId);
+        if (!etape.isValidationAttendue()) {
+            throw new BusinessConflictException("Seule une étape déclarée et en cours peut être validée.");
+        }
+        etape.setStatut(StatutEtape.VALIDEE);
+        etape.setDateValidation(LocalDate.now());
+        return etape;
+    }
+
+    private EtapeStage chercherEtapePourSuivi(Long stageId, Long etapeId) {
+        return etapeRepository.findByIdAndStage_Id(etapeId, stageId)
+                .orElseThrow(() -> new AccessDeniedException("Cette étape est inaccessible pour ce stage"));
     }
 
     // ===== REMPLIR LES CHAMPS =====
@@ -124,26 +156,6 @@ public class EtapeStageService {
         etape.setTitre(form.getTitre().trim());
         etape.setDescription(form.getDescription());
         etape.setOrdre(form.getOrdre());
-
-        // Conversion String -> Enum de l'Entity existante
-        BeanWrapperImpl wrapper = new BeanWrapperImpl(etape);
-
-        wrapper.setConversionService(
-            DefaultConversionService.getSharedInstance()
-        );
-
-        wrapper.setPropertyValue("statut", form.getStatut());
-
-        // Enregistrer automatiquement la date de validation
-        if ("VALIDEE".equals(form.getStatut())) {
-
-            if (etape.getDateValidation() == null) {
-                etape.setDateValidation(LocalDate.now());
-            }
-
-        } else {
-            etape.setDateValidation(null);
-        }
     }
 
     // ===== VALIDATION METIER =====
@@ -159,17 +171,6 @@ public class EtapeStageService {
 
             throw new IllegalArgumentException(
                 "Titre et ordre valide sont obligatoires"
-            );
-        }
-
-        // Vérifier le statut, y compris null
-        if (form.getStatut() == null
-                || !List.of(
-                    "A_FAIRE", "EN_COURS", "VALIDEE"
-                ).contains(form.getStatut())) {
-
-            throw new IllegalArgumentException(
-                "Statut invalide"
             );
         }
 
@@ -216,5 +217,10 @@ public class EtapeStageService {
                         "Stage introuvable"
                     )
                 );
+    }
+
+    private Stage verrouillerStage(Long stageId) {
+        return stageRepository.verrouillerStage(stageId)
+                .orElseThrow(() -> new ResourceNotFoundException("Stage introuvable"));
     }
 }

@@ -1,0 +1,93 @@
+@startuml
+set separator none
+top to bottom direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam packageStyle folder
+skinparam package {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    FontColor #0F172A
+}
+skinparam component {
+    BackgroundColor #EFF6FF
+    BorderColor #1D4ED8
+    FontColor #0F172A
+}
+skinparam note {
+    BackgroundColor #FEFCE8
+    BorderColor #CA8A04
+    FontColor #1E293B
+}
+
+title Diagramme de paquetages — Architecture logique et dépendances réelles
+
+package "Interfaces de présentation" #FFFFFF {
+    artifact "Vues Thymeleaf (SSR)\nsrc/main/resources/templates/**" as Thymeleaf
+    component "Application React / Vite (CSR admin)\nfrontend/src/**" as React
+}
+
+package "tn.iit.gestionstages" {
+    package "config" {
+    }
+    package "controller.mvc" {
+    }
+    package "controller.mvc.form" {
+    }
+    package "controller.rest" {
+    }
+    package "dto" {
+    }
+    package "service" {
+    }
+    package "repository" {
+    }
+    package "entity" {
+    }
+    package "exception" {
+    }
+}
+
+' Présentation vers contrôleurs
+"controller.mvc" ..> Thymeleaf : rend les vues HTML
+React ..> "controller.rest" : appels HTTP JSON\n(/api/** + CSRF)
+
+' Dépendances réelles vérifiées par imports Java
+config ..> service
+config ..> repository
+config ..> entity
+config ..> exception
+
+"controller.mvc" ..> "controller.mvc.form"
+"controller.mvc" ..> service
+"controller.mvc" ..> entity
+"controller.mvc" ..> exception
+
+"controller.rest" ..> dto
+"controller.rest" ..> service
+"controller.rest" ..> entity
+"controller.rest" ..> exception
+
+dto ..> entity
+dto ..> "controller.mvc.form"
+
+service ..> repository
+service ..> entity
+service ..> exception
+service ..> "controller.mvc.form"
+
+repository ..> entity
+
+note right of service
+  Le SSR et le REST s'appuient sur
+  une couche métier commune.
+end note
+
+note bottom of "controller.mvc.form"
+  Les services et certains DTO réutilisent
+  EtapeStageForm ou LivrableForm.
+end note
+
+@enduml

@@ -1,118 +1,54 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Gestion des enseignants</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true">
+<head th:replace="~{fragments/layout :: head(|Enseignants — StageFlow|)}"></head>
 <body>
+<div th:replace="~{fragments/layout :: managementShell(
+     'enseignants', 'Enseignants', null, @{/dashboard}, 'Enseignants', ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('enseignants', 'Enseignants', 'Gérez les coordonnées et les spécialités des enseignants.', ~{::addAction})}"></header>
+    <th:block th:replace="~{fragments/management :: alerts}"></th:block>
+    <th:block th:if="${#lists.isEmpty(enseignants)}">
+      <div th:replace="~{fragments/management :: empty('enseignants', 'Aucun enseignant', 'Ajoutez un enseignant pour préparer les affectations.')}"></div>
+    </th:block>
 
-<main class="container">
-
-    <nav class="breadcrumb">
-        <a th:href="@{/}">Accueil</a>
-        <span> / Enseignants</span>
-    </nav>
-
-    <div class="page-header">
-        <div>
-            <h1>Gestion des enseignants</h1>
-            <p>Liste des enseignants encadrants</p>
-        </div>
-
-        <a class="btn btn-primary"
-           th:href="@{/enseignants/nouveau}">
-            + Ajouter un enseignant
-        </a>
+    <div class="sf-card sf-management-table-panel sf-reveal sf-delay-1" th:unless="${#lists.isEmpty(enseignants)}">
+      <table class="sf-management-table" role="table">
+        <caption class="sr-only">Liste des enseignants</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader" id="col-identite">Enseignant</th>
+            <th scope="col" role="columnheader" id="col-email">Adresse email</th>
+            <th scope="col" role="columnheader" id="col-specialite">Spécialité</th>
+            <th scope="col" role="columnheader" id="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr th:each="enseignant : ${enseignants}" role="row">
+            <th scope="row" role="rowheader" headers="col-identite">
+              <div th:replace="~{fragments/management :: identity(${enseignant.prenom}, ${enseignant.nom}, ${enseignant.id})}"></div>
+            </th>
+            <td role="cell" headers="col-email">
+              <span class="sf-management-mobile-label" aria-hidden="true">Adresse email</span>
+              <span th:text="${enseignant.email}"></span>
+            </td>
+            <td role="cell" headers="col-specialite">
+              <span class="sf-management-mobile-label" aria-hidden="true">Spécialité</span>
+              <span th:if="${#strings.isEmpty(enseignant.specialite)}" class="sf-management-muted">Non renseignée</span>
+              <span th:unless="${#strings.isEmpty(enseignant.specialite)}" class="sf-badge sf-badge-info" th:text="${enseignant.specialite}"></span>
+            </td>
+            <td role="cell" headers="col-actions">
+              <div th:replace="~{fragments/management :: recordActions(
+              @{/enseignants/{id}/modifier(id=${enseignant.id})}, @{/enseignants/{id}/supprimer(id=${enseignant.id})},
+              |${enseignant.prenom} ${enseignant.nom}|, ${enseignant.id})}"></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-
-    <!-- Message de succès -->
-    <div class="alert alert-success"
-         th:if="${succes}"
-         th:text="${succes}">
-    </div>
-
-    <!-- Message d'erreur -->
-    <div class="alert alert-error"
-         th:if="${erreur}"
-         th:text="${erreur}">
-    </div>
-
-    <!-- Liste des enseignants -->
-    <div class="table-wrapper">
-
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Nom</th>
-                    <th>Prénom</th>
-                    <th>Email</th>
-                    <th>Spécialité</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                <tr th:each="enseignant : ${enseignants}">
-
-                    <td th:text="${enseignant.id}"></td>
-
-                    <td th:text="${enseignant.nom}"></td>
-
-                    <td th:text="${enseignant.prenom}"></td>
-
-                    <td th:text="${enseignant.email}"></td>
-
-                    <td th:text="${enseignant.specialite}"></td>
-
-                    <td>
-                        <div class="actions">
-
-                            <!-- Modifier -->
-                            <a class="btn btn-edit"
-                               th:href="@{/enseignants/{id}/modifier(id=${enseignant.id})}">
-                                Modifier
-                            </a>
-
-                            <!-- Supprimer -->
-                            <form method="post"
-                                  th:action="@{/enseignants/{id}/supprimer(id=${enseignant.id})}"
-                                  onsubmit="return confirm('Voulez-vous vraiment supprimer cet enseignant ?');">
-
-                                <button type="submit"
-                                        class="btn btn-delete">
-                                    Supprimer
-                                </button>
-
-                            </form>
-
-                        </div>
-                    </td>
-                </tr>
-
-                <!-- Liste vide -->
-                <tr th:if="${#lists.isEmpty(enseignants)}">
-                    <td colspan="6" class="empty">
-                        Aucun enseignant enregistré.
-                    </td>
-                </tr>
-
-            </tbody>
-        </table>
-
-    </div>
-
-</main>
-
+  </th:block>
+    <th:block th:fragment="addAction">
+      <a th:replace="~{fragments/management :: actionLink(@{/enseignants/nouveau}, 'Ajouter un enseignant', 'plus', 'primary')}"></a>
+    </th:block>
+</div>
 </body>
 </html>

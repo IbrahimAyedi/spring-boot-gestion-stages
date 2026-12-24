@@ -1,0 +1,100 @@
+name: gestion-stages
+
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1/login]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+    networks: [stages]
+
+  backend:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/gestion_stages_docker
+      SPRING_DATASOURCE_USERNAME: gestion_stages_docker_app
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SPRING_SQL_INIT_MODE: never
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8081"
+      SERVER_REQUEST_HEADER_FORWARDED_STRATEGY: framework
+      APP_DEMO_ENABLED: "${APP_DEMO_ENABLED:-false}"
+    secrets:
+      - source: db_app_password
+        target: spring.datasource.password
+      - source: demo_admin_password
+        target: GESTION_STAGES_DEMO_ADMIN_PASSWORD
+      - source: demo_enseignant_password
+        target: GESTION_STAGES_DEMO_ENSEIGNANT_PASSWORD
+      - source: demo_etudiant_password
+        target: GESTION_STAGES_DEMO_ETUDIANT_PASSWORD
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:8081/login]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    stop_grace_period: 35s
+    networks: [stages]
+
+  db:
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_DB: gestion_stages_docker
+      POSTGRES_USER: gestion_stages_docker_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+    secrets:
+      - db_owner_password
+      - db_app_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - type: bind
+        source: ./docker/postgres/init-app.sh
+        target: /docker-entrypoint-initdb.d/10-init-app.sh
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          export PGPASSWORD="$$(cat /run/secrets/db_app_password)" &&
+          psql -h 127.0.0.1 -U gestion_stages_docker_app -d "$${POSTGRES_DB}"
+          -XAtqc 'SELECT 1' | grep -qx 1
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+    networks: [stages]
+
+networks:
+  stages:
+
+volumes:
+  postgres-data:
+
+secrets:
+  db_owner_password:
+    file: ${STAGES_SECRETS_DIR:-./.local-secrets}/db_owner_password
+  db_app_password:
+    file: ${STAGES_SECRETS_DIR:-./.local-secrets}/db_app_password
+  demo_admin_password:
+    file: ${STAGES_SECRETS_DIR:-./.local-secrets}/demo_admin_password
+  demo_enseignant_password:
+    file: ${STAGES_SECRETS_DIR:-./.local-secrets}/demo_enseignant_password
+  demo_etudiant_password:
+    file: ${STAGES_SECRETS_DIR:-./.local-secrets}/demo_etudiant_password

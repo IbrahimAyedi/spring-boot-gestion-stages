@@ -1,10 +1,11 @@
 
 package tn.iit.gestionstages.service;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.domain.Sort;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,18 +61,18 @@ public class StageService {
 
     // ===== LISTER LES STAGES =====
 
+    @Transactional(readOnly = true)
     public List<Stage> listerStages() {
 
-        return stageRepository.findAll(
-            Sort.by(Sort.Direction.DESC, "dateDebut")
-        );
+        return stageRepository.findAllByOrderByDateDebutDesc();
     }
 
     // ===== CHERCHER UN STAGE =====
 
+    @Transactional(readOnly = true)
     public Optional<Stage> chercherStage(Long id) {
 
-        return stageRepository.findById(id);
+        return stageRepository.findAvecRelationsById(id);
     }
 
     // ===== AJOUTER UN STAGE =====
@@ -96,7 +97,7 @@ public class StageService {
             entrepriseId
         );
 
-        return stageRepository.save(stage);
+        return enregistrerStage(stage);
     }
 
     // ===== MODIFIER UN STAGE =====
@@ -109,14 +110,14 @@ public class StageService {
             Long enseignantId,
             Long entrepriseId) {
 
-        Stage existant = stageRepository.findById(id)
-                .orElseThrow(() ->
-                    new ResourceNotFoundException(
-                        "Stage introuvable"
-                    )
-                );
+        Stage existant = verrouillerStage(id);
 
         validerStage(donnees);
+
+        if (etudiantId != null && !etudiantId.equals(existant.getEtudiant().getId()) && possedeSuivi(id)) {
+            throw new BusinessConflictException(
+                    "Impossible de changer l'étudiant d'un stage comportant déjà un suivi pédagogique.");
+        }
 
         remplirStage(existant, donnees);
 
@@ -127,7 +128,7 @@ public class StageService {
             entrepriseId
         );
 
-        return stageRepository.save(existant);
+        return enregistrerStage(existant);
     }
 
     // ===== SUPPRIMER UN STAGE =====
@@ -135,43 +136,55 @@ public class StageService {
     @Transactional
     public void supprimerStage(Long id) {
 
-        Stage stage = stageRepository.findById(id)
-                .orElseThrow(() ->
-                    new ResourceNotFoundException(
-                        "Stage introuvable"
-                    )
-                );
+        Stage stage = verrouillerStage(id);
 
-        boolean aReunions =
-            !reunionRepository
-                .findByStage_IdOrderByDateReunionDesc(id)
-                .isEmpty();
-
-        boolean aObservations =
-            !observationRepository
-                .findByStage_IdOrderByDateObservationDesc(id)
-                .isEmpty();
-
-        boolean aEtapes =
-            !etapeStageRepository
-                .findByStage_IdOrderByOrdreAsc(id)
-                .isEmpty();
-
-        boolean aLivrables =
-            !livrableRepository
-                .findByStage_IdOrderByDateDepotDesc(id)
-                .isEmpty();
-
-        if (aReunions || aObservations
-                || aEtapes || aLivrables) {
-
-            throw new BusinessConflictException(
-                "Impossible de supprimer ce stage : "
-                + "il possède des éléments de suivi"
-            );
+        if (possedeSuivi(id)) {
+            throw stageAvecSuivi();
         }
 
-        stageRepository.delete(stage);
+        try {
+            stageRepository.delete(stage);
+            stageRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            if (estViolationDeCleEtrangere(ex)) {
+                throw stageAvecSuivi();
+            }
+            throw ex;
+        }
+    }
+
+    private boolean possedeSuivi(Long id) {
+        return !reunionRepository.findByStage_IdOrderByDateReunionDesc(id).isEmpty()
+                || !observationRepository.findByStage_IdOrderByDateObservationDesc(id).isEmpty()
+                || !etapeStageRepository.findByStage_IdOrderByOrdreAsc(id).isEmpty()
+                || !livrableRepository.findByStage_IdOrderByDateDepotDesc(id).isEmpty();
+    }
+
+    private Stage verrouillerStage(Long id) {
+        return stageRepository.verrouillerStage(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Stage introuvable"));
+    }
+
+    private Stage enregistrerStage(Stage stage) {
+        try {
+            return stageRepository.saveAndFlush(stage);
+        } catch (DataIntegrityViolationException ex) {
+            if (estViolationDeCleEtrangere(ex)) {
+                throw new BusinessConflictException(
+                        "Une ressource de l'affectation a été supprimée entre-temps");
+            }
+            throw ex;
+        }
+    }
+
+    private BusinessConflictException stageAvecSuivi() {
+        return new BusinessConflictException(
+                "Impossible de supprimer ce stage : il possède des éléments de suivi");
+    }
+
+    private boolean estViolationDeCleEtrangere(DataIntegrityViolationException ex) {
+        return ex.getMostSpecificCause() instanceof SQLException cause
+                && "23503".equals(cause.getSQLState());
     }
 
     // ===== COPIER LES INFORMATIONS =====

@@ -1,0 +1,159 @@
+@startuml
+set separator none
+top to bottom direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    HeaderBackgroundColor #EFF6FF
+    FontColor #0F172A
+    ArrowColor #334155
+}
+
+title Diagramme de classes — Services de suivi pédagogique et portails sécurisés
+
+package "tn.iit.gestionstages.service (Suivi & Portails)" {
+
+    class MesStagesService <<Service>> {
+        + getStagesEnseignant(username : String) : List<Stage>
+        + chercherStageEnseignant(username : String, stageId : Long) : Stage
+        + verifierAccesStageEnseignant(username : String, stageId : Long) : void
+        + verifierAccesSuiviStage(authentication : Authentication, stageId : Long) : void
+        ~ verrouillerStageEnseignant(username : String, stageId : Long) : Stage
+        ~ verrouillerStageSuivi(authentication : Authentication, stageId : Long) : Stage
+        ~ estAdministrateurDuSuivi(authentication : Authentication, stageId : Long) : boolean
+        - getEnseignantId(username : String) : Long
+    }
+
+    class EspaceEtudiantService <<Service>> {
+        + listerStages(username : String) : List<Stage>
+        + chercherStageAccessible(username : String, stageId : Long) : Stage
+        + verifierAccesStageEtudiant(username : String, stageId : Long) : void
+        + consulterSuivi(username : String, stageId : Long) : SuiviStage
+        + soumettreLivrable(username : String, stageId : Long, form : LivrableForm) : Livrable
+        + declarerAvancement(username : String, stageId : Long, etapeId : Long, commentaire : String) : EtapeStage
+        - verrouillerStageEtudiant(username : String, stageId : Long) : void
+        - etudiantAuthentifie(username : String) : Etudiant
+    }
+
+    class "EspaceEtudiantService.SuiviStage" as SuiviStageRecord <<record>> {
+        + stage : Stage
+        + etapes : List<EtapeStage>
+        + livrables : List<Livrable>
+        + observations : List<Observation>
+    }
+
+    class SuiviStageService <<Service>> {
+        + listerEtapes(utilisateur : Authentication, stageId : Long) : List<EtapeStage>
+        + chercherEtape(utilisateur : Authentication, stageId : Long, id : Long) : EtapeStage
+        + listerReunions(utilisateur : Authentication, stageId : Long) : List<Reunion>
+        + chercherReunion(utilisateur : Authentication, stageId : Long, id : Long) : Reunion
+        + listerObservations(utilisateur : Authentication, stageId : Long) : List<Observation>
+        + chercherObservation(utilisateur : Authentication, stageId : Long, id : Long) : Observation
+        + listerLivrables(utilisateur : Authentication, stageId : Long) : List<Livrable>
+        + chercherLivrable(utilisateur : Authentication, stageId : Long, id : Long) : Livrable
+    }
+
+    class EtapeStageService <<Service>> {
+        + listerEtapes(stageId : Long) : List<EtapeStage>
+        + chercherEtape(stageId : Long, id : Long) : EtapeStage
+        + ajouterEtape(stageId : Long, form : EtapeStageForm) : EtapeStage
+        + modifierDefinitionEtape(stageId : Long, id : Long, form : EtapeStageForm) : EtapeStage
+        + supprimerEtape(stageId : Long, id : Long) : void
+        ~ declarerAvancement(stageId : Long, etapeId : Long, commentaire : String) : EtapeStage
+        + validerEtape(username : String, stageId : Long, etapeId : Long) : EtapeStage
+    }
+
+    class ReunionService <<Service>> {
+        + listerReunions(stageId : Long) : List<Reunion>
+        + chercherReunion(stageId : Long, reunionId : Long) : Reunion
+        + ajouterReunion(authentication : Authentication, stageId : Long, donnees : Reunion) : Reunion
+        + modifierReunion(authentication : Authentication, stageId : Long, reunionId : Long, donnees : Reunion) : Reunion
+        + supprimerReunion(authentication : Authentication, stageId : Long, reunionId : Long) : void
+        ~ chercherReunionPourSuivi(authentication : Authentication, stageId : Long, reunionId : Long) : Reunion
+    }
+
+    class ObservationService <<Service>> {
+        + listerObservations(stageId : Long) : List<Observation>
+        + chercherObservation(stageId : Long, observationId : Long) : Observation
+        + ajouterObservation(authentication : Authentication, stageId : Long, donnees : Observation) : Observation
+        + modifierObservation(stageId : Long, observationId : Long, donnees : Observation) : Observation
+        + supprimerObservation(stageId : Long, observationId : Long) : void
+    }
+
+    class LivrableService <<Service>> {
+        + listerLivrables(stageId : Long) : List<Livrable>
+        + chercherLivrable(stageId : Long, livrableId : Long) : Livrable
+        + ajouterLivrable(stageId : Long, form : LivrableForm) : Livrable
+        + modifierLivrable(stageId : Long, livrableId : Long, form : LivrableForm) : Livrable
+        + supprimerLivrable(stageId : Long, livrableId : Long) : void
+    }
+}
+
+package "Dépendances Persistance & Formulaires" {
+    interface StageRepository
+    interface UtilisateurRepository
+    interface EtapeStageRepository
+    interface ReunionRepository
+    interface ObservationRepository
+    interface LivrableRepository
+    class EtapeStageForm <<form>>
+    class LivrableForm <<form>>
+}
+
+hide StageRepository members
+hide UtilisateurRepository members
+hide EtapeStageRepository members
+hide ReunionRepository members
+hide ObservationRepository members
+hide LivrableRepository members
+hide EtapeStageForm members
+hide LivrableForm members
+
+EspaceEtudiantService +-- SuiviStageRecord
+
+SuiviStageService --> MesStagesService : - mesStages
+SuiviStageService --> EspaceEtudiantService : - espaceEtudiant
+SuiviStageService --> EtapeStageService : - etapes
+SuiviStageService --> ReunionService : - reunions
+SuiviStageService --> ObservationService : - observations
+SuiviStageService --> LivrableService : - livrables
+
+EspaceEtudiantService --> UtilisateurRepository
+EspaceEtudiantService --> StageRepository
+EspaceEtudiantService --> LivrableService
+EspaceEtudiantService --> EtapeStageService
+EspaceEtudiantService --> ObservationService
+EspaceEtudiantService ..> LivrableForm
+
+EtapeStageService --> EtapeStageRepository
+EtapeStageService --> StageRepository
+EtapeStageService --> MesStagesService
+EtapeStageService ..> EtapeStageForm
+
+ReunionService --> ReunionRepository
+ReunionService --> StageRepository
+ReunionService --> MesStagesService
+
+ObservationService --> ObservationRepository
+ObservationService --> StageRepository
+ObservationService --> MesStagesService
+
+LivrableService --> LivrableRepository
+LivrableService --> StageRepository
+LivrableService ..> LivrableForm
+
+MesStagesService --> StageRepository
+MesStagesService --> UtilisateurRepository
+
+note top of SuiviStageService
+  Isolation transactionnelle REPEATABLE_READ :
+  le contrôle d'affectation et la lecture des données
+  de suivi s'exécutent dans le même instantané.
+end note
+
+@enduml

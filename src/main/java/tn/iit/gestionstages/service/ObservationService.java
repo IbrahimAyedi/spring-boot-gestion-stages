@@ -3,6 +3,7 @@ package tn.iit.gestionstages.service;
 
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,13 +18,16 @@ public class ObservationService {
 
     private final ObservationRepository observationRepository;
     private final StageRepository stageRepository;
+    private final MesStagesService mesStagesService;
 
     public ObservationService(
             ObservationRepository observationRepository,
-            StageRepository stageRepository) {
+            StageRepository stageRepository,
+            MesStagesService mesStagesService) {
 
         this.observationRepository = observationRepository;
         this.stageRepository = stageRepository;
+        this.mesStagesService = mesStagesService;
     }
 
     // ===== LISTER LES OBSERVATIONS =====
@@ -65,12 +69,12 @@ public class ObservationService {
 
     @Transactional
     public Observation ajouterObservation(
+            Authentication authentication,
             Long stageId,
             Observation donnees) {
 
+        Stage stage = mesStagesService.verrouillerStageSuivi(authentication, stageId);
         validerObservation(donnees);
-
-        Stage stage = chercherStage(stageId);
 
         Observation observation = new Observation();
 
@@ -88,6 +92,7 @@ public class ObservationService {
             Long observationId,
             Observation donnees) {
 
+        verrouillerStage(stageId);
         Observation existante =
                 chercherObservation(stageId, observationId);
 
@@ -105,6 +110,7 @@ public class ObservationService {
             Long stageId,
             Long observationId) {
 
+        verrouillerStage(stageId);
         Observation observation =
                 chercherObservation(stageId, observationId);
 
@@ -121,6 +127,11 @@ public class ObservationService {
                         "Stage introuvable"
                     )
                 );
+    }
+
+    private void verrouillerStage(Long stageId) {
+        stageRepository.verrouillerStage(stageId)
+                .orElseThrow(() -> new ResourceNotFoundException("Stage introuvable"));
     }
 
     // ===== COPIER LES DONNEES =====

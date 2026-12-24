@@ -3,6 +3,7 @@ package tn.iit.gestionstages.controller.mvc;
 
 import jakarta.validation.Valid;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -12,7 +13,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import tn.iit.gestionstages.controller.mvc.form.EtapeStageForm;
 import tn.iit.gestionstages.entity.EtapeStage;
 import tn.iit.gestionstages.service.EtapeStageService;
+import tn.iit.gestionstages.service.MesStagesService;
 import tn.iit.gestionstages.service.StageService;
+import tn.iit.gestionstages.exception.BusinessConflictException;
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
 
 @Controller
@@ -21,13 +24,16 @@ public class EtapeStageMvcController {
 
     private final EtapeStageService etapeService;
     private final StageService stageService;
+    private final MesStagesService mesStagesService;
 
     public EtapeStageMvcController(
             EtapeStageService etapeService,
-            StageService stageService) {
+            StageService stageService,
+            MesStagesService mesStagesService) {
 
         this.etapeService = etapeService;
         this.stageService = stageService;
+        this.mesStagesService = mesStagesService;
     }
 
     // ===== LISTER =====
@@ -35,20 +41,42 @@ public class EtapeStageMvcController {
     @GetMapping
     public String liste(
             @PathVariable Long stageId,
+            Authentication authentication,
             Model model,
             RedirectAttributes flash) {
 
-        if (!chargerStage(stageId, model)) {
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        if (!admin) {
+            model.addAttribute("stage", mesStagesService.chercherStageEnseignant(authentication.getName(), stageId));
+            model.addAttribute("stageId", stageId);
+        } else if (!chargerStage(stageId, model)) {
             flash.addFlashAttribute("erreur", "Stage introuvable");
             return "redirect:/stages";
         }
 
+        model.addAttribute("admin", admin);
         model.addAttribute(
             "etapes",
             etapeService.listerEtapes(stageId)
         );
 
         return "etapes/list";
+    }
+
+    @PostMapping("/{id}/valider")
+    public String valider(
+            @PathVariable Long stageId,
+            @PathVariable Long id,
+            Authentication authentication,
+            RedirectAttributes flash) {
+        try {
+            etapeService.validerEtape(authentication.getName(), stageId, id);
+            flash.addFlashAttribute("succes", "Étape validée.");
+        } catch (BusinessConflictException ex) {
+            flash.addFlashAttribute("erreur", ex.getMessage());
+        }
+        return "redirect:/stages/" + stageId + "/etapes";
     }
 
     // ===== FORMULAIRE AJOUT =====
@@ -128,12 +156,10 @@ public class EtapeStageMvcController {
             form.setTitre(etape.getTitre());
             form.setDescription(etape.getDescription());
             form.setOrdre(etape.getOrdre());
-            form.setStatut(
-                String.valueOf(etape.getStatut())
-            );
 
             model.addAttribute("etapeForm", form);
             model.addAttribute("editId", id);
+            model.addAttribute("statutEtape", etape.getStatut());
 
             return "etapes/form";
 
@@ -162,24 +188,19 @@ public class EtapeStageMvcController {
 
         model.addAttribute("editId", id);
 
-        if (errors.hasErrors()) {
-            return "etapes/form";
-        }
-
         try {
-            etapeService.modifierEtape(stageId, id, form);
+            if (!errors.hasErrors()) {
+                try {
+                    etapeService.modifierDefinitionEtape(stageId, id, form);
+                    flash.addFlashAttribute("succes", "Étape modifiée avec succès");
+                    return "redirect:/stages/" + stageId + "/etapes";
+                } catch (IllegalArgumentException ex) {
+                    errors.reject("business", ex.getMessage());
+                }
+            }
 
-            flash.addFlashAttribute(
-                "succes",
-                "Étape modifiée avec succès"
-            );
-
-            return "redirect:/stages/" + stageId + "/etapes";
-
-        } catch (IllegalArgumentException ex) {
-            errors.reject("business", ex.getMessage());
+            model.addAttribute("statutEtape", etapeService.chercherEtape(stageId, id).getStatut());
             return "etapes/form";
-
         } catch (ResourceNotFoundException ex) {
             flash.addFlashAttribute("erreur", ex.getMessage());
             return "redirect:/stages/" + stageId + "/etapes";

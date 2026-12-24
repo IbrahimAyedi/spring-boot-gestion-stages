@@ -1,0 +1,84 @@
+@startuml
+top to bottom direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam node {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    FontColor #0F172A
+}
+skinparam component {
+    BackgroundColor #EFF6FF
+    BorderColor #1D4ED8
+}
+skinparam database {
+    BackgroundColor #F0FDFA
+    BorderColor #0F766E
+}
+skinparam artifact {
+    BackgroundColor #FEFCE8
+    BorderColor #CA8A04
+}
+
+title Diagramme de déploiement — Gestion des stages
+
+node "Poste local" as Client {
+    component "Navigateur web" as Browser
+}
+
+node "Hôte Docker (Docker Engine + Docker Compose)" as DockerHost {
+
+    folder "Fichiers de secrets sur l'hôte\nSTAGES_SECRETS_DIR" as Secrets {
+        artifact "db_owner_password" as SecOwner
+        artifact "db_app_password" as SecApp
+        artifact "demo_admin_password" as SecAdmin
+        artifact "demo_enseignant_password" as SecEns
+        artifact "demo_etudiant_password" as SecEtu
+    }
+
+    frame "Réseau Docker dédié : gestion-stages_stages" as Net {
+
+        node "Conteneur frontend\n(nginx:1.30-alpine)" as C_Front {
+            component "Nginx\n(port interne : 80)" as Nginx {
+                artifact "Build React / Vite\n(/usr/share/nginx/html/admin/)" as ReactDist
+                component "Proxy inverse\n(upstream spring)" as Proxy
+            }
+        }
+
+        node "Conteneur backend\n(eclipse-temurin:17-jre-alpine)" as C_Back {
+            component "JAR Spring Boot (app.jar)\nJava 17 · profil docker\n(port interne : 8081)" as SpringApp {
+                component "Spring MVC + Thymeleaf (SSR)"
+                component "Spring Security (Session + CSRF)"
+                component "API REST JSON (/api/**)"
+                component "Spring Data JPA / Hibernate"
+            }
+        }
+
+        node "Conteneur db\n(postgres:17.11-alpine)" as C_DB {
+            database "PostgreSQL 17\nBase : gestion_stages_docker\n(port interne : 5432)" as PG
+            artifact "Script d'init (ro) :\n10-init-app.sh" as InitSql
+        }
+
+    }
+
+    storage "Volume persistant\ngestion-stages_postgres-data" as Vol
+}
+
+Browser --> Nginx : HTTP 127.0.0.1:8080 → 80 (par défaut)\n/admin/ · SSR · /api/**
+Proxy --> SpringApp : HTTP backend:8081\n(en-têtes X-Forwarded-*)
+SpringApp --> PG : JDBC db:5432\nrôle gestion_stages_docker_app
+PG -- Vol : /var/lib/postgresql/data
+InitSql ..> PG : crée le rôle applicatif\nà l'initialisation du volume
+
+Secrets ..> C_Back : /run/secrets/ (lecture seule)\nMot de passe applicatif et comptes de démonstration
+Secrets ..> C_DB : /run/secrets/ (lecture seule)\nMots de passe propriétaire et applicatif
+
+legend bottom
+  Une seule application Spring Boot, servie par Nginx et reliée à PostgreSQL.
+  Seul le port HTTP de Nginx est publié sur la boucle locale de l'hôte.
+  Les ports 8081 et 5432 restent internes. DEV et TEST restent séparés.
+endlegend
+
+@enduml

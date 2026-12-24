@@ -1,0 +1,98 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+hide footbox
+skinparam sequenceMessageAlign center
+skinparam participant {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    FontColor #0F172A
+}
+skinparam actor {
+    BackgroundColor #EFF6FF
+    BorderColor #1E3A8A
+}
+skinparam database {
+    BackgroundColor #F0FDFA
+    BorderColor #0F766E
+}
+
+title Diagramme de séquence SSR — Consultation des stages affectés (GET /mes-stages)
+
+actor "Enseignant" as Ens
+participant "Navigateur" as Nav
+participant "Spring Security\n(SecurityFilterChain)" as Sec
+participant "MesStagesMvcController" as Ctrl
+participant "MesStagesService" as Svc
+participant "UtilisateurRepository" as UserRepo
+participant "StageRepository" as StageRepo
+database "PostgreSQL" as DB
+participant "Spring MVC\net Thymeleaf" as View
+
+Ens -> Nav : Demande l'espace encadrant\n(/mes-stages)
+activate Nav
+
+Nav -> Sec : GET /mes-stages\n(Cookie: JSESSIONID)
+activate Sec
+Sec -> Sec : Vérifie la session HTTP et\nle rôle ROLE_ENSEIGNANT
+
+alt Session absente ou rôle insuffisant
+    Sec --> Nav : 302 vers /login (anonyme)\nou 403 (rôle insuffisant)
+    Nav --> Ens : Connexion ou accès refusé
+else Authentifié avec ROLE_ENSEIGNANT
+    Sec -> Ctrl : afficherMesStages(authentication, model)
+    activate Ctrl
+
+    Ctrl -> Ctrl : authentication.getName()
+    Ctrl -> Svc : getStagesEnseignant(username)
+    activate Svc
+
+    Svc -> Svc : getEnseignantId(username)
+    Svc -> UserRepo : findByUsername(username)
+    activate UserRepo
+    UserRepo -> DB : Lit le compte par username
+    activate DB
+    DB --> UserRepo : Compte ou résultat vide
+    deactivate DB
+    UserRepo --> Svc : Optional<Utilisateur>
+    deactivate UserRepo
+
+    alt Compte absent, inactif, de rôle différent ou sans fiche enseignant
+        Svc --> Ctrl : AccessDeniedException
+        Ctrl --> Sec : Propage l'exception
+        Sec --> Nav : 403 Forbidden
+    else Compte enseignant actif et lié
+        Svc -> StageRepo : findByEnseignant_IdOrderByIdAsc(enseignantId)
+        activate StageRepo
+        note right of StageRepo
+          @EntityGraph(attributePaths =
+          {"etudiant", "enseignant", "entreprise"})
+        end note
+        StageRepo -> DB : Lit les stages de l'enseignant\net leurs affectations, triés par id
+        activate DB
+        DB --> StageRepo : Lignes des stages affectés
+        deactivate DB
+        StageRepo --> Svc : List<Stage>
+        deactivate StageRepo
+
+        Svc --> Ctrl : List<Stage>
+
+        Ctrl -> Ctrl : Ajoute stages et username au modèle
+        Ctrl -> View : Retourne le nom logique\n"mes-stages/index"
+        activate View
+
+        View -> View : Rend mes-stages/index.html\navec le modèle
+        View --> Nav : 200 OK (text/html)
+        deactivate View
+
+        Nav --> Ens : Affiche la liste des stages\nde ses étudiants affectés
+    end
+    deactivate Svc
+    deactivate Ctrl
+end
+deactivate Sec
+deactivate Nav
+
+@enduml

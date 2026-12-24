@@ -1,56 +1,31 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Espace étudiant - Gestion des stages</title>
-    <link rel="stylesheet" th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, portalPage=true">
+<head th:replace="~{fragments/layout :: head('Mon stage — StageFlow')}"></head>
 <body>
-<main class="container">
-    <nav class="breadcrumb">
-        <a th:href="@{/dashboard}">Tableau de bord</a>
-        <span> / Espace étudiant</span>
-    </nav>
+<div th:replace="~{fragments/layout :: portalShell('mon-stage', 'Mon stage', ${null}, @{/dashboard}, 'Mon stage', ~{::mainContent})}">
+  <div class="sf-portal" th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('stages', 'Mon stage', 'Retrouvez vos informations de stage et accédez à votre suivi pédagogique.', ~{})}"></header>
 
-    <div class="page-header">
-        <div>
-            <h1>Espace étudiant</h1>
-            <p>Bienvenue, <strong th:text="${username}">étudiant</strong></p>
+    <section class="sf-card sf-empty sf-management-empty sf-portal-empty sf-reveal sf-delay-1"
+             th:if="${#lists.isEmpty(stages)}">
+      <span class="sf-page-head-icon"><svg th:replace="~{fragments/icons :: icon('stages')}"></svg></span>
+      <h2>Aucun stage ne vous est attribué pour le moment.</h2>
+      <p>Votre sujet et votre suivi pédagogique seront disponibles ici dès qu’un stage vous sera affecté.</p>
+      <a th:replace="~{fragments/management :: actionLink(@{/dashboard}, 'Retour au tableau de bord', 'dashboard', 'secondary')}"></a>
+    </section>
+
+    <article class="sf-portal-overview" th:each="stage : ${stages}">
+      <div class="sf-card sf-portal-hero sf-portal-stage-feature sf-reveal sf-delay-1">
+        <div class="sf-portal-hero-copy">
+          <p class="sf-portal-kicker"><svg th:replace="~{fragments/icons :: icon('stages')}"></svg> Sujet du stage</p>
+          <h2 th:text="${stage.sujet}"></h2>
+          <a th:replace="~{fragments/management :: actionLink(@{/mon-stage/{id}(id=${stage.id})}, 'Consulter le suivi', 'arrow-right', 'primary')}"></a>
         </div>
-    </div>
-
-    <div class="alert alert-info" th:if="${#lists.isEmpty(stages)}">
-        Aucun stage ne vous est attribué pour le moment.
-    </div>
-
-    <div class="table-wrapper" th:unless="${#lists.isEmpty(stages)}">
-        <table>
-            <thead>
-            <tr>
-                <th>Sujet</th>
-                <th>Date de début</th>
-                <th>Date de fin</th>
-                <th>Progression</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="stage : ${stages}">
-                <td th:text="${stage.sujet}"></td>
-                <td th:text="${stage.dateDebut}"></td>
-                <td th:text="${stage.dateFin}"></td>
-                <td>
-                    <a class="btn btn-primary"
-                       th:href="@{/mon-stage/{stageId}(stageId=${stage.id})}">
-                        Consulter le suivi
-                    </a>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-</main>
+        <img class="sf-portal-art" th:src="@{/images/stageflow-hero-3d.svg}" width="320" height="240" alt="">
+      </div>
+      <dl th:replace="~{fragments/portals :: stageFacts(${stage})}"></dl>
+    </article>
+  </div>
+</div>
 </body>
 </html>

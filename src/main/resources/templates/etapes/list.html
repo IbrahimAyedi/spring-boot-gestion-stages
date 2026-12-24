@@ -1,133 +1,60 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Suivi des étapes</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true">
+<head th:replace="~{fragments/layout :: head(|Étapes pédagogiques — StageFlow|)}"></head>
 <body>
+<div th:replace="~{fragments/layout :: managementShell(
+     'stages', 'Étapes pédagogiques', ${admin ? 'Stages' : 'Mes stages'}, (${admin} ? @{/stages} : @{/mes-stages}), 'Étapes pédagogiques', ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('etapes', 'Étapes pédagogiques', |${stage.sujet} · Stage #${stageId}|, ~{::addAction})}"></header>
+    <nav th:replace="~{fragments/management :: followUp(${stageId}, 'etapes')}"></nav>
+    <th:block th:replace="~{fragments/management :: alerts}"></th:block>
+    <th:block th:if="${#lists.isEmpty(etapes)}">
+      <div th:replace="~{fragments/management :: empty('etapes', 'Aucune étape pédagogique', 'Les étapes de ce stage apparaîtront ici.')}"></div>
+    </th:block>
 
-<main class="container">
-
-    <nav class="breadcrumb">
-        <a th:href="@{/stages}">Stages</a>
-        <span> / Étapes</span>
-    </nav>
-
-    <div class="page-header">
-        <div>
-            <h1>Suivi des étapes</h1>
-
-            <p>
-                Stage :
-                <strong th:text="${stage.sujet}"></strong>
-            </p>
-        </div>
-
-        <a class="btn btn-primary"
-           th:href="@{/stages/{sid}/etapes/nouveau(sid=${stageId})}">
-            + Ajouter une étape
-        </a>
-    </div>
-
-    <div class="alert alert-success"
-         th:if="${succes}"
-         th:text="${succes}">
-    </div>
-
-    <div class="alert alert-error"
-         th:if="${erreur}"
-         th:text="${erreur}">
-    </div>
-
-    <div class="table-wrapper">
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Ordre</th>
-                    <th>Titre</th>
-                    <th>Description</th>
-                    <th>Statut</th>
-                    <th>Date validation</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                <tr th:each="etape : ${etapes}">
-
-                    <td th:text="${etape.ordre}"></td>
-
-                    <td th:text="${etape.titre}"></td>
-
-                    <td class="compte-rendu"
-                        th:text="${etape.description}">
-                    </td>
-
-                    <td>
-                        <span class="statut"
-                              th:classappend="${etape.statut.name() == 'VALIDEE'}
-                                ? ' statut-validee'
-                                : (${etape.statut.name() == 'EN_COURS'}
-                                    ? ' statut-encours'
-                                    : ' statut-afaire')"
-                              th:text="${etape.statut}">
-                        </span>
-                    </td>
-
-                    <td th:text="${etape.dateValidation != null}
-                        ? ${#temporals.format(
-                            etape.dateValidation,
-                            'dd/MM/yyyy'
-                          )}
-                        : '-'">
-                    </td>
-
-                    <td>
-                        <div class="actions">
-
-                            <a class="btn btn-edit"
-                               th:href="@{/stages/{sid}/etapes/{id}/modifier(sid=${stageId},id=${etape.id})}">
-                                Modifier
-                            </a>
-
-                            <form method="post"
-                                  th:action="@{/stages/{sid}/etapes/{id}/supprimer(sid=${stageId},id=${etape.id})}"
-                                  onsubmit="return confirm('Supprimer cette étape ?');">
-
-                                <button type="submit"
-                                        class="btn btn-delete">
-                                    Supprimer
-                                </button>
-                            </form>
-
-                        </div>
-                    </td>
-
-                </tr>
-
-                <tr th:if="${#lists.isEmpty(etapes)}">
-                    <td colspan="6" class="empty">
-                        Aucune étape pour ce stage.
-                    </td>
-                </tr>
-
-            </tbody>
-        </table>
-
-    </div>
-
-</main>
-
+    <ul th:unless="${#lists.isEmpty(etapes)}" class="sf-management-records sf-management-timeline sf-reveal sf-delay-1">
+      <li th:each="etape : ${etapes}">
+        <article class="sf-card sf-management-record">
+          <header class="sf-management-record-head">
+            <span class="sf-module-icon sf-management-step-order" th:text="${etape.ordre}" aria-hidden="true"></span>
+            <div class="sf-management-record-title">
+              <p class="sf-management-meta" th:text="|Étape ${etape.ordre}|"></p>
+              <h2 th:text="${etape.titre}"></h2>
+            </div>
+            <span class="sf-badge sf-management-status"
+                  th:classappend="${etape.statut.name() == 'VALIDEE' ? 'sf-badge-success' :
+                                    (etape.statut.name() == 'EN_COURS' ? 'sf-badge-info' : '')}"
+                  th:text="${etape.statut.libelle}"></span>
+          </header>
+          <p class="sf-management-text" th:unless="${#strings.isEmpty(etape.description)}" th:text="${etape.description}"></p>
+          <div class="sf-management-note">
+            <h3>Commentaire de l’étudiant</h3>
+            <p th:classappend="${etape.commentaireAvancement == null} ? 'sf-management-muted'"
+               th:text="${etape.commentaireAvancement != null ? etape.commentaireAvancement : 'Aucune déclaration'}"></p>
+          </div>
+          <p th:if="${etape.dateValidation != null}" class="sf-management-meta">
+            Validée le <time th:datetime="${etape.dateValidation}" th:text="${#temporals.format(etape.dateValidation, 'dd/MM/yyyy')}"></time>
+          </p>
+          <footer class="sf-management-record-footer" th:if="${admin or etape.validationAttendue}">
+            <th:block th:if="${admin}">
+              <div th:replace="~{fragments/management :: recordActions(
+              @{/stages/{sid}/etapes/{id}/modifier(sid=${stageId},id=${etape.id})}, @{/stages/{sid}/etapes/{id}/supprimer(sid=${stageId},id=${etape.id})},
+              ${etape.titre}, ${etape.id})}"></div>
+            </th:block>
+            <form th:if="${!admin and etape.validationAttendue}" method="post" data-sf-submit-once
+                  th:action="@{/stages/{sid}/etapes/{id}/valider(sid=${stageId},id=${etape.id})}">
+              <button type="submit" class="sf-btn sf-btn-primary">
+                <svg th:replace="~{fragments/icons :: icon('check')}"></svg> Valider l’étape
+              </button>
+            </form>
+          </footer>
+        </article>
+      </li>
+    </ul>
+  </th:block>
+    <th:block th:fragment="addAction" th:if="${admin}">
+      <a th:replace="~{fragments/management :: actionLink(@{/stages/{sid}/etapes/nouveau(sid=${stageId})}, 'Ajouter une étape', 'plus', 'primary')}"></a>
+    </th:block>
+</div>
 </body>
 </html>

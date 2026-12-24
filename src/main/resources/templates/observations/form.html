@@ -1,136 +1,50 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Formulaire observation</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, formTitle=${editId != null ? 'Modifier une observation' : 'Ajouter une observation'}">
+<head th:replace="~{fragments/layout :: head(|${formTitle} — StageFlow|)}"></head>
 <body>
-
-<main class="container container-small">
-
-    <!-- Navigation -->
-    <nav class="breadcrumb">
-        <a th:href="${returnUrl}">
-            Observations
-        </a>
-        <span> / Formulaire</span>
-    </nav>
-
-    <!-- Titre dynamique -->
-    <h1 th:text="${editId != null}
-        ? 'Modifier une observation'
-        : 'Ajouter une observation'">
-        Formulaire observation
-    </h1>
-
-    <p class="description">
-        Stage :
-        <strong th:text="${stage.sujet}"></strong>
+<div th:replace="~{fragments/layout :: managementShell(
+     'stages', ${formTitle}, 'Observations', @{/stages/{sid}/observations(sid=${stageId})}, ${editId != null ? 'Modification' : 'Ajout'}, ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('observations', ${formTitle}, 'Consignez une observation et les recommandations associées.', ~{})}"></header>
+    <p class="sf-management-stage-ref">
+      <span>Stage <strong th:text="|#${stageId}|"></strong></span>
+      <strong th:text="${stage.sujet}"></strong>
     </p>
 
-    <form method="post"
-          th:object="${observationForm}"
-          th:action="${editId != null}
-            ? @{/stages/{sid}/observations/{id}/modifier(sid=${stageId},id=${editId})}
-            : @{/stages/{sid}/observations(sid=${stageId})}">
+    <form method="post" th:object="${observationForm}"
+          th:action="${editId != null} ? @{/stages/{sid}/observations/{id}/modifier(sid=${stageId},id=${editId})} : @{/stages/{sid}/observations(sid=${stageId})}"
+          class="sf-card sf-management-form sf-reveal sf-delay-1" data-sf-submit-once>
+      <div th:replace="~{fragments/management :: formIntro}"></div>
 
-        <!-- Erreurs métier -->
-        <div class="alert alert-error"
-             th:if="${#fields.hasGlobalErrors()}">
-
-            <p th:each="err : ${#fields.globalErrors()}"
-               th:text="${err}"></p>
-
+      <fieldset class="sf-management-fieldset">
+        <legend><svg th:replace="~{fragments/icons :: icon('observations')}"></svg> <span>Note de suivi</span></legend>
+        <div class="sf-management-form-grid">
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="dateObservation">Date et heure <span aria-hidden="true">*</span></label>
+            <input type="datetime-local" id="dateObservation" th:field="*{dateObservation}" step="60" required
+                 th:attr="aria-invalid=${#fields.hasErrors('dateObservation')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('dateObservation')} ? 'dateObservation-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('dateObservation')}"></p>
+          </div>
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="contenu">Observation <span aria-hidden="true">*</span></label>
+            <textarea id="contenu" th:field="*{contenu}" rows="6" maxlength="2000" required
+                 th:attr="aria-invalid=${#fields.hasErrors('contenu')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('contenu')} ? 'contenu-error' : null"></textarea>
+            <p th:replace="~{fragments/management :: fieldError('contenu')}"></p>
+          </div>
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="recommandation">Recommandation</label>
+            <textarea id="recommandation" th:field="*{recommandation}" rows="5" maxlength="2000"
+                 th:attr="aria-invalid=${#fields.hasErrors('recommandation')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('recommandation')} ? 'recommandation-error' : null"></textarea>
+            <p th:replace="~{fragments/management :: fieldError('recommandation')}"></p>
+          </div>
         </div>
-
-        <!-- Date -->
-        <div class="form-group">
-
-            <label for="dateObservation">
-                Date et heure *
-            </label>
-
-            <input id="dateObservation"
-                   type="datetime-local"
-                   step="60"
-                   th:field="*{dateObservation}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('dateObservation')}"
-               th:errors="*{dateObservation}">
-            </p>
-
-        </div>
-
-        <!-- Observation -->
-        <div class="form-group">
-
-            <label for="contenu">
-                Observation *
-            </label>
-
-            <textarea id="contenu"
-                      rows="6"
-                      maxlength="2000"
-                      placeholder="Décrivez l'avancement du stage..."
-                      th:field="*{contenu}">
-            </textarea>
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('contenu')}"
-               th:errors="*{contenu}">
-            </p>
-
-        </div>
-
-        <!-- Recommandation -->
-        <div class="form-group">
-
-            <label for="recommandation">
-                Recommandation
-            </label>
-
-            <textarea id="recommandation"
-                      rows="5"
-                      maxlength="2000"
-                      placeholder="Conseils et actions à réaliser..."
-                      th:field="*{recommandation}">
-            </textarea>
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('recommandation')}"
-               th:errors="*{recommandation}">
-            </p>
-
-        </div>
-
-        <!-- Boutons -->
-        <div class="form-actions">
-
-            <button type="submit"
-                    class="btn btn-primary">
-                Enregistrer
-            </button>
-
-            <a class="btn btn-secondary"
-               th:href="${returnUrl}">
-                Retour
-            </a>
-
-        </div>
-
+      </fieldset>
+      <div th:replace="~{fragments/management :: formActions(@{/stages/{sid}/observations(sid=${stageId})})}"></div>
     </form>
-
-</main>
-
+  </th:block>
+</div>
 </body>
 </html>

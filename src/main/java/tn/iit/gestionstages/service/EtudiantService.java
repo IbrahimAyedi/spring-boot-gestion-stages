@@ -1,15 +1,19 @@
 
 package tn.iit.gestionstages.service;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tn.iit.gestionstages.entity.Etudiant;
 import tn.iit.gestionstages.repository.EtudiantRepository;
 import tn.iit.gestionstages.repository.StageRepository;
+import tn.iit.gestionstages.repository.UtilisateurRepository;
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
 import tn.iit.gestionstages.exception.DuplicateResourceException;
 
@@ -20,14 +24,17 @@ public class EtudiantService {
 
     private final EtudiantRepository etudiantRepository;
     private final StageRepository stageRepository;
+    private final UtilisateurRepository utilisateurRepository;
 
     // Dependency Injection
     public EtudiantService(
             EtudiantRepository etudiantRepository,
-            StageRepository stageRepository) {
+            StageRepository stageRepository,
+            UtilisateurRepository utilisateurRepository) {
 
         this.etudiantRepository = etudiantRepository;
         this.stageRepository = stageRepository;
+        this.utilisateurRepository = utilisateurRepository;
     }
 
     // 1. Lister tous les etudiants
@@ -182,15 +189,26 @@ public class EtudiantService {
                 "Étudiant introuvable avec l'ID : " + id
             ));
 
-        // Proteger l'historique des stages
+        if (stageRepository.existsByEtudiant_Id(id)) {
+            throw new BusinessConflictException("Impossible de supprimer un étudiant ayant des stages");
+        }
 
-           if (stageRepository.existsByEtudiant_Id(id)) {
-         throw new BusinessConflictException(
-        "Impossible de supprimer un étudiant ayant des stages"
-    );
-}
+        if (utilisateurRepository.existsByEtudiant_Id(id)) {
+            throw new BusinessConflictException(
+                    "Impossible de supprimer un étudiant associé à un compte utilisateur");
+        }
 
-
-        etudiantRepository.delete(etudiant);
+        try {
+            etudiantRepository.delete(etudiant);
+            etudiantRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getMostSpecificCause() instanceof SQLException cause
+                    && "23503".equals(cause.getSQLState())) {
+                throw new BusinessConflictException("Impossible de supprimer un étudiant encore référencé");
+            }
+            throw ex;
+        } catch (OptimisticLockingFailureException ex) {
+            throw new ResourceNotFoundException("Étudiant introuvable avec l'ID : " + id);
+        }
     }
 }

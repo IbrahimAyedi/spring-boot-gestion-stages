@@ -1,0 +1,185 @@
+@startuml
+set separator none
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    HeaderBackgroundColor #EFF6FF
+    FontColor #0F172A
+    ArrowColor #334155
+}
+
+title Diagramme de classes — Couche REST (Portails utilisateurs et suivi pédagogique)
+
+package "tn.iit.gestionstages.controller.rest" {
+
+    class EspacesRestController <<RestController>> {
+        + session(utilisateur : Authentication) : ResponseEntity<SessionResponse>
+        + stagesEnseignant(utilisateur : Authentication) : List<StageResponse>
+        + stageEnseignant(utilisateur : Authentication, stageId : Long) : StageResponse
+        + stagesEtudiant(utilisateur : Authentication) : List<StageResponse>
+        + stageEtudiant(utilisateur : Authentication, stageId : Long) : StageResponse
+    }
+
+    class "EspacesRestController.SessionResponse" as SessionResponse <<record>> {
+        + username : String
+        + role : RoleUtilisateur
+    }
+
+    class EtapeStageRestController <<RestController>> {
+        + lister(stageId : Long, utilisateur : Authentication) : List<EtapeStageResponse>
+        + chercher(stageId : Long, id : Long, utilisateur : Authentication) : EtapeStageResponse
+        + ajouter(stageId : Long, request : EtapeStageRequest) : ResponseEntity<EtapeStageResponse>
+        + modifier(stageId : Long, id : Long, request : EtapeStageRequest) : EtapeStageResponse
+        + supprimer(stageId : Long, id : Long) : ResponseEntity<Void>
+        + declarer(stageId : Long, id : Long, utilisateur : Authentication, request : AvancementRequest) : EtapeStageResponse
+        + valider(stageId : Long, id : Long, utilisateur : Authentication) : EtapeStageResponse
+    }
+
+    class ReunionRestController <<RestController>> {
+        + lister(stageId : Long, utilisateur : Authentication) : List<ReunionResponse>
+        + chercher(stageId : Long, id : Long, utilisateur : Authentication) : ReunionResponse
+        + ajouter(stageId : Long, utilisateur : Authentication, request : ReunionRequest) : ResponseEntity<ReunionResponse>
+        + modifier(stageId : Long, id : Long, utilisateur : Authentication, request : ReunionRequest) : ReunionResponse
+        + supprimer(stageId : Long, id : Long, utilisateur : Authentication) : ResponseEntity<Void>
+    }
+
+    class ObservationRestController <<RestController>> {
+        + lister(stageId : Long, utilisateur : Authentication) : List<ObservationResponse>
+        + chercher(stageId : Long, id : Long, utilisateur : Authentication) : ObservationResponse
+        + ajouter(stageId : Long, utilisateur : Authentication, request : ObservationRequest) : ResponseEntity<ObservationResponse>
+        + modifier(stageId : Long, id : Long, request : ObservationRequest) : ObservationResponse
+        + supprimer(stageId : Long, id : Long) : ResponseEntity<Void>
+    }
+
+    class LivrableRestController <<RestController>> {
+        + lister(stageId : Long, utilisateur : Authentication) : List<LivrableResponse>
+        + chercher(stageId : Long, id : Long, utilisateur : Authentication) : LivrableResponse
+        + ajouter(stageId : Long, request : LivrableRequest) : ResponseEntity<LivrableResponse>
+        + modifier(stageId : Long, id : Long, request : LivrableRequest) : LivrableResponse
+        + supprimer(stageId : Long, id : Long) : ResponseEntity<Void>
+        + soumettre(stageId : Long, utilisateur : Authentication, request : LivrableRequest) : ResponseEntity<LivrableResponse>
+    }
+}
+
+package "tn.iit.gestionstages.dto" {
+    class AvancementRequest <<record>> {
+        + commentaire : String
+    }
+    class EtapeStageRequest <<record>> {
+        + titre : String
+        + description : String
+        + ordre : Integer
+        + versFormulaire() : EtapeStageForm
+    }
+    class EtapeStageResponse <<record>> {
+        + id : Long
+        + titre : String
+        + description : String
+        + ordre : Integer
+        + statut : StatutEtape
+        + commentaireAvancement : String
+        + dateValidation : LocalDate
+        + {static} depuis(etape : EtapeStage) : EtapeStageResponse
+    }
+    class ReunionRequest <<record>> {
+        + sujet : String
+        + dateReunion : LocalDateTime
+        + compteRendu : String
+        + versReunion() : Reunion
+    }
+    class ReunionResponse <<record>> {
+        + id : Long
+        + sujet : String
+        + dateReunion : LocalDateTime
+        + compteRendu : String
+        + {static} depuis(reunion : Reunion) : ReunionResponse
+    }
+    class ObservationRequest <<record>> {
+        + contenu : String
+        + recommandation : String
+        + dateObservation : LocalDateTime
+        + versObservation() : Observation
+    }
+    class ObservationResponse <<record>> {
+        + id : Long
+        + contenu : String
+        + recommandation : String
+        + dateObservation : LocalDateTime
+        + {static} depuis(observation : Observation) : ObservationResponse
+    }
+    class LivrableRequest <<record>> {
+        + titre : String
+        + description : String
+        + lien : String
+        + versFormulaire() : LivrableForm
+    }
+    class LivrableResponse <<record>> {
+        + id : Long
+        + titre : String
+        + description : String
+        + lien : String
+        + dateDepot : LocalDateTime
+        + {static} depuis(livrable : Livrable) : LivrableResponse
+    }
+
+    class StageResponse <<record>>
+}
+hide StageResponse members
+
+package "Services métier" {
+    class MesStagesService
+    class EspaceEtudiantService
+    class SuiviStageService
+    class EtapeStageService
+    class ReunionService
+    class ObservationService
+    class LivrableService
+}
+hide MesStagesService members
+hide EspaceEtudiantService members
+hide SuiviStageService members
+hide EtapeStageService members
+hide ReunionService members
+hide ObservationService members
+hide LivrableService members
+
+EspacesRestController +-- SessionResponse
+EspacesRestController -left-> MesStagesService
+EspacesRestController -left-> EspaceEtudiantService
+EspacesRestController ..> StageResponse
+
+EtapeStageRestController -left-> SuiviStageService
+EtapeStageRestController -left-> EtapeStageService
+EtapeStageRestController -left-> EspaceEtudiantService
+EtapeStageRestController ..> EtapeStageRequest
+EtapeStageRestController ..> EtapeStageResponse
+EtapeStageRestController ..> AvancementRequest
+
+ReunionRestController -left-> SuiviStageService
+ReunionRestController -left-> ReunionService
+ReunionRestController ..> ReunionRequest
+ReunionRestController ..> ReunionResponse
+
+ObservationRestController -left-> SuiviStageService
+ObservationRestController -left-> ObservationService
+ObservationRestController ..> ObservationRequest
+ObservationRestController ..> ObservationResponse
+
+LivrableRestController -left-> SuiviStageService
+LivrableRestController -left-> LivrableService
+LivrableRestController -left-> EspaceEtudiantService
+LivrableRestController ..> LivrableRequest
+LivrableRestController ..> LivrableResponse
+
+EtapeStageRequest -[hidden]right-> EtapeStageResponse
+ReunionRequest -[hidden]right-> ReunionResponse
+ObservationRequest -[hidden]right-> ObservationResponse
+LivrableRequest -[hidden]right-> LivrableResponse
+
+@enduml

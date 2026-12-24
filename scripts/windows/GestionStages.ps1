@@ -86,7 +86,48 @@ function Stop-GestionStages {
     $deadline = (Get-Date).AddSeconds(90)
     do {
         $task = Get-GestionStagesTask
-        if ($task.State -notin @('Running', 'Queued') -and -not (Test-Path -LiteralPath $pidPath)) {
+        $taskStopped = $task.State -notin @('Running', 'Queued')
+        $portListening = Test-Port8081
+        $managedProcessRunning = $false
+
+        if (Test-Path -LiteralPath $pidPath -PathType Leaf) {
+            $pidText = (Get-Content -LiteralPath $pidPath -Raw).Trim()
+            $managedPid = 0
+            if (-not [int]::TryParse($pidText, [ref]$managedPid) -or $managedPid -le 0) {
+                throw 'Le fichier PID de GestionStages est invalide. Verifiez le processus avant de continuer.'
+            }
+
+            $process = Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = $managedPid" -ErrorAction Stop
+            if ($process) {
+                $javaPathFile = Join-Path $dataDir 'java-path.txt'
+                if (-not (Test-Path -LiteralPath $javaPathFile -PathType Leaf)) {
+                    throw 'Le chemin Java gere est introuvable; impossible de confirmer le PID.'
+                }
+
+                $expectedJava = (Get-Content -LiteralPath $javaPathFile -Raw).Trim()
+                if ([string]::IsNullOrWhiteSpace($process.ExecutablePath) -or
+                    [string]::IsNullOrWhiteSpace($process.CommandLine)) {
+                    $managedProcessRunning = $true
+                } else {
+                    $isExpectedJava = [string]::Equals(
+                        $process.ExecutablePath,
+                        $expectedJava,
+                        [StringComparison]::OrdinalIgnoreCase
+                    )
+                    $runsManagedJar = $process.CommandLine.IndexOf(
+                        $jarPath,
+                        [StringComparison]::OrdinalIgnoreCase
+                    ) -ge 0
+                    $managedProcessRunning = $isExpectedJava -and $runsManagedJar
+                }
+            }
+        }
+
+        if ($taskStopped -and -not $portListening -and -not $managedProcessRunning) {
+            if (Test-Path -LiteralPath $pidPath -PathType Leaf) {
+                Remove-Item -LiteralPath $pidPath -ErrorAction Stop
+                Write-Output "Ancien fichier PID supprime apres confirmation de l'arret du processus gere."
+            }
             Write-Output 'GestionStages est arrete.'
             return
         }

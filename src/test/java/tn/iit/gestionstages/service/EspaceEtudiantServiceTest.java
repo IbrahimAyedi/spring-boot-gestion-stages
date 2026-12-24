@@ -52,7 +52,7 @@ class EspaceEtudiantServiceTest {
 
         when(utilisateurRepository.findByUsername(USERNAME))
                 .thenReturn(Optional.of(utilisateur));
-        when(stageRepository.findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID))
+        when(stageRepository.verrouillerStageEtudiant(STAGE_ID, STUDENT_ID))
                 .thenReturn(Optional.of(stage()));
         when(livrableService.ajouterLivrable(STAGE_ID, form))
                 .thenReturn(livrable);
@@ -63,7 +63,7 @@ class EspaceEtudiantServiceTest {
 
         var order = inOrder(utilisateurRepository, stageRepository, livrableService);
         order.verify(utilisateurRepository).findByUsername(USERNAME);
-        order.verify(stageRepository).findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID);
+        order.verify(stageRepository).verrouillerStageEtudiant(STAGE_ID, STUDENT_ID);
         order.verify(livrableService).ajouterLivrable(STAGE_ID, form);
     }
 
@@ -71,7 +71,7 @@ class EspaceEtudiantServiceTest {
     void rejectsSubmissionForAnotherStudentsStageBeforeCallingLivrableService() {
         when(utilisateurRepository.findByUsername(USERNAME))
                 .thenReturn(Optional.of(activeStudent()));
-        when(stageRepository.findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID))
+        when(stageRepository.verrouillerStageEtudiant(STAGE_ID, STUDENT_ID))
                 .thenReturn(Optional.empty());
 
         assertThrows(

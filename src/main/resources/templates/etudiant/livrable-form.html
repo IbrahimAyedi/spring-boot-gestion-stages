@@ -1,73 +1,65 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Déposer un livrable</title>
-    <link rel="stylesheet" th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, portalPage=true">
+<head th:replace="~{fragments/layout :: head('Déposer un livrable — StageFlow')}"></head>
 <body>
-<main class="container container-small">
-    <nav class="breadcrumb">
-        <a th:href="@{/mon-stage}">Espace étudiant</a>
-        <span> / </span>
-        <a th:href="@{/mon-stage/{stageId}(stageId=${stageId})}">Détails du stage</a>
-        <span> / Dépôt</span>
-    </nav>
+<div th:replace="~{fragments/layout :: portalShell('mon-stage', 'Déposer un livrable', 'Mon stage', @{/mon-stage}, 'Dépôt de livrable', ~{::mainContent})}">
+  <div class="sf-portal" th:fragment="mainContent"
+       th:with="suiviUrl=@{/mon-stage/{id}(id=${stageId})}">
+    <header th:replace="~{fragments/management :: pageHeading('livrables', 'Déposer un livrable', 'Ajoutez une description ou un lien pour partager votre travail.', ~{::backToStage})}">
+      <th:block th:fragment="backToStage">
+        <a th:replace="~{fragments/management :: actionLink(${suiviUrl}, 'Retour au suivi', 'etapes', 'secondary')}"></a>
+      </th:block>
+    </header>
 
-    <h1>Déposer un livrable</h1>
-    <p class="description">
-        Stage : <strong th:text="${stage.sujet}"></strong>
-    </p>
+    <div class="sf-portal-delivery">
+      <form method="post" th:object="${livrableForm}"
+            th:action="@{/mon-stage/{id}/livrables(id=${stageId})}"
+            class="sf-card sf-management-form sf-reveal sf-delay-1" data-sf-submit-once>
+        <div th:replace="~{fragments/management :: formIntro}"></div>
 
-    <form method="post"
-          th:object="${livrableForm}"
-          th:action="@{/mon-stage/{stageId}/livrables(stageId=${stageId})}">
-        <div class="alert alert-error" th:if="${#fields.hasGlobalErrors()}">
-            <p th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
-        </div>
+        <fieldset class="sf-management-fieldset"
+                  th:attr="aria-describedby=${#fields.hasErrors('contenuPresent')} ? 'livrable-hint contenuPresent-error' : 'livrable-hint'">
+          <legend><svg th:replace="~{fragments/icons :: icon('livrables')}"></svg> Document</legend>
+          <div class="sf-management-form-grid">
+            <div class="sf-management-field sf-management-field-wide">
+              <p id="livrable-hint" class="sf-management-hint">Renseignez au moins une description ou un lien HTTP ou HTTPS.</p>
+              <p th:replace="~{fragments/management :: fieldError('contenuPresent')}"></p>
+            </div>
+            <div class="sf-management-field sf-management-field-wide">
+              <label for="titre">Titre du livrable <span aria-hidden="true">*</span></label>
+              <input id="titre" type="text" th:field="*{titre}" maxlength="255" required
+                     th:attr="aria-invalid=${#fields.hasErrors('titre')} ? 'true' : null,
+                              aria-describedby=${#fields.hasErrors('titre')} ? 'titre-error' : null">
+              <p th:replace="~{fragments/management :: fieldError('titre')}"></p>
+            </div>
+            <div class="sf-management-field sf-management-field-wide">
+              <label for="description">Description</label>
+              <textarea id="description" th:field="*{description}" rows="5" maxlength="2000"
+                        th:attr="aria-invalid=${#fields.hasErrors('description')} ? 'true' : null,
+                                 aria-describedby=${#fields.hasErrors('description')} ? 'description-error' : null"></textarea>
+              <p th:replace="~{fragments/management :: fieldError('description')}"></p>
+            </div>
+            <div class="sf-management-field sf-management-field-wide">
+              <label for="lien">Lien HTTP ou HTTPS du document</label>
+              <input id="lien" type="url" th:field="*{lien}" maxlength="1000" placeholder="https://…"
+                     th:attr="aria-invalid=${#fields.hasErrors('lien')} ? 'true' : null,
+                              aria-describedby=${#fields.hasErrors('lien')} ? 'lien-error' : null">
+              <p th:replace="~{fragments/management :: fieldError('lien')}"></p>
+            </div>
+          </div>
+        </fieldset>
+        <p class="sf-management-hint">La date de dépôt sera enregistrée automatiquement.</p>
+        <div th:replace="~{fragments/management :: formActions(${suiviUrl})}"></div>
+      </form>
 
-        <p class="field-error"
-           th:if="${#fields.hasErrors('contenuPresent')}"
-           th:errors="*{contenuPresent}"></p>
-
-        <div class="form-group">
-            <label for="titre">Titre du livrable *</label>
-            <input id="titre" type="text" maxlength="255" th:field="*{titre}">
-            <p class="field-error"
-               th:if="${#fields.hasErrors('titre')}"
-               th:errors="*{titre}"></p>
-        </div>
-
-        <div class="form-group">
-            <label for="description">Description</label>
-            <textarea id="description" rows="5" maxlength="2000"
-                      th:field="*{description}"></textarea>
-            <p class="field-error"
-               th:if="${#fields.hasErrors('description')}"
-               th:errors="*{description}"></p>
-        </div>
-
-        <div class="form-group">
-            <label for="lien">Lien HTTP ou HTTPS du document</label>
-            <input id="lien" type="url" maxlength="1000"
-                   placeholder="https://..." th:field="*{lien}">
-            <p class="field-error"
-               th:if="${#fields.hasErrors('lien')}"
-               th:errors="*{lien}"></p>
-            <small>Un titre et une description ou un lien sont requis. Aucun fichier n'est téléversé.</small>
-        </div>
-
-        <p class="description">La date de dépôt sera enregistrée automatiquement.</p>
-
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Déposer</button>
-            <a class="btn btn-secondary"
-               th:href="@{/mon-stage/{stageId}(stageId=${stageId})}">Annuler</a>
-        </div>
-    </form>
-</main>
+      <aside class="sf-card sf-portal-delivery-context sf-reveal sf-delay-2" aria-labelledby="livrable-stage">
+        <span class="sf-module-icon is-violet"><svg th:replace="~{fragments/icons :: icon('stages')}"></svg></span>
+        <h2 id="livrable-stage">Stage concerné</h2>
+        <p th:text="${stage.sujet}"></p>
+        <p class="sf-management-meta" th:text="${stage.entreprise.nom}"></p>
+      </aside>
+    </div>
+  </div>
+</div>
 </body>
 </html>

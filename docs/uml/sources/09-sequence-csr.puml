@@ -1,0 +1,145 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam dpi 300
+hide footbox
+skinparam sequenceMessageAlign center
+skinparam participant {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    FontColor #0F172A
+}
+skinparam actor {
+    BackgroundColor #EFF6FF
+    BorderColor #1E3A8A
+}
+skinparam database {
+    BackgroundColor #F0FDFA
+    BorderColor #0F766E
+}
+
+title Diagramme de séquence CSR — Création d'un stage depuis React (POST /api/stages)
+
+actor "Administrateur" as Admin
+participant "React\nApp / StagesPage" as React
+participant "Client HTTP\napiClient / stageApi" as Http
+participant "Nginx" as Nginx
+participant "Spring Security\n(Session & CSRF)" as Sec
+participant "Spring MVC / REST" as Rest
+participant "StageService" as Svc
+participant "Repositories JPA" as Repos
+database "PostgreSQL" as DB
+
+== Vérification de la session et chargement des affectations ==
+
+Admin -> React : Ouvre l'interface React (/admin/)
+activate React
+React -> Http : verifierSession()
+activate Http
+Http -> Nginx : GET /api/me (Cookie: JSESSIONID)
+Nginx -> Sec : Relaye GET /api/me
+Sec -> Rest : EspacesRestController.session(authentication)
+Rest --> Http : 200 via Nginx · username et rôle
+Http --> React : Session ADMIN
+deactivate Http
+
+Admin -> React : Ouvre "Stages" puis "Ajouter un stage"
+React -> Http : chargerAffectations()
+activate Http
+Http -> Nginx : GET /api/etudiants, /api/enseignants\net /api/entreprises (en parallèle)
+Nginx -> Sec : Relaye les trois GET
+Sec -> Rest : Contrôle la session et ROLE_ADMIN
+Rest --> Http : 200 via Nginx · listes JSON
+Http --> React : Étudiants, enseignants et entreprises
+deactivate Http
+React --> Admin : Affiche FormulaireGestion avec les 3 sélecteurs
+
+== Validation, jeton CSRF et création du stage ==
+
+Admin -> React : Saisit sujet, dates, affectations\net clique sur "Enregistrer"
+React -> React : FormulaireGestion.enregistrer()\n(champs, sélections et ordre des dates)
+break Saisie invalide
+    React --> Admin : Signale les champs à corriger
+end
+
+React -> Http : stageApi.ajouter(saisie)
+activate Http
+
+Http -> Nginx : GET /api/session/csrf (Cookie: JSESSIONID)
+Nginx -> Sec : Relaye GET /api/session/csrf
+Sec -> Rest : CsrfRestController.getCsrfToken(…)
+Rest --> Http : 200 via Nginx · headerName et token
+note over Http
+  La mutation attend le jeton.
+  Une erreur à cette étape arrête l'envoi.
+end note
+
+Http -> Nginx : POST /api/stages\nJSESSIONID, X-CSRF-TOKEN, StageRequest
+Nginx -> Sec : Relaye POST /api/stages
+
+Sec -> Sec : Contrôle le CSRF, la session\net le rôle ROLE_ADMIN
+break Accès refusé ou session expirée
+    Sec --> Http : Via Nginx · 403 (CSRF ou rôle)\nou 401 (authentification)
+    Http --> React : Erreur d'accès ou de session
+end
+Sec -> Rest : Valide @RequestBody StageRequest
+break Corps illisible ou contraintes du DTO invalides
+    Rest --> Http : 400 via Nginx · ApiError
+    Http --> React : Erreur de formulaire
+end
+activate Rest
+
+Rest -> Svc : ajouterStage(données, IDs)\n(StageRestController)
+activate Svc
+
+Svc -> Svc : validerStage(données)\n(sujet, dates et chronologie)
+break Données métier invalides, par exemple dates inversées
+    Svc --> Rest : IllegalArgumentException
+    Rest --> Http : 400 via Nginx · ApiError
+    Http --> React : Erreur de formulaire
+end
+Svc -> Repos : findById(etudiantId),\nfindById(enseignantId),\nfindById(entrepriseId)
+activate Repos
+Repos -> DB : SELECT sur etudiants, enseignants, entreprises
+DB --> Repos : Entités trouvées ou absentes
+Repos --> Svc : Résultats des recherches
+deactivate Repos
+
+break Fiche d'affectation introuvable
+    Svc --> Rest : ResourceNotFoundException
+    Rest --> Http : 404 via Nginx · ApiError
+    Http --> React : Erreur de formulaire
+end
+Svc -> Repos : stageRepository.saveAndFlush(stage)
+Repos -> DB : Insère le stage
+alt Affectation supprimée entre la lecture et l'insertion
+    DB --> Repos : Violation de clé étrangère
+    Repos --> Svc : DataIntegrityViolationException
+    Svc --> Rest : BusinessConflictException
+    Rest --> Http : 409 via Nginx · ApiError
+    Http --> React : Erreur de formulaire
+else Enregistrement réussi
+    DB --> Repos : Stage persisté, id généré
+    Repos --> Svc : Stage
+    Svc --> Rest : Stage
+    Rest --> Http : 201 via Nginx · Location: /api/stages/{id}\net StageResponse
+end
+deactivate Svc
+deactivate Rest
+deactivate Http
+
+opt Après la réponse 201
+    Http --> React : StageResponse
+    React -> React : Ferme le formulaire\net affiche « Ajout enregistré. »
+    React -> Http : stageApi.lister()
+    Http -> Nginx : GET /api/stages
+    Nginx -> Sec : Relaye GET /api/stages
+    Sec -> Rest : StageRestController.listerStages()
+    Rest --> Http : 200 via Nginx · liste des stages
+    Http --> React : Actualise la liste
+    React --> Admin : Affiche les stages actualisés
+end
+deactivate React
+
+@enduml
