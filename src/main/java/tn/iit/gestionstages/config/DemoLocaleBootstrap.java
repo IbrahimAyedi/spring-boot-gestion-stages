@@ -158,6 +158,7 @@ class DemoLocaleBootstrap implements ApplicationRunner {
         EtapeStage cadrage = new EtapeStage();
         cadrage.setTitre("Cadrage du sujet");
         cadrage.setOrdre(1);
+        cadrage.setCommentaireAvancement("Périmètre et objectifs définis.");
         cadrage.setStatut(StatutEtape.VALIDEE);
         cadrage.setDateValidation(debut.plusDays(4));
         cadrage.setStage(stage);
@@ -166,7 +167,7 @@ class DemoLocaleBootstrap implements ApplicationRunner {
         EtapeStage realisation = new EtapeStage();
         realisation.setTitre("Réalisation du prototype");
         realisation.setOrdre(2);
-        realisation.setStatut(StatutEtape.EN_COURS);
+        realisation.setStatut(StatutEtape.A_FAIRE);
         realisation.setStage(stage);
         etapes.save(realisation);
 

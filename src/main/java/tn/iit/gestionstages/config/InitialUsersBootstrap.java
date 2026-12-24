@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import tn.iit.gestionstages.entity.RoleUtilisateur;
 import tn.iit.gestionstages.entity.Utilisateur;
+import tn.iit.gestionstages.repository.EnseignantRepository;
+import tn.iit.gestionstages.repository.EtudiantRepository;
 import tn.iit.gestionstages.repository.UtilisateurRepository;
 
 @Component
@@ -25,21 +27,31 @@ public class InitialUsersBootstrap implements ApplicationRunner {
     private final UtilisateurRepository repository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${APP_ADMIN_PASSWORD:}")
-    private String adminPassword;
-
-    @Value("${APP_ENSEIGNANT_PASSWORD:}")
-    private String enseignantPassword;
-
-    @Value("${APP_ETUDIANT_PASSWORD:}")
-    private String etudiantPassword;
+    private final EnseignantRepository enseignants;
+    private final EtudiantRepository etudiants;
+    private final Long enseignantId;
+    private final Long etudiantId;
+    private final String adminPassword;
+    private final String enseignantPassword;
+    private final String etudiantPassword;
 
     public InitialUsersBootstrap(
-            UtilisateurRepository repository,
-            PasswordEncoder passwordEncoder) {
-
+            UtilisateurRepository repository, PasswordEncoder passwordEncoder,
+            EnseignantRepository enseignants, EtudiantRepository etudiants,
+            @Value("${APP_ENSEIGNANT_ID:}") Long enseignantId,
+            @Value("${APP_ETUDIANT_ID:}") Long etudiantId,
+            @Value("${APP_ADMIN_PASSWORD:}") String adminPassword,
+            @Value("${APP_ENSEIGNANT_PASSWORD:}") String enseignantPassword,
+            @Value("${APP_ETUDIANT_PASSWORD:}") String etudiantPassword) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
+        this.enseignants = enseignants;
+        this.etudiants = etudiants;
+        this.enseignantId = enseignantId;
+        this.etudiantId = etudiantId;
+        this.adminPassword = adminPassword;
+        this.enseignantPassword = enseignantPassword;
+        this.etudiantPassword = etudiantPassword;
     }
 
     @Override
@@ -57,23 +69,24 @@ public class InitialUsersBootstrap implements ApplicationRunner {
         verifierPassword(enseignantPassword, "ENSEIGNANT");
         verifierPassword(etudiantPassword, "ETUDIANT");
 
-        creerUtilisateur(
-            "admin",
-            adminPassword,
-            RoleUtilisateur.ADMIN
-        );
+        // Les deux fiches doivent être désignées explicitement avant toute écriture.
+        if (enseignantId == null || etudiantId == null) {
+            throw new IllegalStateException("APP_ENSEIGNANT_ID et APP_ETUDIANT_ID sont requis.");
+        }
+        var enseignant = enseignants.findById(enseignantId)
+                .orElseThrow(() -> new IllegalStateException("Fiche APP_ENSEIGNANT_ID introuvable."));
+        var etudiant = etudiants.findById(etudiantId)
+                .orElseThrow(() -> new IllegalStateException("Fiche APP_ETUDIANT_ID introuvable."));
 
-        creerUtilisateur(
-            "enseignant",
-            enseignantPassword,
-            RoleUtilisateur.ENSEIGNANT
-        );
+        var admin = nouveauCompte("admin", passwordEncoder.encode(adminPassword), RoleUtilisateur.ADMIN);
+        var encadrant = nouveauCompte("enseignant", passwordEncoder.encode(enseignantPassword), RoleUtilisateur.ENSEIGNANT);
+        encadrant.setEnseignant(enseignant);
+        var stagiaire = nouveauCompte("etudiant", passwordEncoder.encode(etudiantPassword), RoleUtilisateur.ETUDIANT);
+        stagiaire.setEtudiant(etudiant);
 
-        creerUtilisateur(
-            "etudiant",
-            etudiantPassword,
-            RoleUtilisateur.ETUDIANT
-        );
+        repository.save(admin);
+        repository.save(encadrant);
+        repository.save(stagiaire);
 
         System.out.println(
             "Bootstrap terminé : 3 utilisateurs créés."
@@ -89,14 +102,6 @@ public class InitialUsersBootstrap implements ApplicationRunner {
                 "Mot de passe manquant pour " + role
             );
         }
-    }
-
-    private void creerUtilisateur(
-            String username,
-            String password,
-            RoleUtilisateur role) {
-
-        repository.save(nouveauCompte(username, passwordEncoder.encode(password), role));
     }
 
     static Utilisateur nouveauCompte(String username, String hash, RoleUtilisateur role) {
