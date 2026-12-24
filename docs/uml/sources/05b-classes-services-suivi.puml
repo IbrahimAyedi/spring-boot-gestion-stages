@@ -62,7 +62,6 @@ package "tn.iit.gestionstages.service (Suivi & Portails)" {
         + listerEtapes(stageId : Long) : List<EtapeStage>
         + chercherEtape(stageId : Long, id : Long) : EtapeStage
         + ajouterEtape(stageId : Long, form : EtapeStageForm) : EtapeStage
-        + modifierEtape(stageId : Long, id : Long, form : EtapeStageForm) : EtapeStage
         + modifierDefinitionEtape(stageId : Long, id : Long, form : EtapeStageForm) : EtapeStage
         + supprimerEtape(stageId : Long, id : Long) : void
         ~ declarerAvancement(stageId : Long, etapeId : Long, commentaire : String) : EtapeStage

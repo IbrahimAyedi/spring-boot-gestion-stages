@@ -34,6 +34,7 @@ package "Application React (SPA sous /admin/)" {
     }
 
     package "Composants génériques & formulaires" {
+        component "ModalDialog.jsx" as Dialog
         component "GestionRessource.jsx" as GestionRessource
         component "ListeGestion.jsx" as ListeGestion
         component "FormulaireGestion.jsx" as FormulaireGestion
@@ -43,6 +44,11 @@ package "Application React (SPA sous /admin/)" {
         component "AjouterEtudiantForm.jsx" as AjoutEtu
         component "ModifierEtudiantForm.jsx" as ModifEtu
         component "EtudiantForm.jsx" as EtuForm
+    }
+
+    package "Utilitaires" {
+        component "focus.js" as Focus
+        component "formatters.js" as Formatters
     }
 
     package "Hooks React" {
@@ -78,6 +84,19 @@ App --> StagesPage
 App --> AuthSvc
 App --> ApiClient
 App --> AppConfig
+App --> Focus
+Dialog --> Focus
+EcranSession --> AppConfig
+ErreurUI --> AppConfig
+StagesPage --> AppConfig
+EnseignantsPage --> Formatters
+EtudiantsPage --> Formatters
+StagesPage --> Formatters
+StagesPage --> Dialog
+AttenteGestion --> Dialog
+EtuForm --> Dialog
+FormulaireGestion --> Dialog
+ConfirmSupp --> Dialog
 
 StatsDash --> UseChargement
 StatsDash --> StatsApi

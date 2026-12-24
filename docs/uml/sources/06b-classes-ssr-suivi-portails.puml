@@ -74,7 +74,6 @@ package "tn.iit.gestionstages.controller.mvc.form" {
         - titre : String
         - description : String
         - ordre : Integer
-        - statut : String = "A_FAIRE"
     }
     class ReunionForm <<Form>> {
         - sujet : String

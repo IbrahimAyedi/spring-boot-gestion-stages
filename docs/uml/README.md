@@ -1,6 +1,6 @@
 # Conception UML de la gestion des stages
 
-Ces diagrammes décrivent l’application de gestion des stages et du suivi des étudiants, réalisée par Ibrahim Ayedi et Noor Ksaier à l’Institut International de Technologie (2026–2027). Le code de référence est celui du commit `61b8068`.
+Ces diagrammes décrivent l’application de gestion des stages et du suivi des étudiants, réalisée par Ibrahim Ayedi et Noor Ksaier à l’Institut International de Technologie (2026–2027). Les vues suivent la version StageFlow et ses règles de suivi pédagogique.
 
 Les fichiers `sources/` sont éditables. Les rendus `svg/` sont recommandés pour le rapport et l’impression. Les fichiers `png/` sont générés en haute définition avec le paramètre PlantUML `dpi 300`. La taille du texte à l’impression dépend des dimensions choisies dans le rapport.
 
@@ -15,7 +15,7 @@ Les fichiers `sources/` sont éditables. Les rendus `svg/` sont recommandés pou
 | REST | 11 contrôleurs et 51 couples méthode HTTP / chemin explicites, y compris les deux chemins de l’opération CSRF |
 | DTO | 18 records de premier niveau dans `dto`, 3 records imbriqués dans `StageResponse` et 2 records imbriqués dans leurs contrôleurs (`CsrfResponse`, `SessionResponse`). Le record `ApiError` est déclaré dans le gestionnaire d’exceptions. |
 | Configuration et exceptions | 5 classes dans `config` et 4 dans `exception`, dont `GlobalExceptionHandler` |
-| React | 26 modules représentés dans la vue 07c (16 composants JSX, 2 hooks, 8 modules HTTP et de configuration) |
+| React | 29 modules représentés dans la vue 07c (17 composants JSX, 2 hooks, 2 utilitaires, 8 modules HTTP et de configuration) |
 | Déploiement | 3 services Compose, `frontend`, `backend` et `db` |
 
 ## Diagrammes et commentaires
@@ -40,7 +40,7 @@ Les fichiers `sources/` sont éditables. Les rendus `svg/` sont recommandés pou
 
 [Source PlantUML](sources/03-classes-metier.puml) · [SVG](svg/03-classes-metier.svg) · [PNG](png/03-classes-metier.png)
 
-**Objectif.** Décrire les neuf entités et les types de leurs attributs. Le matricule d’un étudiant est une chaîne unique. Les courriels des étudiants et des enseignants sont uniques dans leurs tables respectives, comme le nom d’utilisateur dans `utilisateurs`. Un stage porte ses dates et ses affectations. Les étapes suivent l’avancement avec les valeurs `A_FAIRE`, `EN_COURS` et `VALIDEE`.
+**Objectif.** Décrire les neuf entités et les types de leurs attributs. Le matricule d’un étudiant est une chaîne unique. Les courriels des étudiants et des enseignants sont uniques dans leurs tables respectives, comme le nom d’utilisateur dans `utilisateurs`. Un stage porte ses dates et ses affectations. Le service crée chaque étape à `A_FAIRE`. La déclaration de l’étudiant entraîne le passage à `EN_COURS`, puis la validation de l’encadrant affecté entraîne le passage à `VALIDEE`. Le formulaire administratif ne contient que le titre, la description et l’ordre.
 
 **Choix de représentation.** Une flèche pleine indique le sens navigable de chaque association JPA. Les sept relations `ManyToOne` exigent une cible et permettent que celle-ci soit référencée par zéro à plusieurs sources. Les deux relations `OneToOne` de `Utilisateur` utilisent chacune une clé étrangère facultative et unique, d’où la multiplicité `0..1` aux deux extrémités. Le symbole d’imbrication de `StatutEtape` indique sa déclaration dans `EtapeStage`.
 
@@ -106,7 +106,7 @@ Les fichiers `sources/` sont éditables. Les rendus `svg/` sont recommandés pou
 
 **Objectif.** Décrire l’interface React servie sous `/admin/`, depuis `App.jsx` et le contrôle de session jusqu’au tableau de bord et aux quatre écrans de gestion.
 
-**Choix de représentation.** La vue distingue les composants JSX, les hooks, la configuration et les services HTTP. `apiClient.js` met en commun les requêtes de même origine, la récupération du jeton pour les mutations et le traitement des réponses de sécurité. Les interfaces côté serveur représentent des points d’entrée HTTP. `POST /logout` relève de Spring Security.
+**Choix de représentation.** La vue distingue les composants JSX, les hooks, la configuration et les services HTTP. Les formulaires réutilisent `ModalDialog.jsx`. Les utilitaires `focus.js` et `formatters.js` gèrent respectivement le focus et le formatage. `apiClient.js` met en commun les requêtes de même origine, la récupération du jeton pour les mutations et le traitement des réponses de sécurité. Les interfaces côté serveur représentent des points d’entrée HTTP. `POST /logout` relève de Spring Security.
 
 ### 08 — Séquence SSR de consultation des stages affectés
 
