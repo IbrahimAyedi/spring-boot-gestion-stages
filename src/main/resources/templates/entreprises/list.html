@@ -1,136 +1,67 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Gestion des entreprises</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true">
+<head th:replace="~{fragments/layout :: head(|Entreprises — StageFlow|)}"></head>
 <body>
+<div th:replace="~{fragments/layout :: managementShell(
+     'entreprises', 'Entreprises', null, @{/dashboard}, 'Entreprises', ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('entreprises', 'Entreprises', 'Retrouvez les organismes d’accueil et leurs coordonnées.', ~{::addAction})}"></header>
+    <th:block th:replace="~{fragments/management :: alerts}"></th:block>
+    <th:block th:if="${#lists.isEmpty(entreprises)}">
+      <div th:replace="~{fragments/management :: empty('entreprises', 'Aucune entreprise', 'Ajoutez un organisme d’accueil pour pouvoir l’associer à un stage.')}"></div>
+    </th:block>
 
-<main class="container">
-
-    <!-- Navigation -->
-    <nav class="breadcrumb">
-        <a th:href="@{/}">Accueil</a>
-        <span> / Entreprises</span>
-    </nav>
-
-    <!-- En-tête -->
-    <div class="page-header">
-
-        <div>
-            <h1>Gestion des entreprises</h1>
-
-            <p>
-                Liste des entreprises d'accueil
-                des étudiants en stage
-            </p>
-        </div>
-
-        <!-- Ajouter une entreprise -->
-        <a class="btn btn-primary"
-           th:href="@{/entreprises/nouveau}">
-            + Ajouter une entreprise
-        </a>
-
+    <div class="sf-card sf-management-table-panel sf-reveal sf-delay-1" th:unless="${#lists.isEmpty(entreprises)}">
+      <table class="sf-management-table" role="table">
+        <caption class="sr-only">Liste des entreprises</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader" id="col-identite">Entreprise</th>
+            <th scope="col" role="columnheader" id="col-adresse">Adresse</th>
+            <th scope="col" role="columnheader" id="col-email">Adresse email</th>
+            <th scope="col" role="columnheader" id="col-telephone">Téléphone</th>
+            <th scope="col" role="columnheader" id="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr th:each="entreprise : ${entreprises}" role="row">
+            <th scope="row" role="rowheader" headers="col-identite">
+              <div class="sf-management-identity">
+                <span class="sf-avatar sf-management-icon"><svg th:replace="~{fragments/icons :: icon('entreprises')}"></svg></span>
+                <div>
+                  <strong th:text="${entreprise.nom}"></strong>
+                  <small th:text="|#${entreprise.id}|"></small>
+                </div>
+              </div>
+            </th>
+            <td role="cell" headers="col-adresse">
+              <span class="sf-management-mobile-label" aria-hidden="true">Adresse</span>
+              <span th:if="${#strings.isEmpty(entreprise.adresse)}" class="sf-management-muted">Non renseignée</span>
+              <span th:unless="${#strings.isEmpty(entreprise.adresse)}" th:text="${entreprise.adresse}"></span>
+            </td>
+            <td role="cell" headers="col-email">
+              <span class="sf-management-mobile-label" aria-hidden="true">Adresse email</span>
+              <span th:if="${#strings.isEmpty(entreprise.email)}" class="sf-management-muted">Non renseigné</span>
+              <span th:unless="${#strings.isEmpty(entreprise.email)}" th:text="${entreprise.email}"></span>
+            </td>
+            <td role="cell" headers="col-telephone">
+              <span class="sf-management-mobile-label" aria-hidden="true">Téléphone</span>
+              <span th:if="${#strings.isEmpty(entreprise.telephone)}" class="sf-management-muted">Non renseigné</span>
+              <span th:unless="${#strings.isEmpty(entreprise.telephone)}" th:text="${entreprise.telephone}"></span>
+            </td>
+            <td role="cell" headers="col-actions">
+              <div th:replace="~{fragments/management :: recordActions(
+              @{/entreprises/{id}/modifier(id=${entreprise.id})}, @{/entreprises/{id}/supprimer(id=${entreprise.id})},
+              ${entreprise.nom}, ${entreprise.id})}"></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
-
-    <!-- Message de succès -->
-    <div class="alert alert-success"
-         th:if="${succes}"
-         th:text="${succes}">
-    </div>
-
-    <!-- Message d'erreur -->
-    <div class="alert alert-error"
-         th:if="${erreur}"
-         th:text="${erreur}">
-    </div>
-
-    <!-- Tableau -->
-    <div class="table-wrapper">
-
-        <table>
-
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Nom</th>
-                    <th>Adresse</th>
-                    <th>Email</th>
-                    <th>Téléphone</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                <!-- Afficher les entreprises -->
-                <tr th:each="entreprise : ${entreprises}">
-
-                    <td th:text="${entreprise.id}"></td>
-
-                    <td th:text="${entreprise.nom}"></td>
-
-                    <td th:text="${entreprise.adresse}"></td>
-
-                    <td th:text="${entreprise.email}"></td>
-
-                    <td th:text="${entreprise.telephone}"></td>
-
-                    <!-- Actions -->
-                    <td>
-
-                        <div class="actions">
-
-                            <!-- Modifier -->
-                            <a class="btn btn-edit"
-                               th:href="@{/entreprises/{id}/modifier(id=${entreprise.id})}">
-                                Modifier
-                            </a>
-
-                            <!-- Supprimer -->
-                            <form method="post"
-                                  th:action="@{/entreprises/{id}/supprimer(id=${entreprise.id})}"
-                                  onsubmit="return confirm('Voulez-vous vraiment supprimer cette entreprise ?');">
-
-                                <button type="submit"
-                                        class="btn btn-delete">
-                                    Supprimer
-                                </button>
-
-                            </form>
-
-                        </div>
-
-                    </td>
-
-                </tr>
-
-                <!-- Si aucune entreprise -->
-                <tr th:if="${#lists.isEmpty(entreprises)}">
-
-                    <td colspan="6" class="empty">
-                        Aucune entreprise enregistrée.
-                    </td>
-
-                </tr>
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</main>
-
+  </th:block>
+    <th:block th:fragment="addAction">
+      <a th:replace="~{fragments/management :: actionLink(@{/entreprises/nouveau}, 'Ajouter une entreprise', 'plus', 'primary')}"></a>
+    </th:block>
+</div>
 </body>
 </html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<dd th:fragment="period(stage)" class="sf-portal-period">
+  <span>Du <time th:datetime="${stage.dateDebut}" th:text="${#temporals.format(stage.dateDebut, 'dd/MM/yyyy')}"></time></span>
+  <span>au <time th:datetime="${stage.dateFin}" th:text="${#temporals.format(stage.dateFin, 'dd/MM/yyyy')}"></time></span>
+</dd>
+
+<dl th:fragment="stageFacts(stage)" class="sf-portal-facts">
+  <div class="sf-card sf-portal-fact sf-reveal sf-delay-2">
+    <dt><span class="sf-module-icon"><svg th:replace="~{fragments/icons :: icon('entreprises')}"></svg></span> Entreprise d’accueil</dt>
+    <dd th:text="${stage.entreprise.nom}"></dd>
+  </div>
+  <div class="sf-card sf-portal-fact sf-reveal sf-delay-2">
+    <dt><span class="sf-module-icon is-violet"><svg th:replace="~{fragments/icons :: icon('enseignants')}"></svg></span> Enseignant encadrant</dt>
+    <dd th:text="|${stage.enseignant.prenom} ${stage.enseignant.nom}|"></dd>
+  </div>
+  <div class="sf-card sf-portal-fact sf-reveal sf-delay-3">
+    <dt><span class="sf-module-icon"><svg th:replace="~{fragments/icons :: icon('reunions')}"></svg></span> Période du stage</dt>
+    <dd th:replace="~{::period(${stage})}"></dd>
+  </div>
+</dl>
+
+</body>
+</html>

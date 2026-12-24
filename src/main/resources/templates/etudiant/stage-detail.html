@@ -1,150 +1,139 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suivi de mon stage</title>
-    <link rel="stylesheet" th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, portalPage=true">
+<head th:replace="~{fragments/layout :: head('Suivi du stage — StageFlow')}"></head>
 <body>
-<main class="container">
-    <nav class="breadcrumb">
-        <a th:href="@{/mon-stage}">Espace étudiant</a>
-        <span> / Suivi du stage</span>
+<div th:replace="~{fragments/layout :: portalShell('mon-stage', 'Suivi du stage', 'Mon stage', @{/mon-stage}, 'Suivi du stage', ~{::mainContent})}">
+  <div class="sf-portal" th:fragment="mainContent">
+    <th:block th:replace="~{fragments/management :: alerts}"></th:block>
+    <header th:replace="~{fragments/management :: pageHeading('etapes', ${stage.sujet}, 'Suivi pédagogique', ~{::backToOverview})}">
+      <th:block th:fragment="backToOverview">
+        <a th:replace="~{fragments/management :: actionLink(@{/mon-stage}, 'Retour à Mon stage', 'stages', 'secondary')}"></a>
+      </th:block>
+    </header>
+    <dl th:replace="~{fragments/portals :: stageFacts(${stage})}"></dl>
+
+    <nav class="sf-management-follow-up sf-portal-jumps" aria-label="Sections du suivi">
+      <a href="#progression"><svg th:replace="~{fragments/icons :: icon('etapes')}"></svg> Progression</a>
+      <a href="#livrables"><svg th:replace="~{fragments/icons :: icon('livrables')}"></svg> Livrables</a>
+      <a href="#observations"><svg th:replace="~{fragments/icons :: icon('observations')}"></svg> Observations</a>
     </nav>
 
-    <div class="alert alert-success" th:if="${succes}" th:text="${succes}"></div>
-    <div class="alert alert-error" th:if="${erreur}" th:text="${erreur}"></div>
+    <section id="progression" aria-labelledby="progression-title"
+             th:with="total=${#lists.size(etapes)}">
+      <div class="sf-card sf-portal-progress sf-reveal sf-delay-1">
+        <div class="sf-portal-section-head">
+          <span class="sf-module-icon"><svg th:replace="~{fragments/icons :: icon('etapes')}"></svg></span>
+          <h2 id="progression-title">Progression pédagogique</h2>
+        </div>
+        <p class="sf-portal-muted" th:if="${total == 0}">Aucune étape définie.</p>
+        <div th:if="${total > 0}"
+             th:with="validees=${#lists.size(etapes.?[statut.name() == 'VALIDEE'])},
+                      enCours=${#lists.size(etapes.?[statut.name() == 'EN_COURS'])},
+                      aFaire=${#lists.size(etapes.?[statut.name() == 'A_FAIRE'])},
+                      pourcentage=${#numbers.formatDecimal(100.0 * validees / total, 1, 1)}">
+          <div class="sf-portal-progress-label">
+            <span id="progression-label">Part des étapes validées</span>
+            <strong th:text="|${pourcentage} %|"></strong>
+          </div>
+          <progress class="sf-portal-meter" aria-labelledby="progression-label"
+                    th:attr="max=${total}, value=${validees}, aria-valuetext=|${validees} sur ${total} étapes validées|"></progress>
+          <dl class="sf-portal-progress-counts">
+            <div><dt>Total</dt><dd th:text="${total}"></dd></div>
+            <div class="is-success"><dt>Validées</dt><dd th:text="${validees}"></dd></div>
+            <div class="is-info"><dt>En cours</dt><dd th:text="${enCours}"></dd></div>
+            <div class="is-warning"><dt>À faire</dt><dd th:text="${aFaire}"></dd></div>
+          </dl>
+        </div>
+      </div>
 
-    <section class="page-header">
-        <div>
-            <h1 th:text="${stage.sujet}">Sujet du stage</h1>
-            <p>Entreprise d'accueil <strong th:text="${stage.entreprise.nom}"></strong></p>
-            <p>Enseignant encadrant
-                <strong th:text="|${stage.enseignant.prenom} ${stage.enseignant.nom}|"></strong>
+      <div class="sf-portal-steps" th:if="${total > 0}">
+        <h3>Étapes du stage</h3>
+        <ol class="sf-management-records sf-management-timeline sf-portal-timeline">
+          <li class="sf-card sf-management-record sf-reveal sf-delay-2" th:each="etape : ${etapes}"
+              th:with="statut=${etape.statut.name()}" th:attr="data-status=${statut}">
+            <header class="sf-management-record-head">
+              <div class="sf-management-record-title">
+                <p class="sf-management-meta" th:text="|Étape ${etape.ordre}|"></p>
+                <h4 th:text="${etape.titre}"></h4>
+              </div>
+              <span class="sf-badge"
+                    th:classappend="${statut == 'VALIDEE' ? 'sf-badge-success' : (statut == 'EN_COURS' ? 'sf-badge-info' : 'sf-badge-warning')}"
+                    th:text="${etape.statut.libelle}"></span>
+            </header>
+            <p class="sf-management-text" th:unless="${#strings.isEmpty(etape.description)}" th:text="${etape.description}"></p>
+            <p class="sf-management-meta" th:if="${etape.dateValidation != null}">
+              Validée le <time th:datetime="${etape.dateValidation}" th:text="${#temporals.format(etape.dateValidation, 'dd/MM/yyyy')}"></time>
             </p>
-            <p>
-                Du <strong th:text="${stage.dateDebut}"></strong>
-                au <strong th:text="${stage.dateFin}"></strong>
+            <div class="sf-management-note" th:if="${etape.commentaireAvancement != null}">
+              <h5>Avancement déclaré</h5>
+              <p th:text="${etape.commentaireAvancement}"></p>
+            </div>
+            <form th:if="${etape.declarationAutorisee}" method="post"
+                  th:action="@{/mon-stage/{stageId}/etapes/{etapeId}/declarer(stageId=${stage.id},etapeId=${etape.id})}"
+                  class="sf-portal-declaration" data-sf-submit-once>
+              <div class="sf-management-field">
+                <label th:for="|avancement-${etape.id}|" th:text="|Commentaire pour ${etape.titre}|"></label>
+                <textarea th:id="|avancement-${etape.id}|" name="commentaire" rows="3" maxlength="2000" required
+                          th:attr="aria-describedby=|avancement-aide-${etape.id}|" th:text="${etape.commentaireAvancement}"></textarea>
+                <small th:id="|avancement-aide-${etape.id}|">Commentaire obligatoire · 2 000 caractères maximum.</small>
+              </div>
+              <button type="submit" class="sf-btn sf-btn-primary">
+                <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
+                <span th:text="${etape.commentaireAvancement == null ? 'Déclarer l’avancement' : 'Actualiser l’avancement'}"></span>
+              </button>
+            </form>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="livrables" aria-labelledby="livrables-title">
+      <header class="sf-portal-section-head">
+        <span class="sf-module-icon"><svg th:replace="~{fragments/icons :: icon('livrables')}"></svg></span>
+        <h2 id="livrables-title">Livrables</h2>
+        <a th:replace="~{fragments/management :: actionLink(@{/mon-stage/{id}/livrables/nouveau(id=${stage.id})}, 'Déposer un livrable', 'plus', 'primary')}"></a>
+      </header>
+      <p class="sf-card sf-portal-section-empty" th:if="${#lists.isEmpty(livrables)}">Aucun livrable déposé pour ce stage.</p>
+      <ul class="sf-management-records" th:unless="${#lists.isEmpty(livrables)}">
+        <li class="sf-card sf-management-record sf-portal-document" th:each="livrable : ${livrables}"
+            th:with="lienValide=${livrable.lien != null and (livrable.lien.startsWith('http://') or livrable.lien.startsWith('https://'))}">
+          <span class="sf-module-icon"><svg th:replace="~{fragments/icons :: icon('livrables')}"></svg></span>
+          <div>
+            <h3 th:text="${livrable.titre}"></h3>
+            <p class="sf-management-meta">Déposé le
+              <time th:datetime="${livrable.dateDepot}" th:text="${#temporals.format(livrable.dateDepot, 'dd/MM/yyyy HH:mm')}"></time>
             </p>
-        </div>
+            <p class="sf-management-text" th:unless="${#strings.isEmpty(livrable.description)}" th:text="${livrable.description}"></p>
+          </div>
+          <a class="sf-btn sf-btn-secondary" th:if="${lienValide}" th:href="${livrable.lien}"
+             target="_blank" rel="noopener noreferrer">
+            Consulter le document <svg th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
+          </a>
+          <span class="sf-management-meta" th:unless="${lienValide}">Aucun lien</span>
+        </li>
+      </ul>
     </section>
 
-    <section class="section" id="progression">
-        <h2>Progression</h2>
-        <div class="alert alert-info" th:if="${#lists.isEmpty(etapes)}">
-            Aucune étape de progression n'est enregistrée.
-        </div>
-        <div class="table-wrapper" th:unless="${#lists.isEmpty(etapes)}">
-            <table>
-                <thead>
-                <tr>
-                    <th>Ordre</th>
-                    <th>Étape</th>
-                    <th>Description</th>
-                    <th>Statut</th>
-                    <th>Avancement déclaré</th>
-                    <th>Date de validation</th>
-                    <th>Actions</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="etape : ${etapes}">
-                    <td th:text="${etape.ordre}"></td>
-                    <td th:text="${etape.titre}"></td>
-                    <td th:text="${etape.description}"></td>
-                    <td th:text="${etape.statut.libelle}"></td>
-                    <td class="compte-rendu"
-                        th:text="${etape.commentaireAvancement != null ? etape.commentaireAvancement : 'Aucune déclaration'}"></td>
-                    <td th:text="${etape.dateValidation != null ? #temporals.format(etape.dateValidation, 'dd/MM/yyyy') : '—'}"></td>
-                    <td>
-                        <form th:if="${etape.declarationAutorisee}"
-                              method="post"
-                              th:action="@{/mon-stage/{stageId}/etapes/{etapeId}/declarer(stageId=${stage.id},etapeId=${etape.id})}">
-                            <label th:for="|avancement-${etape.id}|" th:text="|Commentaire pour ${etape.titre}|"></label>
-                            <textarea th:id="|avancement-${etape.id}|" name="commentaire" rows="3"
-                                      maxlength="2000" required
-                                      th:text="${etape.commentaireAvancement}"></textarea>
-                            <button type="submit" class="btn btn-primary"
-                                    th:text="${etape.commentaireAvancement == null ? 'Déclarer l’avancement' : 'Actualiser l’avancement'}"></button>
-                        </form>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
+    <section id="observations" aria-labelledby="observations-title">
+      <header class="sf-portal-section-head">
+        <span class="sf-module-icon is-violet"><svg th:replace="~{fragments/icons :: icon('observations')}"></svg></span>
+        <h2 id="observations-title">Observations et recommandations</h2>
+      </header>
+      <p class="sf-card sf-portal-section-empty" th:if="${#lists.isEmpty(observations)}">Aucune observation pour ce stage.</p>
+      <ol class="sf-management-records sf-management-timeline sf-portal-observations" th:unless="${#lists.isEmpty(observations)}">
+        <li class="sf-card sf-management-record" th:each="observation : ${observations}">
+          <p class="sf-management-meta">Observation du
+            <time th:datetime="${observation.dateObservation}" th:text="${#temporals.format(observation.dateObservation, 'dd/MM/yyyy HH:mm')}"></time>
+          </p>
+          <p class="sf-management-text" th:text="${observation.contenu}"></p>
+          <div class="sf-management-note sf-management-recommendation" th:unless="${#strings.isEmpty(observation.recommandation)}">
+            <h3>Recommandation</h3>
+            <p th:text="${observation.recommandation}"></p>
+          </div>
+        </li>
+      </ol>
     </section>
-
-    <section class="section">
-        <h2>Livrables</h2>
-        <p>
-            <a class="btn btn-primary"
-               th:href="@{/mon-stage/{stageId}/livrables/nouveau(stageId=${stage.id})}">
-                Déposer un livrable
-            </a>
-        </p>
-        <div class="alert alert-info" th:if="${#lists.isEmpty(livrables)}">
-            Aucun livrable n'est disponible pour ce stage.
-        </div>
-        <div class="table-wrapper" th:unless="${#lists.isEmpty(livrables)}">
-            <table>
-                <thead>
-                <tr>
-                    <th>Titre</th>
-                    <th>Description</th>
-                    <th>Date de dépôt</th>
-                    <th>Document</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="livrable : ${livrables}">
-                    <td th:text="${livrable.titre}"></td>
-                    <td th:text="${livrable.description}"></td>
-                    <td th:text="${#temporals.format(livrable.dateDepot, 'dd/MM/yyyy HH:mm')}"></td>
-                    <td>
-                        <a th:if="${livrable.lien != null and (livrable.lien.startsWith('http://') or livrable.lien.startsWith('https://'))}"
-                           th:href="${livrable.lien}"
-                           target="_blank"
-                           rel="noopener noreferrer">
-                            Consulter
-                        </a>
-                        <span th:if="${livrable.lien == null or !(livrable.lien.startsWith('http://') or livrable.lien.startsWith('https://'))}">
-                            Aucun lien
-                        </span>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <section class="section">
-        <h2>Observations et recommandations</h2>
-        <div class="alert alert-info" th:if="${#lists.isEmpty(observations)}">
-            Aucune observation n'est disponible pour ce stage.
-        </div>
-        <div class="table-wrapper" th:unless="${#lists.isEmpty(observations)}">
-            <table>
-                <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Observation</th>
-                    <th>Recommandation</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="observation : ${observations}">
-                    <td th:text="${#temporals.format(observation.dateObservation, 'dd/MM/yyyy HH:mm')}"></td>
-                    <td class="compte-rendu" th:text="${observation.contenu}"></td>
-                    <td class="compte-rendu"
-                        th:text="${#strings.isEmpty(observation.recommandation) ? '—' : observation.recommandation}"></td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-</main>
+  </div>
+</div>
 </body>
 </html>

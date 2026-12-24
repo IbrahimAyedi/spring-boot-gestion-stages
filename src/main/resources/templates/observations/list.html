@@ -1,129 +1,44 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Observations et recommandations</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true">
+<head th:replace="~{fragments/layout :: head(|Observations et recommandations — StageFlow|)}"></head>
 <body>
+<div th:replace="~{fragments/layout :: managementShell(
+     'stages', 'Observations et recommandations', ${admin ? 'Stages' : 'Mes stages'}, ${returnUrl}, 'Observations et recommandations', ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('observations', 'Observations et recommandations', |${stage.sujet} · Stage #${stageId}|, ~{::addAction})}"></header>
+    <nav th:replace="~{fragments/management :: followUp(${stageId}, 'observations')}"></nav>
+    <th:block th:replace="~{fragments/management :: alerts}"></th:block>
+    <th:block th:if="${#lists.isEmpty(observations)}">
+      <div th:replace="~{fragments/management :: empty('observations', 'Aucune observation', 'Les notes de suivi et leurs recommandations apparaîtront ici.')}"></div>
+    </th:block>
 
-<main class="container">
-
-    <!-- Navigation -->
-    <nav class="breadcrumb">
-        <a th:href="${returnUrl}">Retour</a>
-        <span> / Observations</span>
-    </nav>
-
-    <!-- En-tête -->
-    <div class="page-header">
-
-        <div>
-            <h1>Observations et recommandations</h1>
-
-            <p>
-                Stage :
-                <strong th:text="${stage.sujet}"></strong>
-            </p>
-        </div>
-
-        <a class="btn btn-primary"
-           th:href="@{/stages/{sid}/observations/nouveau(sid=${stageId})}">
-            + Ajouter une observation
-        </a>
-
-    </div>
-
-    <!-- Messages -->
-    <div class="alert alert-success"
-         th:if="${succes}"
-         th:text="${succes}">
-    </div>
-
-    <div class="alert alert-error"
-         th:if="${erreur}"
-         th:text="${erreur}">
-    </div>
-
-    <!-- Tableau -->
-    <div class="table-wrapper">
-
-        <table>
-
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Date</th>
-                    <th>Observation</th>
-                    <th>Recommandation</th>
-                    <th th:if="${admin}">Actions</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                <tr th:each="obs : ${observations}">
-
-                    <td th:text="${obs.id}"></td>
-
-                    <td th:text="${#temporals.format(
-                        obs.dateObservation,
-                        'dd/MM/yyyy HH:mm'
-                    )}"></td>
-
-                    <td class="compte-rendu"
-                        th:text="${obs.contenu}"></td>
-
-                    <td class="compte-rendu"
-                        th:text="${obs.recommandation}"></td>
-
-                    <td th:if="${admin}">
-                        <div class="actions">
-
-                            <!-- Modifier -->
-                            <a class="btn btn-edit"
-                               th:href="@{/stages/{sid}/observations/{id}/modifier(sid=${stageId},id=${obs.id})}">
-                                Modifier
-                            </a>
-
-                            <!-- Supprimer -->
-                            <form method="post"
-                                  th:action="@{/stages/{sid}/observations/{id}/supprimer(sid=${stageId},id=${obs.id})}"
-                                  onsubmit="return confirm('Supprimer cette observation ?');">
-
-                                <button type="submit"
-                                        class="btn btn-delete">
-                                    Supprimer
-                                </button>
-
-                            </form>
-
-                        </div>
-                    </td>
-
-                </tr>
-
-                <tr th:if="${#lists.isEmpty(observations)}">
-                    <td th:colspan="${admin ? 5 : 4}" class="empty">
-                        Aucune observation pour ce stage.
-                    </td>
-                </tr>
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</main>
-
+    <ul th:unless="${#lists.isEmpty(observations)}" class="sf-management-records sf-reveal sf-delay-1">
+      <li th:each="obs : ${observations}">
+        <article class="sf-card sf-management-record">
+          <header class="sf-management-record-head">
+            <span class="sf-module-icon is-violet"><svg th:replace="~{fragments/icons :: icon('observations')}"></svg></span>
+            <div class="sf-management-record-title">
+              <p class="sf-management-meta" th:text="|Observation #${obs.id}|"></p>
+              <h2><time th:datetime="${obs.dateObservation}" th:text="${#temporals.format(obs.dateObservation, 'dd/MM/yyyy HH:mm')}"></time></h2>
+            </div>
+          </header>
+          <p class="sf-management-text" th:text="${obs.contenu}"></p>
+          <div class="sf-management-note sf-management-recommendation" th:unless="${#strings.isEmpty(obs.recommandation)}">
+            <h3>Recommandation</h3>
+            <p th:text="${obs.recommandation}"></p>
+          </div>
+          <footer class="sf-management-record-footer" th:if="${admin}">
+            <div th:replace="~{fragments/management :: recordActions(
+              @{/stages/{sid}/observations/{id}/modifier(sid=${stageId},id=${obs.id})}, @{/stages/{sid}/observations/{id}/supprimer(sid=${stageId},id=${obs.id})},
+              |l’observation #${obs.id}|, ${obs.id})}"></div>
+          </footer>
+        </article>
+      </li>
+    </ul>
+  </th:block>
+    <th:block th:fragment="addAction">
+      <a th:replace="~{fragments/management :: actionLink(@{/stages/{sid}/observations/nouveau(sid=${stageId})}, 'Ajouter une observation', 'plus', 'primary')}"></a>
+    </th:block>
+</div>
 </body>
 </html>

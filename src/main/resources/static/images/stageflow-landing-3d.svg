@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="sfl-halo" cx="50%" cy="48%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.32"/>
+      <stop offset="48%" stop-color="#6366F1" stop-opacity="0.22"/>
+      <stop offset="82%" stop-color="#A855F7" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#070B16" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sfl-plate" x1="110" y1="150" x2="370" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.42"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0.38"/>
+    </linearGradient>
+    <linearGradient id="sfl-top" x1="184" y1="88" x2="296" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="sfl-left" x1="180" y1="120" x2="240" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="sfl-right" x1="240" y1="120" x2="300" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="sfl-prism-sm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0.7"/>
+    </linearGradient>
+    <linearGradient id="sfl-beam-a" x1="106" y1="120" x2="184" y2="158" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="sfl-beam-b" x1="296" y1="158" x2="378" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#EC4899" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Radial glow -->
+  <circle cx="240" cy="196" r="176" fill="url(#sfl-halo)"/>
+
+  <!-- 3D orbital rings -->
+  <ellipse cx="240" cy="204" rx="188" ry="62" transform="rotate(-14 240 204)" stroke="#38BDF8" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="7 7"/>
+  <ellipse cx="240" cy="200" rx="146" ry="48" transform="rotate(15 240 200)" stroke="#A855F7" stroke-opacity="0.38" stroke-width="1.5"/>
+  <ellipse cx="240" cy="202" rx="106" ry="35" transform="rotate(-5 240 202)" stroke="#6366F1" stroke-opacity="0.28" stroke-width="1"/>
+
+  <!-- Orbital nodes -->
+  <circle cx="64" cy="236" r="4.5" fill="#38BDF8"/>
+  <circle cx="412" cy="154" r="4.5" fill="#EC4899"/>
+  <circle cx="372" cy="242" r="3.5" fill="#A855F7"/>
+
+  <!-- Isometric glass platform tiers -->
+  <path d="M240 198L382 264L240 330L98 264L240 198Z" fill="#0D1528" fill-opacity="0.82" stroke="#243653" stroke-width="1.5"/>
+  <path d="M240 178L354 232L240 286L126 232L240 178Z" fill="url(#sfl-plate)" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.5"/>
+  <path d="M240 192L318 228L240 264L162 228L240 192Z" fill="#111D35" fill-opacity="0.65" stroke="#6366F1" stroke-opacity="0.4" stroke-width="1"/>
+
+  <!-- Base prism pedestal shadow & prism -->
+  <path d="M240 144L296 172L240 200L184 172L240 144Z" fill="#172440" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.2"/>
+  <path d="M184 172L240 200V234L184 206V172Z" fill="#0D1528" fill-opacity="0.92" stroke="#243653" stroke-width="1.2"/>
+  <path d="M296 172L240 200V234L296 206V172Z" fill="#152340" fill-opacity="0.92" stroke="#324A72" stroke-width="1.2"/>
+
+  <!-- Elevated 3D central geometric tower -->
+  <path d="M240 82L296 112L240 142L184 112L240 82Z" fill="url(#sfl-top)"/>
+  <path d="M184 112L240 142V198L184 168V112Z" fill="url(#sfl-left)" fill-opacity="0.95"/>
+  <path d="M296 112L240 142V198L296 168V112Z" fill="url(#sfl-right)" fill-opacity="0.92"/>
+  <!-- Translucent inner core line -->
+  <path d="M240 82V142M184 112L240 142L296 112" stroke="#F1F5FF" stroke-opacity="0.45" stroke-width="1.2"/>
+
+  <!-- Top hovering diamond prism -->
+  <path d="M240 42L262 56L240 70L218 56L240 42Z" fill="#38BDF8" fill-opacity="0.9"/>
+  <path d="M218 56L240 70V84L218 70V56Z" fill="#2563EB" fill-opacity="0.88"/>
+  <path d="M262 56L240 70V84L262 70V56Z" fill="#A855F7" fill-opacity="0.88"/>
+
+  <!-- Connected 3D satellite nodes -->
+  <path d="M112 132L184 148" stroke="url(#sfl-beam-a)" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M296 146L372 118" stroke="url(#sfl-beam-b)" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M240 234V296" stroke="#22C55E" stroke-opacity="0.7" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- Satellite 1: Étudiants / Stages prism card -->
+  <g transform="translate(66 96)">
+    <rect x="0" y="0" width="52" height="52" rx="14" fill="#111D35" stroke="#38BDF8" stroke-opacity="0.75" stroke-width="1.5"/>
+    <path d="M26 12L38 18.5L26 25L14 18.5L26 12Z" fill="url(#sfl-prism-sm)"/>
+    <path d="M14 18.5L26 25V37L14 30.5V18.5Z" fill="#2563EB" fill-opacity="0.8"/>
+    <path d="M38 18.5L26 25V37L38 30.5V18.5Z" fill="#6366F1" fill-opacity="0.85"/>
+  </g>
+
+  <!-- Satellite 2: Encadrement / Réunions node -->
+  <g transform="translate(362 86)">
+    <rect x="0" y="0" width="52" height="52" rx="14" fill="#111D35" stroke="#A855F7" stroke-opacity="0.8" stroke-width="1.5"/>
+    <circle cx="26" cy="26" r="11" fill="#A855F7" fill-opacity="0.2" stroke="#EC4899" stroke-width="1.6"/>
+    <circle cx="26" cy="26" r="4.5" fill="#EC4899"/>
+  </g>
+
+  <!-- Satellite 3: Validation des étapes -->
+  <g transform="translate(214 292)">
+    <rect x="0" y="0" width="52" height="52" rx="14" fill="#111D35" stroke="#22C55E" stroke-opacity="0.8" stroke-width="1.5"/>
+    <circle cx="26" cy="26" r="12" fill="#22C55E" fill-opacity="0.16"/>
+    <path d="M19.5 26.5L24 31L33 21.5" stroke="#22C55E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Geometric floating shards -->
+  <path d="M350 286L364 293L350 300L336 293L350 286Z" fill="#38BDF8" fill-opacity="0.55"/>
+  <path d="M126 300L138 306L126 312L114 306L126 300Z" fill="#A855F7" fill-opacity="0.55"/>
+  <path d="M402 222L412 227L402 232L392 227L402 222Z" fill="#6366F1" fill-opacity="0.6"/>
+</svg>

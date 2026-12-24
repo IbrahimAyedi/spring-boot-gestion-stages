@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<header th:fragment="pageHeading(icon, title, description, action)" class="sf-page-head sf-management-head sf-reveal">
+  <span class="sf-page-head-icon">
+    <svg th:replace="~{fragments/icons :: icon(${icon})}"></svg>
+  </span>
+  <div class="sf-management-title">
+    <h1 th:text="${title}">Gestion</h1>
+    <p th:text="${description}"></p>
+  </div>
+  <th:block th:replace="${action}"></th:block>
+</header>
+
+<a th:fragment="actionLink(url, label, icon, variant)" class="sf-btn"
+   th:classappend="${'sf-btn-' + variant}" th:href="${url}">
+  <svg th:replace="~{fragments/icons :: icon(${icon})}"></svg>
+  <span th:text="${label}"></span>
+</a>
+
+<th:block th:fragment="alerts">
+  <p th:if="${succes}" class="sf-alert sf-alert-success sf-management-alert" role="status">
+    <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
+    <span th:text="${succes}"></span>
+  </p>
+  <p th:if="${erreur}" class="sf-alert sf-alert-error sf-management-alert" role="alert">
+    <svg th:replace="~{fragments/icons :: icon('alert-circle')}"></svg>
+    <span th:text="${erreur}"></span>
+  </p>
+</th:block>
+
+<div th:fragment="empty(icon, title, description)" class="sf-empty sf-management-empty sf-reveal sf-delay-1">
+  <span class="sf-page-head-icon">
+    <svg th:replace="~{fragments/icons :: icon(${icon})}"></svg>
+  </span>
+  <h2 th:text="${title}"></h2>
+  <p th:text="${description}"></p>
+</div>
+
+<div th:fragment="identity(firstName, lastName, id)" class="sf-management-identity">
+  <span class="sf-avatar" aria-hidden="true"
+        th:text="${#strings.toUpperCase(#strings.substring(firstName, 0, 1) + #strings.substring(lastName, 0, 1))}"></span>
+  <div>
+    <strong th:text="|${firstName} ${lastName}|"></strong>
+    <small th:text="|#${id}|"></small>
+  </div>
+</div>
+
+<div th:fragment="recordActions(editUrl, deleteUrl, resource, id)" class="sf-management-actions">
+  <a th:replace="~{fragments/management :: actionLink(${editUrl}, 'Modifier', 'edit', 'secondary')}"></a>
+  <button type="button" class="sf-btn sf-btn-danger" data-sf-delete
+          th:attr="aria-controls=|suppression-${id}|, aria-label=|${'Supprimer ' + resource}|" aria-haspopup="dialog" disabled>
+    <svg th:replace="~{fragments/icons :: icon('trash')}"></svg>
+    Supprimer
+  </button>
+  <dialog class="sf-dialog sf-management-dialog" th:id="|suppression-${id}|"
+          th:attr="aria-labelledby=|titre-suppression-${id}|, aria-describedby=|cible-suppression-${id}|">
+    <span class="sf-page-head-icon sf-management-warning-icon">
+      <svg th:replace="~{fragments/icons :: icon('alert-circle')}"></svg>
+    </span>
+    <h2 th:id="|titre-suppression-${id}|">Confirmer la suppression</h2>
+    <p th:id="|cible-suppression-${id}|">Voulez-vous supprimer <strong th:text="${resource}"></strong> ?</p>
+    <form method="post" th:action="${deleteUrl}" class="sf-management-dialog-actions" data-sf-submit-once>
+      <button type="button" class="sf-btn sf-btn-secondary" data-sf-cancel autofocus>Annuler</button>
+      <button type="submit" class="sf-btn sf-btn-danger">Supprimer</button>
+    </form>
+  </dialog>
+</div>
+
+<div th:fragment="formIntro" class="sf-management-form-intro">
+  <p>Les champs marqués d’un astérisque (*) sont obligatoires.</p>
+  <div th:if="${#fields.hasGlobalErrors()}" class="sf-alert sf-alert-error" role="alert">
+    <ul>
+      <li th:each="err : ${#fields.globalErrors()}" th:text="${err}"></li>
+    </ul>
+  </div>
+</div>
+
+<p th:fragment="fieldError(field)" class="sf-management-error"
+   th:if="${#fields.hasErrors(field)}" th:id="|${field}-error|" th:errors="*{__${field}__}"></p>
+
+<div th:fragment="formActions(cancelUrl)" class="sf-management-form-actions">
+  <a class="sf-btn sf-btn-secondary" th:href="${cancelUrl}">Annuler</a>
+  <button type="submit" class="sf-btn sf-btn-primary">
+    <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
+    Enregistrer
+  </button>
+</div>
+
+<nav th:fragment="followUp(stageId, active)" class="sf-management-follow-up" aria-label="Suivi pédagogique">
+  <a th:href="@{/stages/{id}/etapes(id=${stageId})}" th:attr="aria-current=${active == 'etapes'} ? 'page' : null">
+    <svg th:replace="~{fragments/icons :: icon('etapes')}"></svg><span>Étapes</span>
+  </a>
+  <a th:href="@{/stages/{id}/reunions(id=${stageId})}" th:attr="aria-current=${active == 'reunions'} ? 'page' : null">
+    <svg th:replace="~{fragments/icons :: icon('reunions')}"></svg><span>Réunions</span>
+  </a>
+  <a th:href="@{/stages/{id}/observations(id=${stageId})}" th:attr="aria-current=${active == 'observations'} ? 'page' : null">
+    <svg th:replace="~{fragments/icons :: icon('observations')}"></svg><span>Observations</span>
+  </a>
+  <a th:if="${gestionAdmin}" th:href="@{/stages/{id}/livrables(id=${stageId})}" th:attr="aria-current=${active == 'livrables'} ? 'page' : null">
+    <svg th:replace="~{fragments/icons :: icon('livrables')}"></svg><span>Livrables</span>
+  </a>
+</nav>
+
+</body>
+</html>

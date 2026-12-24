@@ -1,136 +1,67 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Formulaire étape</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, formTitle=${editId != null ? 'Modifier une étape' : 'Ajouter une étape'}">
+<head th:replace="~{fragments/layout :: head(|${formTitle} — StageFlow|)}"></head>
 <body>
-
-<main class="container container-small">
-
-    <nav class="breadcrumb">
-        <a th:href="@{/stages/{sid}/etapes(sid=${stageId})}">
-            Étapes
-        </a>
-        <span> / Formulaire</span>
-    </nav>
-
-    <h1 th:text="${editId != null}
-        ? 'Modifier une étape'
-        : 'Ajouter une étape'">
-        Formulaire étape
-    </h1>
-
-    <p class="description">
-        Stage :
-        <strong th:text="${stage.sujet}"></strong>
+<div th:replace="~{fragments/layout :: managementShell(
+     'stages', ${formTitle}, 'Étapes pédagogiques', @{/stages/{sid}/etapes(sid=${stageId})}, ${editId != null ? 'Modification' : 'Ajout'}, ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('etapes', ${formTitle}, 'Définissez les jalons pédagogiques et leur ordre.', ~{})}"></header>
+    <p class="sf-management-stage-ref">
+      <span>Stage <strong th:text="|#${stageId}|"></strong></span>
+      <strong th:text="${stage.sujet}"></strong>
     </p>
 
-    <form method="post"
-          th:object="${etapeForm}"
-          th:action="${editId != null}
-            ? @{/stages/{sid}/etapes/{id}/modifier(sid=${stageId},id=${editId})}
-            : @{/stages/{sid}/etapes(sid=${stageId})}">
+    <form method="post" th:object="${etapeForm}"
+          th:action="${editId != null} ? @{/stages/{sid}/etapes/{id}/modifier(sid=${stageId},id=${editId})} : @{/stages/{sid}/etapes(sid=${stageId})}"
+          class="sf-card sf-management-form sf-reveal sf-delay-1" data-sf-submit-once>
+      <div th:replace="~{fragments/management :: formIntro}"></div>
 
-        <!-- Erreurs métier -->
-        <div class="alert alert-error"
-             th:if="${#fields.hasGlobalErrors()}">
-
-            <p th:each="err : ${#fields.globalErrors()}"
-               th:text="${err}"></p>
-
-        </div>
-
-        <!-- Titre -->
-        <div class="form-group">
-            <label for="titre">Titre *</label>
-
-            <input id="titre"
-                   type="text"
-                   maxlength="255"
-                   th:field="*{titre}"
-                   placeholder="Ex : Analyse des besoins">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('titre')}"
-               th:errors="*{titre}"></p>
-        </div>
-
-        <!-- Description -->
-        <div class="form-group">
-            <label for="description">Description</label>
-
-            <textarea id="description"
-                      rows="5"
-                      maxlength="2000"
-                      th:field="*{description}"
-                      placeholder="Travaux à réaliser...">
-            </textarea>
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('description')}"
-               th:errors="*{description}"></p>
-        </div>
-
-        <!-- Ordre -->
-        <div class="form-group">
-            <label for="ordre">Ordre *</label>
-
-            <input id="ordre"
-                   type="number"
-                   min="1"
-                   th:field="*{ordre}"
-                   placeholder="Ex : 1">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('ordre')}"
-               th:errors="*{ordre}"></p>
-        </div>
-
-        <!-- Statut -->
-        <div class="form-group" th:if="${statutDeclare == null}">
-            <label for="statut">Statut *</label>
-
-            <select id="statut" th:field="*{statut}">
-                <option value="A_FAIRE">À faire</option>
-                <option value="EN_COURS">En cours</option>
-                <option value="VALIDEE">Validée</option>
+      <fieldset class="sf-management-fieldset">
+        <legend><svg th:replace="~{fragments/icons :: icon('etapes')}"></svg> <span>Jalon pédagogique</span></legend>
+        <div class="sf-management-form-grid">
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="titre">Titre <span aria-hidden="true">*</span></label>
+            <input type="text" id="titre" th:field="*{titre}" maxlength="255" required
+                 th:attr="aria-invalid=${#fields.hasErrors('titre')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('titre')} ? 'titre-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('titre')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="ordre">Ordre de l’étape <span aria-hidden="true">*</span></label>
+            <input type="number" id="ordre" th:field="*{ordre}" min="1" required
+                 th:attr="aria-invalid=${#fields.hasErrors('ordre')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('ordre')} ? 'ordre-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('ordre')}"></p>
+          </div>
+          <div class="sf-management-field" th:if="${statutDeclare == null}">
+            <label for="statut">Statut <span aria-hidden="true">*</span></label>
+            <select id="statut" th:field="*{statut}" required
+                 th:attr="aria-invalid=${#fields.hasErrors('statut')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('statut')} ? 'statut-error' : null">
+              <option value="A_FAIRE">À faire</option>
+              <option value="EN_COURS">En cours</option>
+              <option value="VALIDEE">Validée</option>
             </select>
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('statut')}"
-               th:errors="*{statut}"></p>
-        </div>
-        <div class="form-group" th:if="${statutDeclare != null}">
-            <p th:text="|Statut de l'étape déclarée · ${statutDeclare.libelle}|"></p>
+            <p th:replace="~{fragments/management :: fieldError('statut')}"></p>
+          </div>
+          <div class="sf-management-field" th:if="${statutDeclare != null}">
+            <span class="sf-management-field-label">Statut de l’étape déclarée</span>
+            <p><span class="sf-badge sf-badge-info" th:text="${statutDeclare.libelle}"></span></p>
             <input type="hidden" name="statut" th:value="${statutDeclare.name()}">
+            <p th:replace="~{fragments/management :: fieldError('statut')}"></p>
+          </div>
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="description">Description</label>
+            <textarea id="description" th:field="*{description}" rows="5" maxlength="2000"
+                 th:attr="aria-invalid=${#fields.hasErrors('description')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('description')} ? 'description-error' : null"></textarea>
+            <p th:replace="~{fragments/management :: fieldError('description')}"></p>
+          </div>
         </div>
-
-        <!-- Boutons -->
-        <div class="form-actions">
-
-            <button type="submit" class="btn btn-primary">
-                Enregistrer
-            </button>
-
-            <a class="btn btn-secondary"
-               th:href="@{/stages/{sid}/etapes(sid=${stageId})}">
-                Annuler
-            </a>
-        </div>
-
+      </fieldset>
+      <div th:replace="~{fragments/management :: formActions(@{/stages/{sid}/etapes(sid=${stageId})})}"></div>
     </form>
-
-</main>
-
+  </th:block>
+</div>
 </body>
 </html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none" role="img" aria-label="StageFlow — Gestion des stages IIT">
+  <defs>
+    <linearGradient id="sf-logo-grad" x1="8" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="52%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="#0D1528" stroke="#243653" stroke-width="2"/>
+  <path d="M32 13L48 22.5V41.5L32 51L16 41.5V22.5L32 13Z" fill="#111D35" stroke="url(#sf-logo-grad)" stroke-width="2"/>
+  <path d="M22 25.5L32 20L42 25.5L32 31L22 25.5Z" fill="#38BDF8"/>
+  <path d="M22 28.5L31 33.5V44.5L22 39.5V28.5Z" fill="#2563EB"/>
+  <path d="M42 28.5L33 33.5V44.5L42 39.5V28.5Z" fill="#A855F7"/>
+  <circle cx="46" cy="19" r="4" fill="#38BDF8"/>
+  <text x="74" y="34" fill="#F1F5FF" font-family="Space Grotesk, Inter, Segoe UI, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.5">Stage<tspan fill="#38BDF8">Flow</tspan></text>
+  <text x="75" y="50" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600" letter-spacing="1.4">IIT · 2026 / 2027</text>
+</svg>

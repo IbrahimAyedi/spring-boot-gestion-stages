@@ -1,217 +1,91 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Formulaire stage</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, formTitle=${editId != null ? 'Modifier un stage' : 'Ajouter un stage'}">
+<head th:replace="~{fragments/layout :: head(|${formTitle} — StageFlow|)}"></head>
 <body>
-
-<main class="container container-small">
-
-    <!-- Navigation -->
-    <nav class="breadcrumb">
-        <a th:href="@{/stages}">Stages</a>
-        <span> / Formulaire</span>
-    </nav>
-
-    <!-- Titre dynamique -->
-    <h1 th:text="${editId != null}
-        ? 'Modifier un stage'
-        : 'Ajouter un stage'">
-        Formulaire stage
-    </h1>
-
-    <p class="description">
-        Informations du stage et affectation
-        de l'enseignant encadrant.
-    </p>
-
-    <!-- Aide si les listes sont vides -->
-    <div class="alert alert-error"
-         th:if="${#lists.isEmpty(etudiants)
-             or #lists.isEmpty(enseignants)
-             or #lists.isEmpty(entreprises)}">
-
-        Avant de créer un stage, il faut enregistrer
-        au moins un étudiant, un enseignant
-        et une entreprise.
-
-        <p>
-            <a th:href="@{/etudiants}">Étudiants</a> |
-            <a th:href="@{/enseignants}">Enseignants</a> |
-            <a th:href="@{/entreprises}">Entreprises</a>
-        </p>
+<div th:replace="~{fragments/layout :: managementShell(
+     'stages', ${formTitle}, 'Stages', @{/stages}, ${editId != null ? 'Modification' : 'Ajout'}, ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('stages', ${formTitle}, 'Affectez les stages et accédez au suivi pédagogique de chaque étudiant.', ~{})}"></header>
+    <div class="sf-alert sf-alert-warning sf-reveal" role="status"
+         th:if="${#lists.isEmpty(etudiants) or #lists.isEmpty(enseignants) or #lists.isEmpty(entreprises)}">
+      <p>Enregistrez au moins un étudiant, un enseignant et une entreprise avant de créer un stage.</p>
+      <div class="sf-management-actions">
+        <a th:href="@{/etudiants}">Étudiants</a>
+        <a th:href="@{/enseignants}">Enseignants</a>
+        <a th:href="@{/entreprises}">Entreprises</a>
+      </div>
     </div>
 
-    <!-- Formulaire -->
-    <form method="post"
-          th:object="${stageForm}"
-          th:action="${editId != null}
-             ? @{/stages/{id}/modifier(id=${editId})}
-             : @{/stages}">
+    <form method="post" th:object="${stageForm}"
+          th:action="${editId != null} ? @{/stages/{id}/modifier(id=${editId})} : @{/stages}"
+          class="sf-card sf-management-form sf-reveal sf-delay-1" data-sf-submit-once>
+      <div th:replace="~{fragments/management :: formIntro}"></div>
 
-        <!-- Erreurs métier -->
-        <div class="alert alert-error"
-             th:if="${#fields.hasGlobalErrors()}">
-
-            <p th:each="err : ${#fields.globalErrors()}"
-               th:text="${err}">
-            </p>
+      <fieldset class="sf-management-fieldset">
+        <legend><svg th:replace="~{fragments/icons :: icon('reunions')}"></svg> <span>Sujet et période</span></legend>
+        <div class="sf-management-form-grid">
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="sujet">Sujet du stage <span aria-hidden="true">*</span></label>
+            <input type="text" id="sujet" th:field="*{sujet}" required
+                 th:attr="aria-invalid=${#fields.hasErrors('sujet')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('sujet')} ? 'sujet-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('sujet')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="dateDebut">Date de début <span aria-hidden="true">*</span></label>
+            <input type="date" id="dateDebut" th:field="*{dateDebut}" required
+                 th:attr="aria-invalid=${#fields.hasErrors('dateDebut')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('dateDebut')} ? 'dateDebut-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('dateDebut')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="dateFin">Date de fin <span aria-hidden="true">*</span></label>
+            <input type="date" id="dateFin" th:field="*{dateFin}" required
+                 th:attr="aria-invalid=${#fields.hasErrors('dateFin')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('dateFin')} ? 'dateFin-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('dateFin')}"></p>
+          </div>
         </div>
+      </fieldset>
 
-        <!-- Sujet -->
-        <div class="form-group">
-
-            <label for="sujet">Sujet du stage *</label>
-
-            <input id="sujet"
-                   type="text"
-                   placeholder="Ex : Application de gestion"
-                   th:field="*{sujet}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('sujet')}"
-               th:errors="*{sujet}">
-            </p>
-        </div>
-
-        <!-- Étudiant -->
-        <div class="form-group">
-
-            <label for="etudiantId">Étudiant *</label>
-
-            <select id="etudiantId"
-                    th:field="*{etudiantId}">
-
-                <option value="">
-                    -- Choisir un étudiant --
-                </option>
-
-                <option th:each="e : ${etudiants}"
-                        th:value="${e.id}"
-                        th:text="${e.prenom + ' ' + e.nom
-                            + ' (' + e.matricule + ')'}">
-                </option>
+      <fieldset class="sf-management-fieldset">
+        <legend><svg th:replace="~{fragments/icons :: icon('enseignants')}"></svg> <span>Affectation</span></legend>
+        <div class="sf-management-form-grid">
+          <div class="sf-management-field">
+            <label for="etudiantId">Étudiant <span aria-hidden="true">*</span></label>
+            <select id="etudiantId" th:field="*{etudiantId}" required
+                 th:attr="aria-invalid=${#fields.hasErrors('etudiantId')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('etudiantId')} ? 'etudiantId-error' : null">
+              <option value="">Choisir un étudiant</option>
+              <option th:each="e : ${etudiants}" th:value="${e.id}" th:text="${e.prenom + ' ' + e.nom + ' (' + e.matricule + ')'}"></option>
             </select>
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('etudiantId')}"
-               th:errors="*{etudiantId}">
-            </p>
-        </div>
-
-        <!-- Enseignant -->
-        <div class="form-group">
-
-            <label for="enseignantId">
-                Enseignant encadrant *
-            </label>
-
-            <select id="enseignantId"
-                    th:field="*{enseignantId}">
-
-                <option value="">
-                    -- Choisir un enseignant --
-                </option>
-
-                <option th:each="e : ${enseignants}"
-                        th:value="${e.id}"
-                        th:text="${e.prenom + ' ' + e.nom}">
-                </option>
+            <p th:replace="~{fragments/management :: fieldError('etudiantId')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="enseignantId">Enseignant encadrant <span aria-hidden="true">*</span></label>
+            <select id="enseignantId" th:field="*{enseignantId}" required
+                 th:attr="aria-invalid=${#fields.hasErrors('enseignantId')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('enseignantId')} ? 'enseignantId-error' : null">
+              <option value="">Choisir un enseignant</option>
+              <option th:each="e : ${enseignants}" th:value="${e.id}" th:text="${e.prenom + ' ' + e.nom}"></option>
             </select>
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('enseignantId')}"
-               th:errors="*{enseignantId}">
-            </p>
-        </div>
-
-        <!-- Entreprise -->
-        <div class="form-group">
-
-            <label for="entrepriseId">
-                Entreprise d'accueil *
-            </label>
-
-            <select id="entrepriseId"
-                    th:field="*{entrepriseId}">
-
-                <option value="">
-                    -- Choisir une entreprise --
-                </option>
-
-                <option th:each="e : ${entreprises}"
-                        th:value="${e.id}"
-                        th:text="${e.nom}">
-                </option>
+            <p th:replace="~{fragments/management :: fieldError('enseignantId')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="entrepriseId">Entreprise d’accueil <span aria-hidden="true">*</span></label>
+            <select id="entrepriseId" th:field="*{entrepriseId}" required
+                 th:attr="aria-invalid=${#fields.hasErrors('entrepriseId')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('entrepriseId')} ? 'entrepriseId-error' : null">
+              <option value="">Choisir une entreprise</option>
+              <option th:each="e : ${entreprises}" th:value="${e.id}" th:text="${e.nom}"></option>
             </select>
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('entrepriseId')}"
-               th:errors="*{entrepriseId}">
-            </p>
+            <p th:replace="~{fragments/management :: fieldError('entrepriseId')}"></p>
+          </div>
         </div>
-
-        <!-- Date début -->
-        <div class="form-group">
-
-            <label for="dateDebut">
-                Date de début *
-            </label>
-
-            <input id="dateDebut"
-                   type="date"
-                   th:field="*{dateDebut}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('dateDebut')}"
-               th:errors="*{dateDebut}">
-            </p>
-        </div>
-
-        <!-- Date fin -->
-        <div class="form-group">
-
-            <label for="dateFin">
-                Date de fin *
-            </label>
-
-            <input id="dateFin"
-                   type="date"
-                   th:field="*{dateFin}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('dateFin')}"
-               th:errors="*{dateFin}">
-            </p>
-        </div>
-
-        <!-- Boutons -->
-        <div class="form-actions">
-
-            <button type="submit"
-                    class="btn btn-primary">
-                Enregistrer
-            </button>
-
-            <a th:href="@{/stages}"
-               class="btn btn-secondary">
-                Annuler
-            </a>
-        </div>
-
+      </fieldset>
+      <div th:replace="~{fragments/management :: formActions(@{/stages})}"></div>
     </form>
-
-</main>
-
+  </th:block>
+</div>
 </body>
 </html>

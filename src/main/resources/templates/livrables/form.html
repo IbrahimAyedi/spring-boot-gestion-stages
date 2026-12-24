@@ -1,158 +1,53 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Formulaire livrable</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, formTitle=${editId != null ? 'Modifier un livrable' : 'Ajouter un livrable'}">
+<head th:replace="~{fragments/layout :: head(|${formTitle} — StageFlow|)}"></head>
 <body>
-
-<main class="container container-small">
-
-    <!-- Navigation -->
-    <nav class="breadcrumb">
-
-        <a th:href="@{/stages/{sid}/livrables(sid=${stageId})}">
-            Livrables
-        </a>
-
-        <span> / Formulaire</span>
-
-    </nav>
-
-    <!-- Titre dynamique -->
-    <h1 th:text="${editId != null}
-        ? 'Modifier un livrable'
-        : 'Ajouter un livrable'">
-        Formulaire livrable
-    </h1>
-
-    <p class="description">
-        Stage :
-        <strong th:text="${stage.sujet}"></strong>
+<div th:replace="~{fragments/layout :: managementShell(
+     'stages', ${formTitle}, 'Livrables', @{/stages/{sid}/livrables(sid=${stageId})}, ${editId != null ? 'Modification' : 'Ajout'}, ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('livrables', ${formTitle}, 'Renseignez le titre, la description ou le lien du document.', ~{})}"></header>
+    <p class="sf-management-stage-ref">
+      <span>Stage <strong th:text="|#${stageId}|"></strong></span>
+      <strong th:text="${stage.sujet}"></strong>
     </p>
 
-    <!-- Formulaire -->
-    <form method="post"
-          th:object="${livrableForm}"
-          th:action="${editId != null}
-            ? @{/stages/{sid}/livrables/{id}/modifier(sid=${stageId},id=${editId})}
-            : @{/stages/{sid}/livrables(sid=${stageId})}">
+    <form method="post" th:object="${livrableForm}"
+          th:action="${editId != null} ? @{/stages/{sid}/livrables/{id}/modifier(sid=${stageId},id=${editId})} : @{/stages/{sid}/livrables(sid=${stageId})}"
+          class="sf-card sf-management-form sf-reveal sf-delay-1" data-sf-submit-once>
+      <div th:replace="~{fragments/management :: formIntro}"></div>
+      <p class="sf-management-hint">Renseignez une description ou un lien pour identifier le document.</p>
+      <p th:replace="~{fragments/management :: fieldError('contenuPresent')}"></p>
 
-        <!-- Erreurs métier -->
-        <div class="alert alert-error"
-             th:if="${#fields.hasGlobalErrors()}">
-
-            <p th:each="err : ${#fields.globalErrors()}"
-               th:text="${err}">
-            </p>
-
+      <fieldset class="sf-management-fieldset">
+        <legend><svg th:replace="~{fragments/icons :: icon('livrables')}"></svg> <span>Document</span></legend>
+        <div class="sf-management-form-grid">
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="titre">Titre du livrable <span aria-hidden="true">*</span></label>
+            <input type="text" id="titre" th:field="*{titre}" maxlength="255" required
+                 th:attr="aria-invalid=${#fields.hasErrors('titre')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('titre')} ? 'titre-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('titre')}"></p>
+          </div>
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="description">Description</label>
+            <textarea id="description" th:field="*{description}" rows="5" maxlength="2000"
+                 th:attr="aria-invalid=${#fields.hasErrors('description')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('description')} ? 'description-error' : null"></textarea>
+            <p th:replace="~{fragments/management :: fieldError('description')}"></p>
+          </div>
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="lien">Lien du document</label>
+            <input type="url" id="lien" th:field="*{lien}" maxlength="1000" placeholder="https://…"
+                 th:attr="aria-invalid=${#fields.hasErrors('lien')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('lien')} ? 'lien-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('lien')}"></p>
+          </div>
         </div>
-
-        <p class="field-error"
-           th:if="${#fields.hasErrors('contenuPresent')}"
-           th:errors="*{contenuPresent}">
-        </p>
-
-        <!-- Titre -->
-        <div class="form-group">
-
-            <label for="titre">
-                Titre du livrable *
-            </label>
-
-            <input id="titre"
-                   type="text"
-                   maxlength="255"
-                   placeholder="Ex : Rapport d'analyse"
-                   th:field="*{titre}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('titre')}"
-               th:errors="*{titre}">
-            </p>
-
-        </div>
-
-        <!-- Description -->
-        <div class="form-group">
-
-            <label for="description">
-                Description
-            </label>
-
-            <textarea id="description"
-                      rows="5"
-                      maxlength="2000"
-                      placeholder="Description du document..."
-                      th:field="*{description}">
-            </textarea>
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('description')}"
-               th:errors="*{description}">
-            </p>
-
-        </div>
-
-        <!-- Lien -->
-        <div class="form-group">
-
-            <label for="lien">
-                Lien du document
-            </label>
-
-            <input id="lien"
-                   type="url"
-                   maxlength="1000"
-                   placeholder="https://drive.google.com/..."
-                   th:field="*{lien}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('lien')}"
-               th:errors="*{lien}">
-            </p>
-
-            <small>
-                Ajoutez le lien d'un document
-                Google Drive, GitHub ou autre.
-            </small>
-
-        </div>
-
-        <!-- Information date -->
-        <p class="description"
-           th:if="${editId == null}">
-            La date de dépôt sera enregistrée
-            automatiquement.
-        </p>
-
-        <!-- Boutons -->
-        <div class="form-actions">
-
-            <button type="submit"
-                    class="btn btn-primary">
-                Enregistrer
-            </button>
-
-            <a class="btn btn-secondary"
-               th:href="@{/stages/{sid}/livrables(sid=${stageId})}">
-                Annuler
-            </a>
-
-        </div>
-
+      </fieldset>
+      <p class="sf-management-hint" th:if="${editId == null}">La date de dépôt sera enregistrée automatiquement.</p>
+      <div th:replace="~{fragments/management :: formActions(@{/stages/{sid}/livrables(sid=${stageId})})}"></div>
     </form>
-
-</main>
-
+  </th:block>
+</div>
 </body>
 </html>

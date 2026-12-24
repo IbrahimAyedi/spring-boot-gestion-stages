@@ -1,147 +1,53 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Formulaire entreprise</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, formTitle=${editId != null ? 'Modifier une entreprise' : 'Ajouter une entreprise'}">
+<head th:replace="~{fragments/layout :: head(|${formTitle} — StageFlow|)}"></head>
 <body>
+<div th:replace="~{fragments/layout :: managementShell(
+     'entreprises', ${formTitle}, 'Entreprises', @{/entreprises}, ${editId != null ? 'Modification' : 'Ajout'}, ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('entreprises', ${formTitle}, 'Retrouvez les organismes d’accueil et leurs coordonnées.', ~{})}"></header>
 
-<main class="container container-small">
+    <form method="post" th:object="${entrepriseForm}"
+          th:action="${editId != null} ? @{/entreprises/{id}/modifier(id=${editId})} : @{/entreprises}"
+          class="sf-card sf-management-form sf-reveal sf-delay-1" data-sf-submit-once>
+      <div th:replace="~{fragments/management :: formIntro}"></div>
 
-    <!-- Navigation -->
-    <nav class="breadcrumb">
-
-        <a th:href="@{/entreprises}">
-            Entreprises
-        </a>
-
-        <span> / Formulaire</span>
-
-    </nav>
-
-    <!-- Titre dynamique -->
-    <h1 th:text="${editId != null}
-        ? 'Modifier une entreprise'
-        : 'Ajouter une entreprise'">
-
-        Formulaire entreprise
-
-    </h1>
-
-    <p class="description">
-        Complétez les informations de l'entreprise.
-    </p>
-
-    <!-- Formulaire -->
-    <form method="post"
-          th:object="${entrepriseForm}"
-          th:action="${editId != null}
-            ? @{/entreprises/{id}/modifier(id=${editId})}
-            : @{/entreprises}">
-
-        <!-- Erreurs métier -->
-        <div class="alert alert-error"
-             th:if="${#fields.hasGlobalErrors()}">
-
-            <p th:each="err : ${#fields.globalErrors()}"
-               th:text="${err}">
-            </p>
-
+      <fieldset class="sf-management-fieldset">
+        <legend><svg th:replace="~{fragments/icons :: icon('entreprises')}"></svg> <span>Organisme d’accueil</span></legend>
+        <div class="sf-management-form-grid">
+          <div class="sf-management-field sf-management-field-wide">
+            <label for="nom">Nom de l’entreprise <span aria-hidden="true">*</span></label>
+            <input type="text" id="nom" th:field="*{nom}" autocomplete="organization" required
+                 th:attr="aria-invalid=${#fields.hasErrors('nom')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('nom')} ? 'nom-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('nom')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="adresse">Adresse</label>
+            <input type="text" id="adresse" th:field="*{adresse}" autocomplete="street-address"
+                 th:attr="aria-invalid=${#fields.hasErrors('adresse')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('adresse')} ? 'adresse-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('adresse')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="email">Adresse email</label>
+            <input type="email" id="email" th:field="*{email}" autocomplete="email"
+                 th:attr="aria-invalid=${#fields.hasErrors('email')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('email')} ? 'email-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('email')}"></p>
+          </div>
+          <div class="sf-management-field">
+            <label for="telephone">Téléphone</label>
+            <input type="tel" id="telephone" th:field="*{telephone}" autocomplete="tel"
+                 th:attr="aria-invalid=${#fields.hasErrors('telephone')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('telephone')} ? 'telephone-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('telephone')}"></p>
+          </div>
         </div>
-
-        <!-- Nom -->
-        <div class="form-group">
-
-            <label for="nom">
-                Nom de l'entreprise *
-            </label>
-
-            <input id="nom"
-                   type="text"
-                   placeholder="Ex : Tunisie Telecom"
-                   th:field="*{nom}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('nom')}"
-               th:errors="*{nom}">
-            </p>
-
-        </div>
-
-        <!-- Adresse -->
-        <div class="form-group">
-
-            <label for="adresse">
-                Adresse
-            </label>
-
-            <input id="adresse"
-                   type="text"
-                   placeholder="Ex : Sfax, Tunisie"
-                   th:field="*{adresse}">
-
-        </div>
-
-        <!-- Email -->
-        <div class="form-group">
-
-            <label for="email">
-                Email
-            </label>
-
-            <input id="email"
-                   type="email"
-                   placeholder="Ex : contact@example.com"
-                   th:field="*{email}">
-
-            <p class="field-error"
-               th:if="${#fields.hasErrors('email')}"
-               th:errors="*{email}">
-            </p>
-
-        </div>
-
-        <!-- Téléphone -->
-        <div class="form-group">
-
-            <label for="telephone">
-                Téléphone
-            </label>
-
-            <input id="telephone"
-                   type="tel"
-                   placeholder="Ex : 74000000"
-                   th:field="*{telephone}">
-
-        </div>
-
-        <!-- Boutons -->
-        <div class="form-actions">
-
-            <button type="submit"
-                    class="btn btn-primary">
-                Enregistrer
-            </button>
-
-            <a th:href="@{/entreprises}"
-               class="btn btn-secondary">
-                Annuler
-            </a>
-
-        </div>
-
+      </fieldset>
+      <div th:replace="~{fragments/management :: formActions(@{/entreprises})}"></div>
     </form>
-
-</main>
-
+  </th:block>
+</div>
 </body>
 </html>

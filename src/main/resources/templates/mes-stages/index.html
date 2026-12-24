@@ -1,189 +1,60 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Mes stages - Gestion des stages</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f7fb;
-            color: #1e293b;
-        }
-
-        .container {
-            max-width: 1100px;
-            margin: 40px auto;
-            padding: 0 20px;
-        }
-
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-
-        h1 {
-            margin: 0 0 8px;
-            color: #172554;
-        }
-
-        .subtitle {
-            color: #64748b;
-            margin: 0;
-        }
-
-        .card {
-            background: white;
-            border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        th, td {
-            text-align: left;
-            padding: 15px;
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        th {
-            background: #eff6ff;
-            color: #1e40af;
-        }
-
-        .badge {
-            display: inline-block;
-            padding: 7px 12px;
-            border-radius: 20px;
-            background: #dcfce7;
-            color: #166534;
-            font-size: 13px;
-            font-weight: bold;
-        }
-
-        .button {
-            display: inline-block;
-            padding: 11px 18px;
-            background: #2563eb;
-            border-radius: 8px;
-            color: white;
-            text-decoration: none;
-        }
-
-        .empty {
-            text-align: center;
-            color: #64748b;
-            padding: 35px;
-        }
-    </style>
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true, portalPage=true">
+<head th:replace="~{fragments/layout :: head('Mes stages — StageFlow')}"></head>
 <body>
-
-<div class="container">
-
-    <div class="header">
+<div th:replace="~{fragments/layout :: portalShell('mes-stages', 'Mes stages', ${null}, @{/dashboard}, 'Mes stages', ~{::mainContent})}">
+  <div class="sf-portal" th:fragment="mainContent">
+    <header class="sf-card sf-portal-hero sf-reveal">
+      <div class="sf-portal-hero-copy">
+        <p class="sf-portal-kicker"><svg th:replace="~{fragments/icons :: icon('enseignants')}"></svg> Encadrement pédagogique</p>
+        <h1>Mes stages</h1>
+        <p>Retrouvez les étudiants que vous encadrez et accédez à leurs étapes, réunions et observations.</p>
+        <p class="sf-portal-account">Compte enseignant <strong th:text="${username}"></strong></p>
+      </div>
+      <div class="sf-portal-assigned">
+        <span class="sf-module-icon is-violet"><svg th:replace="~{fragments/icons :: icon('stages')}"></svg></span>
         <div>
-            <h1>Mes stages</h1>
-
-            <p class="subtitle">
-                Bienvenue,
-                <strong th:text="${username}">
-                    enseignant
-                </strong>
-            </p>
+          <strong th:text="${#lists.size(stages)}"></strong>
+          <span th:text="${#lists.size(stages) == 1 ? 'Stage affecté' : 'Stages affectés'}"></span>
         </div>
+      </div>
+    </header>
 
-        <a class="button" th:href="@{/dashboard}">
-            Retour Dashboard
-        </a>
-    </div>
+    <th:block th:if="${#lists.isEmpty(stages)}">
+      <div th:replace="~{fragments/management :: empty('stages', 'Aucun stage affecté', 'Les stages que vous encadrerez apparaîtront ici après leur affectation.')}"></div>
+    </th:block>
 
-    <div class="card">
-
-        <div class="empty"
-             th:if="${#lists.isEmpty(stages)}">
-
-            Aucun stage ne vous est attribué.
+    <ul class="sf-management-records sf-portal-teacher-grid" th:unless="${#lists.isEmpty(stages)}">
+      <li class="sf-card sf-management-record sf-portal-assignment sf-reveal sf-delay-1"
+          th:each="stage : ${stages}">
+        <div class="sf-management-identity">
+          <span class="sf-avatar" aria-hidden="true"
+                th:text="${#strings.toUpperCase(#strings.substring(stage.etudiant.prenom, 0, 1) + #strings.substring(stage.etudiant.nom, 0, 1))}"></span>
+          <div>
+            <strong th:text="|${stage.etudiant.prenom} ${stage.etudiant.nom}|"></strong>
+            <small>Matricule <span class="sf-management-matricule" th:text="${stage.etudiant.matricule}"></span></small>
+          </div>
         </div>
-
-        <table th:unless="${#lists.isEmpty(stages)}">
-
-            <thead>
-            <tr>
-                <th>Étudiant</th>
-                <th>Matricule</th>
-                <th>Sujet</th>
-                <th>Entreprise d'accueil</th>
-                <th>Date début</th>
-                <th>Date fin</th>
-                <th>Statut</th>
-                <th>Suivi</th>
-            </tr>
-            </thead>
-
-            <tbody>
-            <tr th:each="stage : ${stages}">
-
-                <td th:text="|${stage.etudiant.prenom} ${stage.etudiant.nom}|"></td>
-
-                <td th:text="${stage.etudiant.matricule}"></td>
-
-                <td th:text="${stage.sujet}"></td>
-
-                <td th:text="${stage.entreprise.nom}"></td>
-
-                <td th:text="${stage.dateDebut}"></td>
-
-                <td th:text="${stage.dateFin}"></td>
-
-                <td>
-                    <span class="badge">
-                        Stage attribué
-                    </span>
-                </td>
-
-                <td>
-                    <a class="button"
-                       th:href="@{/stages/{stageId}/etapes(stageId=${stage.id})}">
-                        Étapes
-                    </a>
-                    <a class="button"
-                       th:href="@{/stages/{stageId}/reunions(stageId=${stage.id})}">
-                        Réunions
-                    </a>
-                    <a class="button"
-                       th:href="@{/stages/{stageId}/observations(stageId=${stage.id})}">
-                        Observations
-                    </a>
-                </td>
-
-            </tr>
-            </tbody>
-
-        </table>
-
-    </div>
-
+        <div class="sf-portal-subject">
+          <h2 th:text="${stage.sujet}"></h2>
+          <p class="sf-management-meta" th:unless="${#strings.isEmpty(stage.etudiant.filiere)}" th:text="${stage.etudiant.filiere}"></p>
+        </div>
+        <dl class="sf-management-stage-details">
+          <div>
+            <dt><svg th:replace="~{fragments/icons :: icon('entreprises')}"></svg> Entreprise d’accueil</dt>
+            <dd th:text="${stage.entreprise.nom}"></dd>
+          </div>
+          <div>
+            <dt><svg th:replace="~{fragments/icons :: icon('reunions')}"></svg> Période du stage</dt>
+            <dd th:replace="~{fragments/portals :: period(${stage})}"></dd>
+          </div>
+        </dl>
+        <div class="sf-management-record-footer">
+          <nav th:replace="~{fragments/management :: followUp(${stage.id}, ${null})}"></nav>
+        </div>
+      </li>
+    </ul>
+  </div>
 </div>
-
 </body>
 </html>

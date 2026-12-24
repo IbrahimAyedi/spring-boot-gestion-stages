@@ -1,115 +1,47 @@
-
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Réunions de suivi</title>
-
-    <link rel="stylesheet"
-          th:href="@{/css/enseignants.css}">
-</head>
-
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true">
+<head th:replace="~{fragments/layout :: head(|Réunions — StageFlow|)}"></head>
 <body>
+<div th:replace="~{fragments/layout :: managementShell(
+     'stages', 'Réunions', ${returnUrl == '/stages' ? 'Stages' : 'Mes stages'}, ${returnUrl}, 'Réunions', ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <header th:replace="~{fragments/management :: pageHeading('reunions', 'Réunions', |${stage.sujet} · Stage #${stageId}|, ~{::addAction})}"></header>
+    <nav th:replace="~{fragments/management :: followUp(${stageId}, 'reunions')}"></nav>
+    <th:block th:replace="~{fragments/management :: alerts}"></th:block>
+    <th:block th:if="${#lists.isEmpty(reunions)}">
+      <div th:replace="~{fragments/management :: empty('reunions', 'Aucune réunion', 'Les réunions et leurs comptes rendus apparaîtront ici.')}"></div>
+    </th:block>
 
-<main class="container">
-
-    <nav class="breadcrumb">
-        <a th:href="${returnUrl}">Retour</a>
-        <span> / Réunions de suivi</span>
-    </nav>
-
-    <div class="page-header">
-        <div>
-            <h1>Réunions de suivi</h1>
-            <p>
-                Stage :
-                <strong th:text="${stage.sujet}"></strong>
-            </p>
-        </div>
-
-        <a class="btn btn-primary"
-           th:href="@{/stages/{sid}/reunions/nouveau(sid=${stageId})}">
-            + Ajouter une réunion
-        </a>
-    </div>
-
-    <!-- Messages -->
-    <div class="alert alert-success"
-         th:if="${succes}"
-         th:text="${succes}">
-    </div>
-
-    <div class="alert alert-error"
-         th:if="${erreur}"
-         th:text="${erreur}">
-    </div>
-
-    <!-- Tableau -->
-    <div class="table-wrapper">
-
-        <table>
-            <thead>
-            <tr>
-                <th>ID</th>
-                <th>Sujet</th>
-                <th>Date et heure</th>
-                <th>Compte rendu</th>
-                <th>Actions</th>
-            </tr>
-            </thead>
-
-            <tbody>
-            <tr th:each="reunion : ${reunions}">
-
-                <td th:text="${reunion.id}"></td>
-
-                <td th:text="${reunion.sujet}"></td>
-
-                <td th:text="${#temporals.format(reunion.dateReunion, 'dd/MM/yyyy HH:mm')}"></td>
-
-                <td class="compte-rendu"
-                    th:text="${reunion.compteRendu}">
-                </td>
-
-                <td>
-                    <div class="actions">
-
-                        <a class="btn btn-edit"
-                           th:href="@{/stages/{sid}/reunions/{rid}/modifier(sid=${stageId},rid=${reunion.id})}">
-                            Modifier
-                        </a>
-
-                        <form method="post"
-                              th:action="@{/stages/{sid}/reunions/{rid}/supprimer(sid=${stageId},rid=${reunion.id})}"
-                              onsubmit="return confirm('Supprimer cette réunion ?');">
-
-                            <button type="submit"
-                                    class="btn btn-delete">
-                                Supprimer
-                            </button>
-
-                        </form>
-
-                    </div>
-                </td>
-
-            </tr>
-
-            <tr th:if="${#lists.isEmpty(reunions)}">
-                <td colspan="5" class="empty">
-                    Aucune réunion enregistrée pour ce stage.
-                </td>
-            </tr>
-            </tbody>
-        </table>
-
-    </div>
-
-</main>
-
+    <ul th:unless="${#lists.isEmpty(reunions)}" class="sf-management-records sf-reveal sf-delay-1">
+      <li th:each="reunion : ${reunions}">
+        <article class="sf-card sf-management-record">
+          <header class="sf-management-record-head">
+            <span class="sf-module-icon"><svg th:replace="~{fragments/icons :: icon('reunions')}"></svg></span>
+            <div class="sf-management-record-title">
+              <p class="sf-management-meta">
+                <time th:datetime="${reunion.dateReunion}" th:text="${#temporals.format(reunion.dateReunion, 'dd/MM/yyyy HH:mm')}"></time>
+                <span th:text="| · #${reunion.id}|"></span>
+              </p>
+              <h2 th:text="${reunion.sujet}"></h2>
+            </div>
+          </header>
+          <div class="sf-management-note">
+            <h3>Compte rendu</h3>
+            <p th:classappend="${#strings.isEmpty(reunion.compteRendu)} ? 'sf-management-muted'"
+               th:text="${#strings.isEmpty(reunion.compteRendu) ? 'Aucun compte rendu' : reunion.compteRendu}"></p>
+          </div>
+          <footer class="sf-management-record-footer">
+            <div th:replace="~{fragments/management :: recordActions(
+              @{/stages/{sid}/reunions/{id}/modifier(sid=${stageId},id=${reunion.id})}, @{/stages/{sid}/reunions/{id}/supprimer(sid=${stageId},id=${reunion.id})},
+              ${reunion.sujet}, ${reunion.id})}"></div>
+          </footer>
+        </article>
+      </li>
+    </ul>
+  </th:block>
+    <th:block th:fragment="addAction">
+      <a th:replace="~{fragments/management :: actionLink(@{/stages/{sid}/reunions/nouveau(sid=${stageId})}, 'Ajouter une réunion', 'plus', 'primary')}"></a>
+    </th:block>
+</div>
 </body>
 </html>
