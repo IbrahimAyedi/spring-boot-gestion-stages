@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -82,6 +83,67 @@ const cartesSuivi = [
 
 const formatNombre = new Intl.NumberFormat("fr");
 
+function animationsDesactivees() {
+  if (typeof document === "undefined") return true;
+  if (document.documentElement.classList.contains("sf-motion-paused")) return true;
+  return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
+
+function CompteurAnime({ valeur }) {
+  const cible = Number(valeur) || 0;
+  const [affiche, setAffiche] = useState(() =>
+    animationsDesactivees() || cible <= 0 ? cible : 0
+  );
+
+  useEffect(() => {
+    const syncInstant = () => {
+      if (animationsDesactivees()) setAffiche(cible);
+    };
+
+    const reducedQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    window.addEventListener("sf-motion-change", syncInstant);
+    reducedQuery?.addEventListener?.("change", syncInstant);
+
+    if (animationsDesactivees() || cible <= 0) {
+      const id = window.requestAnimationFrame(() => setAffiche(cible));
+      return () => {
+        window.cancelAnimationFrame(id);
+        window.removeEventListener("sf-motion-change", syncInstant);
+        reducedQuery?.removeEventListener?.("change", syncInstant);
+      };
+    }
+
+    let rafId = 0;
+    let debut = null;
+    const duree = Math.min(420, Math.max(220, 180 + cible * 10));
+
+    function etape(ts) {
+      if (animationsDesactivees()) {
+        setAffiche(cible);
+        return;
+      }
+      if (debut === null) debut = ts;
+      const progression = Math.min(1, (ts - debut) / duree);
+      const easeOut = 1 - Math.pow(1 - progression, 3);
+      setAffiche(Math.round(cible * easeOut));
+      if (progression < 1) {
+        rafId = window.requestAnimationFrame(etape);
+      } else {
+        setAffiche(cible);
+      }
+    }
+
+    rafId = window.requestAnimationFrame(etape);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("sf-motion-change", syncInstant);
+      reducedQuery?.removeEventListener?.("change", syncInstant);
+    };
+  }, [cible]);
+
+  return <>{formatNombre.format(affiche)}</>;
+}
+
 function SkeletonStats() {
   return (
     <div className="sf-stats-grid" role="status" aria-label="Chargement des statistiques">
@@ -137,7 +199,9 @@ export default function StatistiquesDashboard({ onNavigate }) {
                     <Icone size={20} aria-hidden="true" />
                   </div>
                 </div>
-                <strong className="sf-stat-value">{formatNombre.format(donnees[cle])}</strong>
+                <strong className="sf-stat-value">
+                  <CompteurAnime valeur={donnees[cle]} />
+                </strong>
                 <span className="sf-stat-foot">
                   <span>{actionLabel}</span>
                   <ArrowRight size={15} aria-hidden="true" />
@@ -168,7 +232,9 @@ export default function StatistiquesDashboard({ onNavigate }) {
                     <Icone size={20} aria-hidden="true" />
                   </div>
                 </div>
-                <strong className="sf-stat-value">{formatNombre.format(donnees[cle])}</strong>
+                <strong className="sf-stat-value">
+                  <CompteurAnime valeur={donnees[cle]} />
+                </strong>
                 <span className="sf-stat-foot is-muted">{sousTitre}</span>
               </article>
             ))}

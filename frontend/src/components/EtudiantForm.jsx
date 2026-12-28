@@ -1,3 +1,5 @@
+import Secrets from "./Secrets";
+import { lireSecrets } from "../utils/acces";
 import { useState } from "react";
 import { GraduationCap, Save } from "lucide-react";
 import useSoumission from "../hooks/useSoumission";
@@ -109,6 +111,10 @@ export default function EtudiantForm({
       nouvellesErreurs.email = "Veuillez saisir un email valide.";
     }
 
+    if (!etudiant) {
+      if (donnees.email?.length > 100) nouvellesErreurs.email = "100 caractères maximum pour le login.";
+      lireSecrets(event.currentTarget, donnees, nouvellesErreurs);
+    }
     setErreurs(nouvellesErreurs);
 
     const premierInvalide = Object.keys(nouvellesErreurs)[0];
@@ -177,6 +183,7 @@ export default function EtudiantForm({
                   placeholder={`Saisir ${champ.label.toLowerCase()}`}
                 />
 
+                {!etudiant && champ.name === "email" && <small>Cette adresse email sera utilisée comme identifiant de connexion.</small>}
                 {champ.hint && !erreurs[champ.name] && (
                   <small className="sf-field-hint" id={`${champ.name}-hint`}>
                     {champ.hint}
@@ -191,6 +198,7 @@ export default function EtudiantForm({
               </div>
             );
           })}
+          {!etudiant && <Secrets erreurs={erreurs} bloque={enregistrement} />}
         </div>
 
         {erreurServeur && <ErreurEtudiant erreur={erreurServeur} />}

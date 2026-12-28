@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Accès refusé (403) — StageFlow')}"></head>
+
+<body class="sf-error-page">
+  <header class="sf-error-topbar">
+    <a class="sf-pub-brand" th:href="@{/}" aria-label="StageFlow — Accueil">
+      <img class="sf-pub-brand-mark" th:src="@{/images/stageflow-mark.svg}" alt="" width="40" height="40">
+      <span class="sf-brand-text">
+        <span class="sf-brand-name">Stage<span>Flow</span></span>
+        <span class="sf-brand-space">IIT · 2026 / 2027</span>
+      </span>
+    </a>
+
+    <div class="sf-topbar-right">
+      <button type="button" class="sf-theme-btn" data-sf-theme-toggle
+              aria-pressed="false" title="Passer au thème sombre"
+              aria-label="Passer au thème sombre">
+        <span data-sf-theme-sun hidden><svg width="16" height="16" th:replace="~{fragments/icons :: icon('sun')}"></svg></span>
+        <span data-sf-theme-moon><svg width="16" height="16" th:replace="~{fragments/icons :: icon('moon')}"></svg></span>
+        <span data-sf-theme-label>Sombre</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="sf-error-main">
+    <section class="sf-error-card sf-reveal" aria-labelledby="sf-err-403-title">
+      <div class="sf-error-copy">
+        <span class="sf-eyebrow">
+          <svg th:replace="~{fragments/icons :: icon('shield')}"></svg>
+          <span>Protection des accès</span>
+        </span>
+        <span class="sf-error-code" aria-hidden="true">403</span>
+        <h1 id="sf-err-403-title">Accès non autorisé pour ce profil</h1>
+        <p>
+          Votre session est bien active, mais cette ressource est réservée à un autre rôle
+          pédagogique ou administratif sur StageFlow.
+        </p>
+        <div class="sf-error-actions">
+          <a class="sf-btn sf-btn-primary" th:href="@{/dashboard}">
+            <svg th:replace="~{fragments/icons :: icon('dashboard')}"></svg>
+            <span>Tableau de bord</span>
+          </a>
+          <a class="sf-btn sf-btn-secondary" th:href="@{/}">
+            <svg th:replace="~{fragments/icons :: icon('home')}"></svg>
+            <span>Accueil StageFlow</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="sf-error-visual">
+        <img th:src="@{/images/illustrations/error-403.svg}"
+             alt="Illustration de sécurité indiquant un accès restreint"
+             width="320"
+             height="240">
+      </div>
+    </section>
+  </main>
+</body>
+</html>

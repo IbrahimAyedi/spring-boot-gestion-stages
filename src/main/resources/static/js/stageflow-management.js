@@ -49,3 +49,20 @@
   initDeleteDialogs();
   initSubmitLocks();
 })();
+
+document.querySelectorAll("[data-secret]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    const field = document.getElementById(button.getAttribute("aria-controls"));
+    const show = field.type === "password";
+    field.type = show ? "text" : "password";
+    button.setAttribute("aria-pressed", String(show));
+    button.setAttribute("aria-label", (show ? "Masquer" : "Afficher") + " le mot de passe");
+  });
+});
+
+window.addEventListener("pagehide", function () {
+  document.querySelectorAll("[autocomplete=new-password]").forEach(function (field) {
+    field.value = "";
+    field.type = "password";
+  });
+});

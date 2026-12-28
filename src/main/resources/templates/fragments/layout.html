@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title th:text="${pageTitle}">StageFlow — Gestion des stages</title>
+  <script>try{var ps=new URLSearchParams(window.location.search);var q=ps.get('sf_theme');var cm=document.cookie.match(/(?:^|;\s*)sf_theme=(light|dark)(?:;|$)/);var c=cm?cm[1]:null;var l=localStorage.getItem('sf_theme');var t=(q==='light'||q==='dark')?q:(c||(l==='light'||l==='dark'?l:(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')));document.documentElement.setAttribute('data-theme',t);if(q==='light'||q==='dark'||c){document.cookie='sf_theme='+t+'; path=/; max-age=31536000; SameSite=Lax';localStorage.setItem('sf_theme',t);}else if(l==='light'||l==='dark'){document.cookie='sf_theme='+t+'; path=/; max-age=31536000; SameSite=Lax';}var mq=ps.get('sf_motion');var mm=document.cookie.match(/(?:^|;\s*)sf_motion_paused=(0|1)(?:;|$)/);var ml=localStorage.getItem('sf_motion_paused');var mp=(mq==='0'||mq==='1')?mq==='1':(mm?mm[1]==='1':(ml==='0'||ml==='1'?ml==='1':sessionStorage.getItem('sf_motion_paused')==='1'));if(mq==='0'||mq==='1'||mm){var ms=mp?'1':'0';document.cookie='sf_motion_paused='+ms+'; path=/; max-age=31536000; SameSite=Lax';localStorage.setItem('sf_motion_paused',ms);sessionStorage.setItem('sf_motion_paused',ms);}if(mp)document.documentElement.classList.add('sf-motion-paused');if(q==='light'||q==='dark'||mq==='0'||mq==='1'){var u=new URL(window.location.href);u.searchParams.delete('sf_theme');u.searchParams.delete('sf_motion');window.history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}</script>
   <link rel="icon" type="image/svg+xml" th:href="@{/images/stageflow-favicon.svg}">
   <link rel="stylesheet" th:href="@{/css/stageflow-tokens.css}">
   <link rel="stylesheet" th:href="@{/css/stageflow-app.css}">
@@ -143,7 +144,7 @@
         <span>Interface</span>
         <span class="sf-bridge-mode">Thymeleaf SSR</span>
       </div>
-      <a class="sf-bridge-link" th:href="@{/admin/}">
+      <a class="sf-bridge-link" th:href="${csrUrl != null ? csrUrl : '/admin/'}">
         <span>Basculer vers React CSR</span>
         <svg width="15" height="15" th:replace="~{fragments/icons :: icon('switch')}"></svg>
       </a>
@@ -199,13 +200,22 @@
       </div>
 
       <div class="sf-topbar-right">
+        <button type="button" class="sf-theme-btn" data-sf-theme-toggle
+                aria-pressed="false" title="Passer au thème sombre"
+                aria-label="Passer au thème sombre">
+          <span data-sf-theme-sun hidden><svg width="16" height="16" th:replace="~{fragments/icons :: icon('sun')}"></svg></span>
+          <span data-sf-theme-moon><svg width="16" height="16" th:replace="~{fragments/icons :: icon('moon')}"></svg></span>
+          <span data-sf-theme-label>Sombre</span>
+        </button>
+
         <button type="button" class="sf-motion-btn" data-sf-motion-toggle
                 aria-pressed="false" title="Suspendre les animations décoratives"
                 aria-label="Suspendre les animations décoratives">
-          <svg width="17" height="17" th:replace="~{fragments/icons :: icon('motion')}"></svg>
+          <span data-sf-motion-pause><svg width="17" height="17" th:replace="~{fragments/icons :: icon('motion')}"></svg></span>
+          <span data-sf-motion-play hidden><svg width="17" height="17" th:replace="~{fragments/icons :: icon('play-circle')}"></svg></span>
         </button>
 
-        <a th:if="${roleAdmin}" class="sf-switch-pill" th:href="@{/admin/}" aria-label="Interface React"
+        <a th:if="${roleAdmin}" class="sf-switch-pill" th:href="${csrUrl != null ? csrUrl : '/admin/'}" aria-label="Interface React"
            title="Basculer vers l'interface React CSR">
           <svg width="15" height="15" th:replace="~{fragments/icons :: icon('switch')}"></svg>
           <span>Interface React</span>

@@ -2,12 +2,10 @@ import { useLayoutEffect, useRef } from "react";
 import {
   CheckCircle2,
   Eye,
-  Inbox,
   Pencil,
   Plus,
   RefreshCw,
   Search,
-  SearchX,
   Trash2,
   X,
 } from "lucide-react";
@@ -62,7 +60,6 @@ export default function ListeGestion({
   surConsulter,
   actionOuverte,
   succes,
-  icone: IconeModule,
   children,
 }) {
   const { donnees = [], enCours, erreur, actualiser } = liste;
@@ -71,7 +68,6 @@ export default function ListeGestion({
     normaliser(rechercherDans(fiche).join(" ")).includes(filtre)
   );
   const estFiltre = filtre.length > 0;
-  const EmptyIcon = estFiltre ? SearchX : IconeModule || Inbox;
   const declencheur = useRef(null);
   const titre = useRef(null);
 
@@ -213,9 +209,15 @@ export default function ListeGestion({
         <ErreurEtudiant erreur={erreur} />
       ) : resultats.length === 0 ? (
         <div className="sf-empty-state" role="status">
-          <span className="sf-empty-icon" aria-hidden="true">
-            <EmptyIcon size={24} />
-          </span>
+          <img
+            className="sf-empty-illustration"
+            src={estFiltre ? "/images/illustrations/empty-search.svg" : "/images/illustrations/empty-stages.svg"}
+            alt=""
+            width="240"
+            height="180"
+            loading="lazy"
+            decoding="async"
+          />
           <h3>
             {donnees.length === 0
               ? libelles.vide

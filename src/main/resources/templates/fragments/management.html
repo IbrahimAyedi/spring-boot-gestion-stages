@@ -31,9 +31,9 @@
 </th:block>
 
 <div th:fragment="empty(icon, title, description)" class="sf-empty sf-management-empty sf-reveal sf-delay-1">
-  <span class="sf-page-head-icon">
-    <svg th:replace="~{fragments/icons :: icon(${icon})}"></svg>
-  </span>
+  <img class="sf-empty-illustration"
+       th:src="@{/images/illustrations/empty-stages.svg}"
+       alt="" width="240" height="180" loading="lazy" decoding="async">
   <h2 th:text="${title}"></h2>
   <p th:text="${description}"></p>
 </div>
@@ -61,7 +61,9 @@
     </span>
     <h2 th:id="|titre-suppression-${id}|">Confirmer la suppression</h2>
     <p th:id="|cible-suppression-${id}|">Voulez-vous supprimer <strong th:text="${resource}"></strong> ?</p>
+    <p th:if="${etudiant != null or enseignant != null}">Le compte associé sera également supprimé. En présence de stages, désactivez le compte.</p>
     <form method="post" th:action="${deleteUrl}" class="sf-management-dialog-actions" data-sf-submit-once>
+      <input type="hidden" name="confirmer" value="true">
       <button type="button" class="sf-btn sf-btn-secondary" data-sf-cancel autofocus>Annuler</button>
       <button type="submit" class="sf-btn sf-btn-danger">Supprimer</button>
     </form>
@@ -103,5 +105,18 @@
   </a>
 </nav>
 
+<th:block th:fragment="secrets">
+  <div class="sf-management-field" th:each="champ : ${ {'motDePasse','confirmationMotDePasse'} }">
+    <label th:for="${champ}" th:text="${champ == 'motDePasse' ? 'Mot de passe *' : 'Confirmer le mot de passe *'}"></label>
+    <div class="sf-secret">
+      <input type="password" autocomplete="new-password" th:id="${champ}" th:name="${champ}" required>
+      <button type="button" class="sf-btn sf-btn-secondary" aria-label="Afficher le mot de passe" th:attr="aria-controls=${champ}" data-secret>
+        <svg th:replace="~{fragments/icons :: icon('eye')}"></svg>
+      </button>
+    </div>
+    <p role="alert" class="sf-management-error" th:if="${champSecret == champ}" th:text="${erreurSecret}"></p>
+    <small th:if="${champ == 'motDePasse'}">12 caractères minimum, 72 octets UTF-8 maximum.</small>
+  </div>
+</th:block>
 </body>
 </html>

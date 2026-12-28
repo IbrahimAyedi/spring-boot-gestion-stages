@@ -201,7 +201,7 @@ async function executerRequete(url, options) {
       code: "UNEXPECTED_STATUS",
     });
   }
-  return response.status === 204 ? null : lireJson(response, signal);
+  return response.status === 204 || options.sansCorps ? null : lireJson(response, signal);
 }
 
 export function apiGet(url, options = {}) {

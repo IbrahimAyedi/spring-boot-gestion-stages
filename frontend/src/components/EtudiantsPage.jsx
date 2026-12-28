@@ -1,3 +1,4 @@
+import Compte from "./Compte";
 import { useState } from "react";
 import { GraduationCap } from "lucide-react";
 import useChargement from "../hooks/useChargement";
@@ -82,7 +83,10 @@ export default function EtudiantsPage() {
     <ListeGestion
       liste={liste}
       libelles={libelles}
-      colonnes={colonnes}
+      colonnes={[...colonnes, {
+        cle: "compte", titre: "Compte",
+        afficher: fiche => <Compte groupe={"etudiants"} fiche={fiche} actualiser={actualiserApres} />,
+      }]}
       identifier={identifier}
       rechercherDans={({ matricule, nom, prenom, email, filiere }) => [
         matricule,
@@ -106,7 +110,7 @@ export default function EtudiantsPage() {
           onClose={fermer}
           onCreated={() => {
             setRecherche("");
-            actualiserApres("Étudiant ajouté avec succès.");
+            actualiserApres("Étudiant et compte utilisateur créés avec succès.");
           }}
         />
       )}
@@ -119,6 +123,7 @@ export default function EtudiantsPage() {
       )}
       {formulaire?.mode === "suppression" && (
         <ConfirmationSuppression
+          pedagogique={true}
           libelle={identifier(formulaire.etudiant)}
           onClose={fermer}
           onDelete={(signal) => supprimerEtudiant(formulaire.etudiant.id, signal)}

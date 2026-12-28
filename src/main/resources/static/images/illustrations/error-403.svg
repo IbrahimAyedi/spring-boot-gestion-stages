@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <radialGradient id="e403-halo" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#C4B5FD" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0B1328" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="e403-shield" x1="112" y1="44" x2="210" y2="188" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E2B58"/>
+      <stop offset="55%" stop-color="#312E81"/>
+      <stop offset="100%" stop-color="#111A38"/>
+    </linearGradient>
+    <linearGradient id="e403-stroke" x1="100" y1="40" x2="220" y2="192" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFF"/>
+      <stop offset="50%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="e403-lock" x1="136" y1="96" x2="184" y2="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFF"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="160" cy="206" rx="98" ry="15" fill="#4F46E5" fill-opacity="0.22"/>
+  <circle cx="160" cy="116" r="102" fill="url(#e403-halo)"/>
+  <!-- Orbit rings -->
+  <ellipse cx="160" cy="122" rx="112" ry="34" transform="rotate(-12 160 122)" stroke="#A5B4FC" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <ellipse cx="160" cy="122" rx="88" ry="26" transform="rotate(14 160 122)" stroke="#6366F1" stroke-opacity="0.42" stroke-width="1.5"/>
+  <!-- 3D Shield Prism -->
+  <path d="M160 40L216 64V118C216 154 191 182 160 194C129 182 104 154 104 118V64L160 40Z" fill="url(#e403-shield)" stroke="url(#e403-stroke)" stroke-width="2.2"/>
+  <path d="M160 48L208 69V117C208 148 186 173 160 184V48Z" fill="#6366F1" fill-opacity="0.16"/>
+  <!-- Frosted Padlock inside Shield -->
+  <path d="M144 106V95C144 86.2 151.2 79 160 79C168.8 79 176 86.2 176 95V106" stroke="url(#e403-lock)" stroke-width="4.5" stroke-linecap="round"/>
+  <rect x="136" y="106" width="48" height="38" rx="10" fill="url(#e403-lock)"/>
+  <circle cx="160" cy="122" r="4.5" fill="#1E2B58"/>
+  <path d="M160 125V133" stroke="#1E2B58" stroke-width="3" stroke-linecap="round"/>
+  <!-- Accent nodes -->
+  <circle cx="62" cy="86" r="5" fill="#C4B5FD" fill-opacity="0.75"/>
+  <circle cx="256" cy="144" r="4" fill="#38BDF8" fill-opacity="0.8"/>
+</svg>

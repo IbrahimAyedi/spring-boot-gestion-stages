@@ -10,8 +10,11 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   PauseCircle,
+  PlayCircle,
   Sparkles,
+  Sun,
   UsersRound,
   X,
 } from "lucide-react";
@@ -32,9 +35,18 @@ import {
 } from "./services/apiClient";
 import { deconnecter, verifierSession } from "./services/authService";
 import { bouclerFocus } from "./utils/focus";
+import {
+  MOTION_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  hasExplicitThemePreference,
+  naviguerAvecTheme,
+  persistMotionPreference,
+  persistThemePreference,
+  resolveInitialMotionPaused,
+  resolveInitialTheme,
+  writePreferenceCookie,
+} from "./utils/preferences";
 import "./App.css";
-
-const MOTION_STORAGE_KEY = "sf_motion_paused";
 
 const navigation = [
   {
@@ -93,13 +105,11 @@ function App() {
   const [erreurDeconnexion, setErreurDeconnexion] = useState("");
   const [verificationNonce, setVerificationNonce] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [motionPaused, setMotionPaused] = useState(() => {
-    try {
-      return window.sessionStorage.getItem(MOTION_STORAGE_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    Boolean(window.matchMedia?.("(max-width: 1024px)").matches)
+  );
+  const [theme, setTheme] = useState(resolveInitialTheme);
+  const [motionPaused, setMotionPaused] = useState(resolveInitialMotionPaused);
 
   const burgerRef = useRef(null);
   const closeDrawerRef = useRef(null);
@@ -107,18 +117,90 @@ function App() {
   const focusTitre = useRef(false);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("sf-motion-paused", motionPaused);
-    try {
-      window.sessionStorage.setItem(MOTION_STORAGE_KEY, motionPaused ? "1" : "0");
-    } catch {
-      // Ignorer si sessionStorage est indisponible
+    document.documentElement.setAttribute("data-theme", theme);
+    if (hasExplicitThemePreference()) {
+      persistThemePreference(theme);
     }
+  }, [theme]);
+
+  useEffect(() => {
+    const syncPreferences = () => {
+      const nextTheme = resolveInitialTheme();
+      setTheme((prev) => (prev === nextTheme ? prev : nextTheme));
+      const nextMotion = resolveInitialMotionPaused();
+      setMotionPaused((prev) => (prev === nextMotion ? prev : nextMotion));
+    };
+
+    const onStorage = (event) => {
+      if (event.key === THEME_STORAGE_KEY && (event.newValue === "light" || event.newValue === "dark")) {
+        writePreferenceCookie(THEME_STORAGE_KEY, event.newValue);
+        setTheme(event.newValue);
+      }
+      if (event.key === MOTION_STORAGE_KEY && (event.newValue === "0" || event.newValue === "1")) {
+        writePreferenceCookie(MOTION_STORAGE_KEY, event.newValue);
+        setMotionPaused(event.newValue === "1");
+      }
+    };
+
+    const schemeQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const onSchemeChange = (event) => {
+      if (hasExplicitThemePreference()) return;
+      setTheme(event.matches ? "dark" : "light");
+    };
+
+    const onVisibilityChange = () => {
+      if (!document.hidden) syncPreferences();
+    };
+
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", syncPreferences);
+    window.addEventListener("focus", syncPreferences);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    schemeQuery?.addEventListener?.("change", onSchemeChange);
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", syncPreferences);
+      window.removeEventListener("focus", syncPreferences);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      schemeQuery?.removeEventListener?.("change", onSchemeChange);
+    };
+  }, []);
+
+  const basculerTheme = useCallback(() => {
+    const reduced =
+      motionPaused ||
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    if (!reduced) {
+      document.documentElement.classList.add("sf-theme-transitioning");
+      window.setTimeout(() => {
+        document.documentElement.classList.remove("sf-theme-transitioning");
+      }, 240);
+    }
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      persistThemePreference(next);
+      return next;
+    });
+  }, [motionPaused]);
+
+  const basculerMotion = useCallback(() => {
+    setMotionPaused((prev) => {
+      const next = !prev;
+      persistMotionPreference(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("sf-motion-paused", motionPaused);
+    window.dispatchEvent(new CustomEvent("sf-motion-change", { detail: { paused: motionPaused } }));
   }, [motionPaused]);
 
   const fermerTiroir = useCallback((restaurerFocus = false) => {
     setDrawerOpen(false);
     if (restaurerFocus) {
-      window.requestAnimationFrame(() => burgerRef.current?.focus());
+      window.requestAnimationFrame(() => burgerRef.current?.focus({ preventScroll: true }));
     }
   }, []);
 
@@ -126,14 +208,23 @@ function App() {
     setDrawerOpen(true);
   }, []);
 
+  useEffect(() => {
+    const mq = window.matchMedia?.("(max-width: 1024px)");
+    if (!mq) return undefined;
+    const syncViewport = () => setIsMobileViewport(mq.matches);
+    syncViewport();
+    mq.addEventListener?.("change", syncViewport);
+    return () => mq.removeEventListener?.("change", syncViewport);
+  }, []);
+
   useLayoutEffect(() => {
-    if (drawerOpen) closeDrawerRef.current?.focus();
+    if (drawerOpen) closeDrawerRef.current?.focus({ preventScroll: true });
   }, [drawerOpen]);
 
   useLayoutEffect(() => {
     if (!focusTitre.current) return;
     focusTitre.current = false;
-    titrePageRef.current?.focus();
+    titrePageRef.current?.focus({ preventScroll: true });
   }, [activePage]);
 
   useEffect(() => {
@@ -253,6 +344,8 @@ function App() {
         onReverifier={relancerVerification}
         onDeconnecter={gererDeconnexion}
         erreurDeconnexion={erreurDeconnexion}
+        theme={theme}
+        onToggleTheme={basculerTheme}
       />
     );
   }
@@ -264,6 +357,9 @@ function App() {
   const ActiveIcon = pageCourante.icon;
   const PageGestion = pageCourante.page;
   const initials = initialesUtilisateur(utilisateur.username);
+  const motionLabel = motionPaused
+    ? "Réactiver les animations décoratives"
+    : "Suspendre les animations décoratives";
 
   return (
     <div className="sf-shell sf-react-shell">
@@ -278,6 +374,7 @@ function App() {
         id="sf-sidebar"
         className={drawerOpen ? "sf-sidebar is-open" : "sf-sidebar"}
         aria-label="Navigation principale"
+        inert={isMobileViewport && !drawerOpen}
         onKeyDown={drawerOpen ? (event) => bouclerFocus(event, event.currentTarget) : undefined}
       >
         <div className="sf-brand">
@@ -334,7 +431,11 @@ function App() {
             <span>Interface</span>
             <span className="sf-bridge-mode">React CSR</span>
           </div>
-          <a className="sf-bridge-link" href={SSR_DASHBOARD_URL}>
+          <a
+            className="sf-bridge-link"
+            href={SSR_DASHBOARD_URL}
+            onClick={(event) => naviguerAvecTheme(event, SSR_DASHBOARD_URL, theme)}
+          >
             <span>Basculer vers Thymeleaf SSR</span>
             <ArrowLeftRight size={15} aria-hidden="true" />
           </a>
@@ -398,23 +499,40 @@ function App() {
           <div className="sf-topbar-right">
             <button
               type="button"
+              className="sf-theme-btn"
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? "Passer au thème clair" : "Passer au thème sombre"}
+              aria-label={theme === "dark" ? "Passer au thème clair" : "Passer au thème sombre"}
+              onClick={basculerTheme}
+            >
+              {theme === "dark" ? (
+                <Sun size={16} aria-hidden="true" />
+              ) : (
+                <Moon size={16} aria-hidden="true" />
+              )}
+              <span className="sf-theme-label">{theme === "dark" ? "Clair" : "Sombre"}</span>
+            </button>
+
+            <button
+              type="button"
               className="sf-motion-btn"
               aria-pressed={motionPaused}
-              title={
-                motionPaused
-                  ? "Réactiver les animations décoratives"
-                  : "Suspendre les animations décoratives"
-              }
-              aria-label="Suspendre les animations décoratives"
-              onClick={() => setMotionPaused((prev) => !prev)}
+              title={motionLabel}
+              aria-label={motionLabel}
+              onClick={basculerMotion}
             >
-              <PauseCircle size={17} aria-hidden="true" />
+              {motionPaused ? (
+                <PlayCircle size={17} aria-hidden="true" />
+              ) : (
+                <PauseCircle size={17} aria-hidden="true" />
+              )}
             </button>
 
             <a
               className="sf-switch-pill"
               href={SSR_DASHBOARD_URL}
               title="Basculer vers l'interface Thymeleaf"
+              onClick={(event) => naviguerAvecTheme(event, SSR_DASHBOARD_URL, theme)}
             >
               <ArrowLeftRight size={15} aria-hidden="true" />
               <span>Interface Thymeleaf</span>
@@ -475,7 +593,11 @@ function App() {
                       <span>Gérer les stages</span>
                       <ArrowRight size={17} aria-hidden="true" />
                     </button>
-                    <a className="sf-btn sf-btn-secondary" href={SSR_DASHBOARD_URL}>
+                    <a
+                      className="sf-btn sf-btn-secondary"
+                      href={SSR_DASHBOARD_URL}
+                      onClick={(event) => naviguerAvecTheme(event, SSR_DASHBOARD_URL, theme)}
+                    >
                       <ArrowLeftRight size={16} aria-hidden="true" />
                       <span>Ouvrir le dashboard Thymeleaf</span>
                     </a>
@@ -486,10 +608,11 @@ function App() {
                   <div className="sf-hero-3d-wrap">
                     <img
                       className="sf-hero-illustration"
-                      src="/images/stageflow-hero-3d.svg"
+                      src="/images/illustrations/admin-overview.webp"
                       alt=""
-                      width="360"
-                      height="280"
+                      width="720"
+                      height="540"
+                      decoding="async"
                     />
                     <div className="sf-float-chip chip-top">
                       <CheckCircle2 size={15} />

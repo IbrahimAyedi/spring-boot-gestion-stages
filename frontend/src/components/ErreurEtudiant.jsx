@@ -1,5 +1,6 @@
 import { AlertCircle, ExternalLink } from "lucide-react";
 import { LOGIN_URL } from "../config/appConfig";
+import { naviguerAvecTheme } from "../utils/preferences";
 
 export default function ErreurEtudiant({ erreur }) {
   return (
@@ -8,7 +9,11 @@ export default function ErreurEtudiant({ erreur }) {
       <div className="sf-crud-alert-body">
         <span>{erreur.message}</span>
         {erreur.requiresAuth && (
-          <a className="sf-crud-alert-link" href={LOGIN_URL}>
+          <a
+            className="sf-crud-alert-link"
+            href={LOGIN_URL}
+            onClick={(event) => naviguerAvecTheme(event, LOGIN_URL)}
+          >
             <span>Ouvrir la page de connexion</span>
             <ExternalLink size={14} aria-hidden="true" />
           </a>

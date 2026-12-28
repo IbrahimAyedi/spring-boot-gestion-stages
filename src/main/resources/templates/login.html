@@ -5,26 +5,32 @@
 
 <body class="sf-login-page">
 
-  <!-- ===== PANNEAU VISUEL 3D GAUCHE ===== -->
+  <!-- ===== PANNEAU VISUEL SOFT-3D GAUCHE ===== -->
   <section class="sf-login-showcase" aria-label="Présentation visuelle StageFlow">
     <div class="sf-login-showcase-head">
-      <a th:href="@{/}" aria-label="StageFlow — Retour à la page d'accueil">
-        <img th:src="@{/images/stageflow-logo.svg}" alt="StageFlow — IIT 2026/2027" width="205" height="55">
+      <a class="sf-pub-brand sf-pub-brand-inverse" th:href="@{/}" aria-label="StageFlow — Retour à la page d'accueil">
+        <img class="sf-pub-brand-mark" th:src="@{/images/stageflow-mark.svg}" alt="" width="40" height="40">
+        <span class="sf-pub-brand-text">
+          <span class="sf-pub-brand-name">Stage<span>Flow</span></span>
+          <span class="sf-pub-brand-sub">IIT · 2026 / 2027</span>
+        </span>
       </a>
+      <span class="sf-login-env-pill">Accès institutionnel</span>
     </div>
 
     <div class="sf-login-visual-stage" aria-hidden="true">
       <div class="sf-login-scene">
         <div class="sf-login-orbit sf-login-orbit-1"></div>
         <div class="sf-login-orbit sf-login-orbit-2"></div>
-        <div class="sf-login-prism prism-a"></div>
-        <div class="sf-login-prism prism-b"></div>
 
-        <img class="sf-login-svg"
-             th:src="@{/images/stageflow-login-3d.svg}"
-             alt=""
-             width="420"
-             height="340">
+        <div class="sf-login-art-frame">
+          <img class="sf-login-webp"
+               th:src="@{/images/illustrations/login-abstract.webp}"
+               alt=""
+               width="840"
+               height="630"
+               decoding="async">
+        </div>
 
         <div class="sf-login-chip chip-left">
           <svg th:replace="~{fragments/icons :: icon('shield')}"></svg>
@@ -60,12 +66,24 @@
 
       <div class="sf-login-topbar-right">
         <button type="button"
+                class="sf-theme-btn"
+                data-sf-theme-toggle
+                aria-pressed="false"
+                title="Passer au thème sombre"
+                aria-label="Passer au thème sombre">
+          <span data-sf-theme-sun hidden><svg th:replace="~{fragments/icons :: icon('sun')}"></svg></span>
+          <span data-sf-theme-moon><svg th:replace="~{fragments/icons :: icon('moon')}"></svg></span>
+          <span data-sf-theme-label>Sombre</span>
+        </button>
+
+        <button type="button"
                 class="sf-motion-btn"
                 data-sf-motion-toggle
                 aria-pressed="false"
                 title="Suspendre les animations décoratives"
                 aria-label="Suspendre les animations décoratives">
-          <svg th:replace="~{fragments/icons :: icon('motion')}"></svg>
+          <span data-sf-motion-pause><svg th:replace="~{fragments/icons :: icon('motion')}"></svg></span>
+          <span data-sf-motion-play hidden><svg th:replace="~{fragments/icons :: icon('play-circle')}"></svg></span>
         </button>
       </div>
     </header>
@@ -74,7 +92,7 @@
       <div class="sf-login-card-head">
         <span class="sf-badge sf-badge-info">Authentification requise</span>
         <h1>Bienvenue sur StageFlow</h1>
-        <p>Connectez-vous à votre espace</p>
+        <p>Connectez-vous à votre espace académique</p>
       </div>
 
       <!-- Identifiants incorrects -->

@@ -1,3 +1,4 @@
+import Compte from "./Compte";
 import { useCallback, useState } from "react";
 import useChargement from "../hooks/useChargement";
 import AttenteGestion from "./AttenteGestion";
@@ -25,6 +26,7 @@ function LectureFiche({ consulter, id, onClose, children }) {
 
 export default function GestionRessource({
   service,
+  groupe,
   libelles,
   colonnes,
   identifier,
@@ -57,6 +59,7 @@ export default function GestionRessource({
   function editer(fiche) {
     return (
       <Formulaire
+        avecCompte={!!groupe && !fiche}
         titre={fiche ? `Modifier — ${identifier(fiche)}` : libelles.ajouter}
         icone={icone}
         champs={champs}
@@ -69,7 +72,7 @@ export default function GestionRessource({
         }
         onSaved={() => {
           if (!fiche) setRecherche("");
-          actualiserApres(fiche ? "Modification enregistrée." : "Ajout enregistré.");
+          actualiserApres(fiche ? "Modification enregistrée." : groupe ? "Enseignant et compte utilisateur créés avec succès." : "Ajout enregistré.");
         }}
       />
     );
@@ -79,7 +82,10 @@ export default function GestionRessource({
     <ListeGestion
       liste={liste}
       libelles={libelles}
-      colonnes={colonnes}
+      colonnes={groupe ? [...colonnes, {
+        cle: "compte", titre: "Compte",
+        afficher: fiche => <Compte groupe={groupe} fiche={fiche} actualiser={actualiserApres} />,
+      }] : colonnes}
       identifier={identifier}
       rechercherDans={rechercherDans}
       recherche={recherche}
@@ -106,6 +112,7 @@ export default function GestionRessource({
       )}
       {action?.type === "suppression" && (
         <ConfirmationSuppression
+          pedagogique={!!groupe}
           libelle={identifier(action.fiche)}
           onClose={fermer}
           onDelete={(signal) => service.supprimer(action.fiche.id, signal)}

@@ -35,6 +35,11 @@
             <td role="cell" headers="col-email">
               <span class="sf-management-mobile-label" aria-hidden="true">Adresse email</span>
               <span th:text="${etudiant.email}"></span>
+              <div th:with="actif=${etudiant.compteActif}">
+                <span class="sf-badge sf-badge-info" th:text="${actif == null ? 'Aucun compte' : (actif ? 'Compte actif' : 'Compte inactif')}"></span>
+                <a class="sf-account-link" th:href="@{/etudiants/{id}/compte(id=${etudiant.id})}"
+                   th:text="${actif == null ? 'Créer un compte' : 'Gérer le compte'}"></a>
+              </div>
             </td>
             <td role="cell" headers="col-filiere">
               <span class="sf-management-mobile-label" aria-hidden="true">Filière</span>

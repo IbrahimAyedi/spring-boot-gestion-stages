@@ -15,7 +15,7 @@ export async function listerEtudiants(signal) {
 }
 
 export function supprimerEtudiant(id, signal) {
-  return apiDelete(`/api/etudiants/${encodeURIComponent(id)}`, { signal });
+  return apiDelete(`/api/etudiants/${encodeURIComponent(id)}?confirmer=true`, { signal });
 }
 
 export function ajouterEtudiant(donnees, signal) {

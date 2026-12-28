@@ -56,7 +56,7 @@
                 <svg width="17" height="17" th:replace="~{fragments/icons :: icon('plus')}"></svg>
                 <span>Nouveau stage</span>
               </a>
-              <a class="sf-btn sf-btn-secondary" href="/admin/">
+              <a class="sf-btn sf-btn-secondary" th:href="${csrUrl != null ? csrUrl : '/admin/'}">
                 <svg width="16" height="16" th:replace="~{fragments/icons :: icon('switch')}"></svg>
                 <span>Ouvrir l’admin React</span>
               </a>
@@ -78,9 +78,18 @@
 
         <div class="sf-hero-stage" aria-hidden="true">
           <div class="sf-hero-3d-wrap">
-            <img class="sf-hero-illustration"
-                 th:src="@{/images/stageflow-hero-3d.svg}"
-                 alt="" width="360" height="280">
+            <img th:if="${admin}"
+                 class="sf-hero-illustration"
+                 th:src="@{/images/illustrations/admin-overview.webp}"
+                 alt="" width="720" height="540" decoding="async">
+            <img th:if="${enseignant}"
+                 class="sf-hero-illustration"
+                 th:src="@{/images/illustrations/teacher-mentorship.webp}"
+                 alt="" width="720" height="540" decoding="async">
+            <img th:if="${etudiant}"
+                 class="sf-hero-illustration"
+                 th:src="@{/images/illustrations/student-progression.webp}"
+                 alt="" width="720" height="540" decoding="async">
 
             <div class="sf-float-chip chip-top">
               <svg th:replace="~{fragments/icons :: icon('check')}"></svg>

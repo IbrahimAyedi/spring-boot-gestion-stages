@@ -29,13 +29,7 @@
                           aria-describedby=${#fields.hasErrors('nom')} ? 'nom-error' : null">
             <p th:replace="~{fragments/management :: fieldError('nom')}"></p>
           </div>
-          <div class="sf-management-field">
-            <label for="email">Adresse email <span aria-hidden="true">*</span></label>
-            <input type="email" id="email" th:field="*{email}" maxlength="255" autocomplete="email" required
-                 th:attr="aria-invalid=${#fields.hasErrors('email')} ? 'true' : null,
-                          aria-describedby=${#fields.hasErrors('email')} ? 'email-error' : null">
-            <p th:replace="~{fragments/management :: fieldError('email')}"></p>
-          </div>
+
           <div class="sf-management-field">
             <label for="specialite">Spécialité</label>
             <input type="text" id="specialite" th:field="*{specialite}" maxlength="255"
@@ -43,6 +37,23 @@
                           aria-describedby=${#fields.hasErrors('specialite')} ? 'specialite-error' : null">
             <p th:replace="~{fragments/management :: fieldError('specialite')}"></p>
           </div>
+        </div>
+      </fieldset>
+      <fieldset class="sf-management-fieldset">
+        <legend th:text="${editId == null ? 'Accès à la plateforme' : 'Adresse email'}"></legend>
+        <div class="sf-management-form-grid">
+          <div class="sf-management-field">
+            <label for="email">Adresse email <span aria-hidden="true">*</span></label>
+            <input type="email" id="email" th:field="*{email}" th:maxlength="${editId == null ? 100 : 255}" autocomplete="email" required
+                 th:attr="aria-invalid=${#fields.hasErrors('email')} ? 'true' : null,
+                          aria-describedby=${#fields.hasErrors('email')} ? 'email-error' : null">
+            <p th:replace="~{fragments/management :: fieldError('email')}"></p>
+          </div>
+          <th:block th:if="${editId == null}">
+            <small>Cette adresse email sera utilisée comme identifiant de connexion.</small>
+            <div th:replace="~{fragments/management :: secrets}"></div>
+          </th:block>
+          <small th:unless="${editId == null}">Si votre identifiant correspond à cette adresse, il sera mis à jour.</small>
         </div>
       </fieldset>
       <div th:replace="~{fragments/management :: formActions(@{/enseignants})}"></div>
