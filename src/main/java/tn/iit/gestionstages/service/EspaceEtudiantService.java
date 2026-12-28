@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import tn.iit.gestionstages.entity.Etudiant;
-import tn.iit.gestionstages.controller.mvc.form.LivrableForm;
 import tn.iit.gestionstages.entity.EtapeStage;
 import tn.iit.gestionstages.entity.Livrable;
 import tn.iit.gestionstages.entity.Observation;
@@ -80,9 +79,9 @@ public class EspaceEtudiantService {
     public Livrable soumettreLivrable(
             String username,
             Long stageId,
-            LivrableForm form) {
+            LivrableService.LivrableDonnees donnees) {
         verrouillerStageEtudiant(username, stageId);
-        return livrableService.ajouterLivrable(stageId, form);
+        return livrableService.ajouterLivrable(stageId, donnees);
     }
 
     @Transactional

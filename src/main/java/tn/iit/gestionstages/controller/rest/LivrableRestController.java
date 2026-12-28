@@ -51,7 +51,7 @@ public class LivrableRestController {
     @PostMapping(LIVRABLES)
     public ResponseEntity<LivrableResponse> ajouter(@PathVariable Long stageId,
             @Valid @RequestBody LivrableRequest request) {
-        var resultat = livrables.ajouterLivrable(stageId, request.versFormulaire());
+        var resultat = livrables.ajouterLivrable(stageId, request.versDonnees());
         return ResponseEntity.created(URI.create("/api/stages/" + stageId + "/livrables/" + resultat.getId()))
                 .body(LivrableResponse.depuis(resultat));
     }
@@ -59,7 +59,7 @@ public class LivrableRestController {
     @PutMapping(LIVRABLES + "/{id}")
     public LivrableResponse modifier(@PathVariable Long stageId, @PathVariable Long id,
             @Valid @RequestBody LivrableRequest request) {
-        return LivrableResponse.depuis(livrables.modifierLivrable(stageId, id, request.versFormulaire()));
+        return LivrableResponse.depuis(livrables.modifierLivrable(stageId, id, request.versDonnees()));
     }
 
     @DeleteMapping(LIVRABLES + "/{id}")
@@ -71,7 +71,7 @@ public class LivrableRestController {
     @PostMapping("/api/etudiant/stages/{stageId}/livrables")
     public ResponseEntity<LivrableResponse> soumettre(@PathVariable Long stageId, Authentication utilisateur,
             @Valid @RequestBody LivrableRequest request) {
-        var livrable = espaceEtudiant.soumettreLivrable(utilisateur.getName(), stageId, request.versFormulaire());
+        var livrable = espaceEtudiant.soumettreLivrable(utilisateur.getName(), stageId, request.versDonnees());
         return ResponseEntity.created(URI.create("/api/stages/" + stageId + "/livrables/" + livrable.getId()))
                 .body(LivrableResponse.depuis(livrable));
     }

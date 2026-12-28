@@ -14,9 +14,11 @@ public class Livrable {
     private Long id;
 
     @NotBlank(message = "Le titre est obligatoire")
+    @Size(max = 255)
     @Column(nullable = false)
     private String titre;
 
+    @Size(max = 2000)
     @Column(length = 2000)
     private String description;
 

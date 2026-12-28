@@ -4,6 +4,7 @@ package tn.iit.gestionstages.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 @Entity
@@ -15,6 +16,7 @@ public class Reunion {
     private Long id;
 
     @NotBlank(message = "Le sujet est obligatoire")
+    @Size(max = 255, message = "Maximum 255 caractères")
     @Column(nullable = false)
     private String sujet;
 
@@ -22,6 +24,7 @@ public class Reunion {
     @Column(nullable = false)
     private LocalDateTime dateReunion;
 
+    @Size(max = 2000, message = "Maximum 2000 caractères")
     @Column(length = 2000)
     private String compteRendu;
 

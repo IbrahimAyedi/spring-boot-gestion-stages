@@ -33,18 +33,21 @@ public class EntrepriseService {
 
     // ===== LISTER =====
 
+    @Transactional(readOnly = true)
     public List<Entreprise> listerEntreprises() {
         return entrepriseRepository.findAll();
     }
 
     // ===== CHERCHER PAR ID =====
 
+    @Transactional(readOnly = true)
     public Optional<Entreprise> chercherEntreprise(Long id) {
         return entrepriseRepository.findById(id);
     }
 
     // ===== AJOUTER =====
 
+    @Transactional
     public Entreprise ajouterEntreprise(Entreprise entreprise) {
 
         validerChamps(entreprise);

@@ -17,7 +17,6 @@ import tn.iit.gestionstages.entity.Observation;
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
 
 import tn.iit.gestionstages.service.ObservationService;
-import tn.iit.gestionstages.service.StageService;
 import tn.iit.gestionstages.service.MesStagesService;
 
 @Controller
@@ -27,18 +26,18 @@ public class ObservationMvcController {
     // ===== DEPENDENCIES =====
 
     private final ObservationService observationService;
-    private final StageService stageService;
+    private final SuiviStageMvc suivi;
     private final MesStagesService mesStagesService;
 
     // ===== CONSTRUCTOR =====
 
     public ObservationMvcController(
             ObservationService observationService,
-            StageService stageService,
+            SuiviStageMvc suivi,
             MesStagesService mesStagesService) {
 
         this.observationService = observationService;
-        this.stageService = stageService;
+        this.suivi = suivi;
         this.mesStagesService = mesStagesService;
     }
 
@@ -54,25 +53,12 @@ public class ObservationMvcController {
             RedirectAttributes flash) {
 
         // Vérification des autorisations
-        mesStagesService.verifierAccesSuiviStage(
-                authentication,
-                stageId
-        );
-        ajouterNavigation(model, authentication);
-
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                    "erreur",
-                    "Stage introuvable"
-            );
-
-            return "redirect:" + returnUrl(authentication);
+        mesStagesService.verifierAccesSuiviStage(authentication, stageId);
+        if (!suivi.preparerVue(stageId, authentication, model, flash)) {
+            return "redirect:" + suivi.urlRetour(authentication);
         }
 
-        model.addAttribute(
-                "observations",
-                observationService.listerObservations(stageId)
-        );
+        model.addAttribute("observations", observationService.listerObservations(stageId));
 
         return "observations/list";
     }
@@ -88,19 +74,9 @@ public class ObservationMvcController {
             RedirectAttributes flash) {
 
         // Vérification avant ouverture du formulaire
-        mesStagesService.verifierAccesSuiviStage(
-                authentication,
-                stageId
-        );
-        ajouterNavigation(model, authentication);
-
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                    "erreur",
-                    "Stage introuvable"
-            );
-
-            return "redirect:" + returnUrl(authentication);
+        mesStagesService.verifierAccesSuiviStage(authentication, stageId);
+        if (!suivi.preparerVue(stageId, authentication, model, flash)) {
+            return "redirect:" + suivi.urlRetour(authentication);
         }
 
         ObservationForm form = new ObservationForm();
@@ -111,10 +87,7 @@ public class ObservationMvcController {
                         .withNano(0)
         );
 
-        model.addAttribute(
-                "observationForm",
-                form
-        );
+        model.addAttribute("observationForm", form);
 
         return "observations/form";
     }
@@ -133,19 +106,9 @@ public class ObservationMvcController {
             RedirectAttributes flash) {
 
         // Vérification avant toute écriture
-        mesStagesService.verifierAccesSuiviStage(
-                authentication,
-                stageId
-        );
-        ajouterNavigation(model, authentication);
-
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                    "erreur",
-                    "Stage introuvable"
-            );
-
-            return "redirect:" + returnUrl(authentication);
+        mesStagesService.verifierAccesSuiviStage(authentication, stageId);
+        if (!suivi.preparerVue(stageId, authentication, model, flash)) {
+            return "redirect:" + suivi.urlRetour(authentication);
         }
 
         if (errors.hasErrors()) {
@@ -160,25 +123,18 @@ public class ObservationMvcController {
                     toEntity(form)
             );
 
-            flash.addFlashAttribute(
-                    "succes",
-                    "Observation ajoutée avec succès"
-            );
+            flash.addFlashAttribute("succes", "Observation ajoutée avec succès");
 
-            return "redirect:/stages/"
-                    + stageId + "/observations";
+            return "redirect:/stages/" + stageId + "/observations";
 
         } catch (IllegalArgumentException ex) {
 
-            errors.reject(
-                    "business",
-                    ex.getMessage()
-            );
+            errors.reject("business", ex.getMessage());
 
             return "observations/form";
         } catch (ResourceNotFoundException ex) {
             flash.addFlashAttribute("erreur", ex.getMessage());
-            return "redirect:" + returnUrl(authentication);
+            return "redirect:" + suivi.urlRetour(authentication);
         }
     }
 
@@ -193,13 +149,7 @@ public class ObservationMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        ajouterNavigation(model, authentication);
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                    "erreur",
-                    "Stage introuvable"
-            );
-
+        if (!suivi.preparerVue(stageId, authentication, model, flash)) {
             return "redirect:/stages";
         }
 
@@ -211,10 +161,7 @@ public class ObservationMvcController {
                             id
                     );
 
-            model.addAttribute(
-                    "observationForm",
-                    toForm(observation)
-            );
+            model.addAttribute("observationForm", toForm(observation));
 
             model.addAttribute("editId", id);
 
@@ -222,13 +169,9 @@ public class ObservationMvcController {
 
         } catch (ResourceNotFoundException ex) {
 
-            flash.addFlashAttribute(
-                    "erreur",
-                    ex.getMessage()
-            );
+            flash.addFlashAttribute("erreur", ex.getMessage());
 
-            return "redirect:/stages/"
-                    + stageId + "/observations";
+            return "redirect:/stages/" + stageId + "/observations";
         }
     }
 
@@ -246,14 +189,7 @@ public class ObservationMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        ajouterNavigation(model, authentication);
-        if (!chargerStage(stageId, model)) {
-
-            flash.addFlashAttribute(
-                    "erreur",
-                    "Stage introuvable"
-            );
-
+        if (!suivi.preparerVue(stageId, authentication, model, flash)) {
             return "redirect:/stages";
         }
 
@@ -271,32 +207,21 @@ public class ObservationMvcController {
                     toEntity(form)
             );
 
-            flash.addFlashAttribute(
-                    "succes",
-                    "Observation modifiée avec succès"
-            );
+            flash.addFlashAttribute("succes", "Observation modifiée avec succès");
 
-            return "redirect:/stages/"
-                    + stageId + "/observations";
+            return "redirect:/stages/" + stageId + "/observations";
 
         } catch (IllegalArgumentException ex) {
 
-            errors.reject(
-                    "business",
-                    ex.getMessage()
-            );
+            errors.reject("business", ex.getMessage());
 
             return "observations/form";
 
         } catch (ResourceNotFoundException ex) {
 
-            flash.addFlashAttribute(
-                    "erreur",
-                    ex.getMessage()
-            );
+            flash.addFlashAttribute("erreur", ex.getMessage());
 
-            return "redirect:/stages/"
-                    + stageId + "/observations";
+            return "redirect:/stages/" + stageId + "/observations";
         }
     }
 
@@ -316,61 +241,14 @@ public class ObservationMvcController {
                     id
             );
 
-            flash.addFlashAttribute(
-                    "succes",
-                    "Observation supprimée avec succès"
-            );
+            flash.addFlashAttribute("succes", "Observation supprimée avec succès");
 
         } catch (ResourceNotFoundException ex) {
 
-            flash.addFlashAttribute(
-                    "erreur",
-                    ex.getMessage()
-            );
+            flash.addFlashAttribute("erreur", ex.getMessage());
         }
 
-        return "redirect:/stages/"
-                + stageId + "/observations";
-    }
-
-    // ===== CHARGER LE STAGE =====
-
-    private boolean chargerStage(
-            Long stageId,
-            Model model) {
-
-        var stage = stageService.chercherStage(stageId);
-
-        if (stage.isEmpty()) {
-            return false;
-        }
-
-        model.addAttribute(
-                "stage",
-                stage.get()
-        );
-
-        model.addAttribute(
-                "stageId",
-                stageId
-        );
-
-        return true;
-    }
-
-    private void ajouterNavigation(Model model, Authentication authentication) {
-        boolean admin = isAdmin(authentication);
-        model.addAttribute("admin", admin);
-        model.addAttribute("returnUrl", admin ? "/stages" : "/mes-stages");
-    }
-
-    private String returnUrl(Authentication authentication) {
-        return isAdmin(authentication) ? "/stages" : "/mes-stages";
-    }
-
-    private boolean isAdmin(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        return "redirect:/stages/" + stageId + "/observations";
     }
 
     // ===== FORM -> ENTITY =====
@@ -380,17 +258,11 @@ public class ObservationMvcController {
 
         Observation observation = new Observation();
 
-        observation.setContenu(
-                form.getContenu()
-        );
+        observation.setContenu(form.getContenu());
 
-        observation.setRecommandation(
-                form.getRecommandation()
-        );
+        observation.setRecommandation(form.getRecommandation());
 
-        observation.setDateObservation(
-                form.getDateObservation()
-        );
+        observation.setDateObservation(form.getDateObservation());
 
         return observation;
     }
@@ -402,17 +274,11 @@ public class ObservationMvcController {
 
         ObservationForm form = new ObservationForm();
 
-        form.setContenu(
-                observation.getContenu()
-        );
+        form.setContenu(observation.getContenu());
 
-        form.setRecommandation(
-                observation.getRecommandation()
-        );
+        form.setRecommandation(observation.getRecommandation());
 
-        form.setDateObservation(
-                observation.getDateObservation()
-        );
+        form.setDateObservation(observation.getDateObservation());
 
         return form;
     }

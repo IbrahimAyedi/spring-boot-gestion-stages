@@ -12,7 +12,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import tn.iit.gestionstages.controller.mvc.form.LivrableForm;
 import tn.iit.gestionstages.entity.Livrable;
 import tn.iit.gestionstages.service.LivrableService;
-import tn.iit.gestionstages.service.StageService;
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
 
 @Controller
@@ -20,14 +19,14 @@ import tn.iit.gestionstages.exception.ResourceNotFoundException;
 public class LivrableMvcController {
 
     private final LivrableService livrableService;
-    private final StageService stageService;
+    private final SuiviStageMvc suivi;
 
     public LivrableMvcController(
             LivrableService livrableService,
-            StageService stageService) {
+            SuiviStageMvc suivi) {
 
         this.livrableService = livrableService;
-        this.stageService = stageService;
+        this.suivi = suivi;
     }
 
     // ===== LISTE DES LIVRABLES =====
@@ -38,18 +37,11 @@ public class LivrableMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                "erreur", "Stage introuvable"
-            );
-
+        if (!suivi.chargerStage(stageId, model, flash)) {
             return "redirect:/stages";
         }
 
-        model.addAttribute(
-            "livrables",
-            livrableService.listerLivrables(stageId)
-        );
+        model.addAttribute("livrables", livrableService.listerLivrables(stageId));
 
         return "livrables/list";
     }
@@ -62,18 +54,11 @@ public class LivrableMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                "erreur", "Stage introuvable"
-            );
-
+        if (!suivi.chargerStage(stageId, model, flash)) {
             return "redirect:/stages";
         }
 
-        model.addAttribute(
-            "livrableForm",
-            new LivrableForm()
-        );
+        model.addAttribute("livrableForm", new LivrableForm());
 
         return "livrables/form";
     }
@@ -89,11 +74,7 @@ public class LivrableMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                "erreur", "Stage introuvable"
-            );
-
+        if (!suivi.chargerStage(stageId, model, flash)) {
             return "redirect:/stages";
         }
 
@@ -104,23 +85,16 @@ public class LivrableMvcController {
         try {
             livrableService.ajouterLivrable(
                 stageId,
-                form
+                toDonnees(form)
             );
 
-            flash.addFlashAttribute(
-                "succes",
-                "Livrable déposé avec succès"
-            );
+            flash.addFlashAttribute("succes", "Livrable déposé avec succès");
 
-            return "redirect:/stages/"
-                    + stageId + "/livrables";
+            return "redirect:/stages/" + stageId + "/livrables";
 
         } catch (IllegalArgumentException ex) {
 
-            errors.reject(
-                "business",
-                ex.getMessage()
-            );
+            errors.reject("business", ex.getMessage());
 
             return "livrables/form";
         }
@@ -135,11 +109,7 @@ public class LivrableMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                "erreur", "Stage introuvable"
-            );
-
+        if (!suivi.chargerStage(stageId, model, flash)) {
             return "redirect:/stages";
         }
 
@@ -150,10 +120,7 @@ public class LivrableMvcController {
                     id
                 );
 
-            model.addAttribute(
-                "livrableForm",
-                toForm(livrable)
-            );
+            model.addAttribute("livrableForm", toForm(livrable));
 
             model.addAttribute("editId", id);
 
@@ -161,13 +128,9 @@ public class LivrableMvcController {
 
         } catch (ResourceNotFoundException ex) {
 
-            flash.addFlashAttribute(
-                "erreur",
-                ex.getMessage()
-            );
+            flash.addFlashAttribute("erreur", ex.getMessage());
 
-            return "redirect:/stages/"
-                    + stageId + "/livrables";
+            return "redirect:/stages/" + stageId + "/livrables";
         }
     }
 
@@ -183,11 +146,7 @@ public class LivrableMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                "erreur", "Stage introuvable"
-            );
-
+        if (!suivi.chargerStage(stageId, model, flash)) {
             return "redirect:/stages";
         }
 
@@ -201,35 +160,24 @@ public class LivrableMvcController {
             livrableService.modifierLivrable(
                 stageId,
                 id,
-                form
+                toDonnees(form)
             );
 
-            flash.addFlashAttribute(
-                "succes",
-                "Livrable modifié avec succès"
-            );
+            flash.addFlashAttribute("succes", "Livrable modifié avec succès");
 
-            return "redirect:/stages/"
-                    + stageId + "/livrables";
+            return "redirect:/stages/" + stageId + "/livrables";
 
         } catch (IllegalArgumentException ex) {
 
-            errors.reject(
-                "business",
-                ex.getMessage()
-            );
+            errors.reject("business", ex.getMessage());
 
             return "livrables/form";
 
         } catch (ResourceNotFoundException ex) {
 
-            flash.addFlashAttribute(
-                "erreur",
-                ex.getMessage()
-            );
+            flash.addFlashAttribute("erreur", ex.getMessage());
 
-            return "redirect:/stages/"
-                    + stageId + "/livrables";
+            return "redirect:/stages/" + stageId + "/livrables";
         }
     }
 
@@ -247,39 +195,14 @@ public class LivrableMvcController {
                 id
             );
 
-            flash.addFlashAttribute(
-                "succes",
-                "Livrable supprimé avec succès"
-            );
+            flash.addFlashAttribute("succes", "Livrable supprimé avec succès");
 
         } catch (ResourceNotFoundException ex) {
 
-            flash.addFlashAttribute(
-                "erreur",
-                ex.getMessage()
-            );
+            flash.addFlashAttribute("erreur", ex.getMessage());
         }
 
-        return "redirect:/stages/"
-                + stageId + "/livrables";
-    }
-
-    // ===== CHARGER LE STAGE =====
-
-    private boolean chargerStage(
-            Long stageId,
-            Model model) {
-
-        var stage = stageService.chercherStage(stageId);
-
-        if (stage.isEmpty()) {
-            return false;
-        }
-
-        model.addAttribute("stage", stage.get());
-        model.addAttribute("stageId", stageId);
-
-        return true;
+        return "redirect:/stages/" + stageId + "/livrables";
     }
 
     // ===== ENTITY -> FORM =====
@@ -289,11 +212,17 @@ public class LivrableMvcController {
         LivrableForm form = new LivrableForm();
 
         form.setTitre(livrable.getTitre());
-        form.setDescription(
-            livrable.getDescription()
-        );
+        form.setDescription(livrable.getDescription());
         form.setLien(livrable.getLien());
 
         return form;
+    }
+
+    private LivrableService.LivrableDonnees toDonnees(LivrableForm form) {
+        return new LivrableService.LivrableDonnees(
+            form.getTitre(),
+            form.getDescription(),
+            form.getLien()
+        );
     }
 }

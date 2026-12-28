@@ -4,6 +4,7 @@ package tn.iit.gestionstages.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 @Entity
@@ -15,9 +16,11 @@ public class Observation {
     private Long id;
 
     @NotBlank(message = "Le contenu est obligatoire")
+    @Size(max = 2000)
     @Column(nullable = false, length = 2000)
     private String contenu;
 
+    @Size(max = 2000)
     @Column(length = 2000)
     private String recommandation;
 

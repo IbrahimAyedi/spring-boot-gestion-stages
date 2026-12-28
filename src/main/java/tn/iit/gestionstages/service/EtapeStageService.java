@@ -18,10 +18,12 @@ import tn.iit.gestionstages.repository.StageRepository;
 
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
 import tn.iit.gestionstages.exception.BusinessConflictException;
-import tn.iit.gestionstages.controller.mvc.form.EtapeStageForm;
 
 @Service
 public class EtapeStageService {
+
+    public record EtapeStageDonnees(String titre, String description, Integer ordre) {
+    }
 
     private final EtapeStageRepository etapeRepository;
     private final StageRepository stageRepository;
@@ -74,17 +76,17 @@ public class EtapeStageService {
     @Transactional
     public EtapeStage ajouterEtape(
             Long stageId,
-            EtapeStageForm form) {
+            EtapeStageDonnees donnees) {
 
-        valider(form);
+        valider(donnees);
 
         Stage stage = verrouillerStage(stageId);
 
-        verifierOrdre(stageId, form.getOrdre(), null);
+        verifierOrdre(stageId, donnees.ordre(), null);
 
         EtapeStage etape = new EtapeStage();
 
-        remplir(etape, form);
+        remplir(etape, donnees);
         etape.setStatut(StatutEtape.A_FAIRE);
         etape.setStage(stage);
 
@@ -94,13 +96,13 @@ public class EtapeStageService {
     // ===== MODIFIER =====
 
     @Transactional
-    public EtapeStage modifierDefinitionEtape(Long stageId, Long id, EtapeStageForm form) {
+    public EtapeStage modifierDefinitionEtape(Long stageId, Long id, EtapeStageDonnees donnees) {
         verrouillerStage(stageId);
         EtapeStage etape = chercherEtape(stageId, id);
-        valider(form);
-        verifierOrdre(stageId, form.getOrdre(), etape.getId());
+        valider(donnees);
+        verifierOrdre(stageId, donnees.ordre(), etape.getId());
 
-        remplir(etape, form);
+        remplir(etape, donnees);
 
         return etapeRepository.save(etape);
     }
@@ -151,23 +153,23 @@ public class EtapeStageService {
 
     private void remplir(
             EtapeStage etape,
-            EtapeStageForm form) {
+            EtapeStageDonnees donnees) {
 
-        etape.setTitre(form.getTitre().trim());
-        etape.setDescription(form.getDescription());
-        etape.setOrdre(form.getOrdre());
+        etape.setTitre(donnees.titre().trim());
+        etape.setDescription(donnees.description());
+        etape.setOrdre(donnees.ordre());
     }
 
     // ===== VALIDATION METIER =====
 
-    private void valider(EtapeStageForm form) {
+    private void valider(EtapeStageDonnees donnees) {
 
         // Vérifier titre et ordre
-        if (form == null
-                || form.getTitre() == null
-                || form.getTitre().isBlank()
-                || form.getOrdre() == null
-                || form.getOrdre() < 1) {
+        if (donnees == null
+                || donnees.titre() == null
+                || donnees.titre().isBlank()
+                || donnees.ordre() == null
+                || donnees.ordre() < 1) {
 
             throw new IllegalArgumentException(
                 "Titre et ordre valide sont obligatoires"
@@ -175,9 +177,9 @@ public class EtapeStageService {
         }
 
         // Vérifier la longueur des textes
-        if (form.getTitre().length() > 255
-                || (form.getDescription() != null
-                    && form.getDescription().length() > 2000)) {
+        if (donnees.titre().length() > 255
+                || (donnees.description() != null
+                    && donnees.description().length() > 2000)) {
 
             throw new IllegalArgumentException(
                 "Texte trop long"
