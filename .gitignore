@@ -44,7 +44,7 @@ target/
 !.env.example
 *.clixml
 *.vault
-.local-secrets/
+.local-secrets
 
 # Maven Wrapper
 !.mvn/wrapper/maven-wrapper.jar
@@ -71,3 +71,9 @@ target/
 *.pfx
 *.jks
 *.keystore
+
+# Local StageFlow credentials and build output
+.stageflow-demo-secrets
+node_modules/
+dist/
+*.dump.*
