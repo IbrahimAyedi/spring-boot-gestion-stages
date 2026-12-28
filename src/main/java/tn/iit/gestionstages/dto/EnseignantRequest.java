@@ -20,7 +20,15 @@ public record EnseignantRequest(
     String email,
 
     @Size(max = 255)
-    String specialite
-
+    String specialite,
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    String motDePasse,
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    String confirmationMotDePasse
 ) {
+    public EnseignantRequest {
+        email = CompteRequest.normaliser(email);
+    }
+
+    @Override public String toString() { return "EnseignantRequest"; }
 }

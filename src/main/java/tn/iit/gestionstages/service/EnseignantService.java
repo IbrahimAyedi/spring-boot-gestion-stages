@@ -36,17 +36,20 @@ public class EnseignantService {
     }
 
     // LISTER
+    @Transactional(readOnly = true)
     public List<Enseignant> listerEnseignants() {
         return enseignantRepository.findAll();
     }
 
     // CHERCHER PAR ID
+    @Transactional(readOnly = true)
     public Optional<Enseignant> chercherEnseignant(Long id) {
         return enseignantRepository.findById(id);
     }
 
     // AJOUTER
-    public Enseignant ajouterEnseignant(Enseignant enseignant) {
+    @Transactional
+    Enseignant ajouterEnseignant(Enseignant enseignant) {
 
         validerChamps(enseignant);
 
@@ -63,7 +66,7 @@ public class EnseignantService {
 
     // MODIFIER
     @Transactional
-    public Enseignant modifierEnseignant(
+    Enseignant modifierEnseignant(
             Long id,
             Enseignant donnees) {
 
@@ -103,7 +106,7 @@ public class EnseignantService {
 
     // SUPPRIMER
     @Transactional
-    public void supprimerEnseignant(Long id) {
+    void supprimerEnseignant(Long id) {
 
         Enseignant existant = enseignantRepository.findById(id)
                 .orElseThrow(() ->

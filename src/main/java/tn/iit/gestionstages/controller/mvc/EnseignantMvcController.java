@@ -11,6 +11,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import tn.iit.gestionstages.controller.mvc.form.EnseignantForm;
 import tn.iit.gestionstages.entity.Enseignant;
+import tn.iit.gestionstages.service.CompteService;
 import tn.iit.gestionstages.service.EnseignantService;
 
 import tn.iit.gestionstages.exception.BusinessConflictException;
@@ -21,10 +22,12 @@ import tn.iit.gestionstages.exception.ResourceNotFoundException;
 @RequestMapping("/enseignants")
 public class EnseignantMvcController {
 
+    private final CompteService comptes;
     private final EnseignantService enseignantService;
 
     public EnseignantMvcController(
-            EnseignantService enseignantService) {
+            EnseignantService enseignantService, CompteService comptes) {
+        this.comptes = comptes;
         this.enseignantService = enseignantService;
     }
 
@@ -61,6 +64,9 @@ public class EnseignantMvcController {
             @Valid @ModelAttribute("enseignantForm")
             EnseignantForm form,
             BindingResult errors,
+            Model model,
+            @RequestParam(required = false) String motDePasse,
+            @RequestParam(required = false) String confirmationMotDePasse,
             RedirectAttributes redirectAttributes) {
 
         if (errors.hasErrors()) {
@@ -68,24 +74,22 @@ public class EnseignantMvcController {
         }
 
         try {
-            enseignantService.ajouterEnseignant(
-                toEntity(form)
-            );
+            comptes.ajouterEnseignant(toEntity(form), motDePasse, confirmationMotDePasse);
 
             redirectAttributes.addFlashAttribute(
                 "succes",
-                "Enseignant ajouté avec succès"
+                "Enseignant et compte utilisateur créés avec succès."
             );
 
             return "redirect:/enseignants";
 
-        } catch (
-            DuplicateResourceException |
-            IllegalArgumentException ex
-        ) {
-            errors.reject("business", ex.getMessage());
-            return "enseignants/form";
+        } catch (CompteService.SecretInvalide ex) {
+            model.addAttribute("champSecret", ex.champ());
+            model.addAttribute("erreurSecret", ex.getMessage());
+        } catch (DuplicateResourceException | IllegalArgumentException ex) {
+            errors.rejectValue("email", "business", ex.getMessage());
         }
+        return "enseignants/form";
     }
 
     // ===== FORMULAIRE MODIFIER =====
@@ -136,7 +140,7 @@ public class EnseignantMvcController {
         }
 
         try {
-            enseignantService.modifierEnseignant(
+            comptes.modifierEnseignant(
                 id,
                 toEntity(form)
             );
@@ -171,10 +175,11 @@ public class EnseignantMvcController {
     @PostMapping("/{id}/supprimer")
     public String supprimer(
             @PathVariable Long id,
+            @RequestParam(defaultValue = "false") boolean confirmer,
             RedirectAttributes redirectAttributes) {
 
         try {
-            enseignantService.supprimerEnseignant(id);
+            comptes.supprimerEnseignant(id, confirmer);
 
             redirectAttributes.addFlashAttribute(
                 "succes",

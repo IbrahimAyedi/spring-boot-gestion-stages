@@ -57,7 +57,7 @@ public class EtudiantForm {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = tn.iit.gestionstages.dto.CompteRequest.normaliser(email);
     }
 
     public String getFiliere() {

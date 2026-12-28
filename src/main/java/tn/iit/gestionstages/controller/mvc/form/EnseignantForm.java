@@ -44,7 +44,7 @@ public class EnseignantForm {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = tn.iit.gestionstages.dto.CompteRequest.normaliser(email);
     }
 
     public String getSpecialite() {

@@ -26,7 +26,15 @@ public record EtudiantRequest(
     String email,
 
     @Size(max = 255, message = "La filière ne peut pas dépasser 255 caractères")
-    String filiere
-
+    String filiere,
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    String motDePasse,
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    String confirmationMotDePasse
 ) {
+    public EtudiantRequest {
+        email = CompteRequest.normaliser(email);
+    }
+
+    @Override public String toString() { return "EtudiantRequest"; }
 }

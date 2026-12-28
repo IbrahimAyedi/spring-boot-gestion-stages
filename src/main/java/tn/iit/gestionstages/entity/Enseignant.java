@@ -33,6 +33,13 @@ public class Enseignant {
     @Size(max = 255, message = "Maximum 255 caractères")
     private String specialite;
 
+    @org.hibernate.annotations.Formula("(select u.actif from utilisateurs u where u.enseignant_id = id)")
+    private Boolean compteActif;
+
+    public Boolean getCompteActif() {
+        return compteActif;
+    }
+
     public Enseignant() {
     }
 

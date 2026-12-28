@@ -14,23 +14,27 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import tn.iit.gestionstages.dto.EtudiantRequest;
 import tn.iit.gestionstages.dto.EtudiantResponse;
 import tn.iit.gestionstages.entity.Etudiant;
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
+import tn.iit.gestionstages.service.CompteService;
 import tn.iit.gestionstages.service.EtudiantService;
 
 @RestController
 @RequestMapping("/api/etudiants")
 public class EtudiantRestController {
 
+    private final CompteService comptes;
     private final EtudiantService etudiantService;
 
     // Dependency Injection
     public EtudiantRestController(
-            EtudiantService etudiantService) {
+            EtudiantService etudiantService, CompteService comptes) {
+        this.comptes = comptes;
 
         this.etudiantService = etudiantService;
     }
@@ -78,7 +82,7 @@ public class EtudiantRestController {
         Etudiant etudiant = toEntity(request);
 
         Etudiant etudiantEnregistre =
-                etudiantService.ajouterEtudiant(etudiant);
+                comptes.ajouterEtudiant(etudiant, request.motDePasse(), request.confirmationMotDePasse());
 
         URI location = URI.create(
                 "/api/etudiants/" + etudiantEnregistre.getId()
@@ -86,7 +90,7 @@ public class EtudiantRestController {
 
         return ResponseEntity
                 .created(location)
-                .body(toResponse(etudiantEnregistre));
+                .body(toResponse(etudiantEnregistre, true));
     }
 
     // =====================================
@@ -101,7 +105,7 @@ public class EtudiantRestController {
         Etudiant modifications = toEntity(request);
 
         Etudiant etudiantModifie =
-                etudiantService.modifierEtudiant(
+                comptes.modifierEtudiant(
                     id,
                     modifications
                 );
@@ -117,9 +121,10 @@ public class EtudiantRestController {
     // =====================================
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> supprimerEtudiant(
-            @PathVariable("id") Long id) {
+            @PathVariable("id") Long id,
+            @RequestParam(defaultValue = "false") boolean confirmer) {
 
-        etudiantService.supprimerEtudiant(id);
+        comptes.supprimerEtudiant(id, confirmer);
 
         return ResponseEntity.noContent().build();
     }
@@ -145,13 +150,17 @@ public class EtudiantRestController {
     // =====================================
     private EtudiantResponse toResponse(Etudiant etudiant) {
 
+        return toResponse(etudiant, etudiant.getCompteActif());
+    }
+
+    private EtudiantResponse toResponse(Etudiant etudiant, Boolean actif) {
         return new EtudiantResponse(
                 etudiant.getId(),
                 etudiant.getMatricule(),
                 etudiant.getNom(),
                 etudiant.getPrenom(),
                 etudiant.getEmail(),
-                etudiant.getFiliere()
+                etudiant.getFiliere(), actif
         );
     }
 }

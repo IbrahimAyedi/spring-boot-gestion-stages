@@ -2,6 +2,9 @@
 package tn.iit.gestionstages.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "etudiants")
@@ -11,19 +14,36 @@ public class Etudiant {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Le matricule est obligatoire")
+    @Size(max = 255, message = "Maximum 255 caractères")
     @Column(nullable = false, unique = true)
     private String matricule;
 
+    @NotBlank(message = "Le nom est obligatoire")
+    @Size(max = 255, message = "Maximum 255 caractères")
     @Column(nullable = false)
     private String nom;
 
+    @NotBlank(message = "Le prénom est obligatoire")
+    @Size(max = 255, message = "Maximum 255 caractères")
     @Column(nullable = false)
     private String prenom;
 
+    @NotBlank(message = "L'email est obligatoire")
+    @Email(message = "L'email est invalide")
+    @Size(max = 255, message = "Maximum 255 caractères")
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Size(max = 255, message = "Maximum 255 caractères")
     private String filiere;
+
+    @org.hibernate.annotations.Formula("(select u.actif from utilisateurs u where u.etudiant_id = id)")
+    private Boolean compteActif;
+
+    public Boolean getCompteActif() {
+        return compteActif;
+    }
 
     public Etudiant() {
     }
