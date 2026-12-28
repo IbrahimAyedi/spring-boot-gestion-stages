@@ -49,6 +49,7 @@ package "Application React (SPA sous /admin/)" {
     package "Utilitaires" {
         component "focus.js" as Focus
         component "formatters.js" as Formatters
+        component "preferences.js" as Preferences
     }
 
     package "Hooks React" {
@@ -85,9 +86,12 @@ App --> AuthSvc
 App --> ApiClient
 App --> AppConfig
 App --> Focus
+App --> Preferences
 Dialog --> Focus
 EcranSession --> AppConfig
+EcranSession --> Preferences
 ErreurUI --> AppConfig
+ErreurUI --> Preferences
 StagesPage --> AppConfig
 EnseignantsPage --> Formatters
 EtudiantsPage --> Formatters

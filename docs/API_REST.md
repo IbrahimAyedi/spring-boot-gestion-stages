@@ -2,18 +2,18 @@
 
 Spring Boot écoute en local sur `http://localhost:8081`. Les contrôleurs `controller/rest` exposent les routes JSON sous `/api`. Les contrôleurs `controller/mvc` rendent les pages Thymeleaf. Les deux interfaces utilisent les mêmes services métier, les mêmes repositories Spring Data JPA et la même base PostgreSQL. Les réponses REST utilisent des DTO qui définissent les champs transmis au navigateur.
 
-L’API compte **51 opérations explicites**, une par couple méthode et route. Ce total comprend les deux routes CSRF, les deux portails, les ressources administratives et les ressources de suivi. Les trois opérations de connexion et de déconnexion sont également décrites ci-dessous. Elles utilisent des pages HTML, des formulaires et des redirections.
+L’API compte **53 opérations explicites**, une par couple méthode et route. Ce total comprend les deux routes CSRF, les deux portails, les ressources administratives et les ressources de suivi. Les trois opérations de connexion et de déconnexion sont également décrites ci-dessous. Elles utilisent des pages HTML, des formulaires et des redirections.
 
 ## Session et protection CSRF
 
 | Méthode et route | Accès | Paramètres ou corps | Résultat |
 | --- | --- | --- | --- |
 | `GET /login` | Public | Aucun. Les indicateurs `?error` et `?logout` affichent un message. | `200` avec le formulaire HTML et son champ CSRF `_csrf`. |
-| `POST /login` | Public, avec CSRF | Formulaire `application/x-www-form-urlencoded` avec `username`, `password` et `_csrf`. | `302` vers `/dashboard` si la connexion réussit ou vers `/login?error` si elle échoue. `403` si le jeton CSRF est absent ou invalide. |
+| `POST /login` | Public, avec CSRF | Formulaire `application/x-www-form-urlencoded` avec `username`, `password` et `_csrf`. | Connexion réussie avec redirection vers `/dashboard` (`302` dans le test Tomcat direct, `303` observé sous Docker Compose). Si elle échoue, `302` vers `/login?error` dans le test Tomcat direct. `403` si le jeton CSRF est absent ou invalide. |
 | `GET /api/me` | `ADMIN`, `ENSEIGNANT`, `ETUDIANT` | Aucun. | `200` avec `SessionResponse` et `Cache-Control: no-store`. |
 | `GET /api/session/csrf` | `ADMIN`, `ENSEIGNANT`, `ETUDIANT` | Aucun. | `200` avec `CsrfResponse` et `Cache-Control: no-store`. |
-| `GET /api/csrf` | `ADMIN` | Aucun. Route utilisée par le module Étudiants existant. | `200` avec le même `CsrfResponse` et `Cache-Control: no-store`. |
-| `POST /logout` | Public dans la configuration, avec CSRF | Aucun corps JSON. Transmettre le jeton CSRF par son en-tête ou par le champ `_csrf` d’un formulaire. | `302` vers `/login?logout` avec invalidation de la session existante. `403` si le jeton CSRF est absent ou invalide. |
+| `GET /api/csrf` | `ADMIN` | Aucun. Route conservée pour compatibilité. | `200` avec le même `CsrfResponse` et `Cache-Control: no-store`. |
+| `POST /logout` | Public dans la configuration, avec CSRF | Aucun corps JSON. Transmettre le jeton CSRF par son en-tête ou par le champ `_csrf` d’un formulaire. | Invalidation de la session et redirection vers `/login?logout` (`302` dans le test Tomcat direct, `303` observé sous Docker Compose). `403` si le jeton CSRF est absent ou invalide. |
 
 `SessionResponse` contient deux chaînes toujours présentes. `username` est le nom de connexion issu de la session, limité à 100 caractères dans le compte utilisateur. `role` vaut `ADMIN`, `ENSEIGNANT` ou `ETUDIANT`. Spring Security refuse les comptes inactifs à la connexion. Le navigateur transmet le cookie de session `JSESSIONID` automatiquement. Les réponses JSON de session donnent l’identité et le rôle, et le cookie porte l’identifiant de session.
 
@@ -29,11 +29,16 @@ L’API compte **51 opérations explicites**, une par couple méthode et route. 
 
 Après la connexion, appeler `GET /api/me`, puis récupérer un jeton avec `GET /api/session/csrf` avant un `POST`, un `PUT` ou un `DELETE`. Envoyer le jeton dans l’en-tête indiqué, avec le cookie de la même session. Utiliser `Content-Type: application/json` pour les opérations qui attendent du JSON. Après une nouvelle connexion, récupérer un jeton associé à la nouvelle session. Pour la page de connexion elle-même, utiliser le jeton du formulaire Thymeleaf. Une lecture API anonyme reçoit un `401` JSON. Une lecture anonyme d’une page SSR protégée redirige vers `/login`.
 
-### Depuis React
+### Depuis React et modes de lancement
 
-En développement, Vite relaie `/api` vers `http://localhost:8081`. Ouvrir le formulaire à `http://localhost:8081/login`, se connecter, puis ouvrir React à `http://localhost:5173`. Garder le même nom d’hôte `localhost` sur les deux URL pour partager le cookie. Le proxy actuel couvre uniquement `/api`. Les pages `/login` et `/dashboard`, ainsi que la déconnexion `/logout`, se trouvent sur Spring Boot.
+Deux modes d’exécution sont pris en charge :
 
-Pour un déploiement de même origine, servir l’application React et les routes Spring Boot sous le même schéma, le même nom d’hôte et le même port. Les appels React utilisent alors des URL relatives et `credentials: "same-origin"`. Le lien vers l’interface Thymeleaf peut pointer vers `/dashboard`. La navigation dans React s’appuie sur le rôle renvoyé par `/api/me`, tandis que Spring Security contrôle les accès sur le serveur.
+1. **Développement local séparé (Windows natif)** : Spring Boot écoute sur `http://127.0.0.1:8081` (profil `local`) et le serveur de développement Vite écoute sur `http://127.0.0.1:5173`. Le proxy Vite ([`frontend/vite.config.js`](../frontend/vite.config.js)) relaie `/api`, `/logout`, `/css` et `/images` vers `http://127.0.0.1:8081`.
+   - Ouvrir `http://127.0.0.1:8081/login`, se connecter en `ADMIN`, puis utiliser le lien SSR vers React (`app.csr.url=http://127.0.0.1:5173/`) ou ouvrir directement `http://127.0.0.1:5173/`.
+   - **Cohérence d’hôte obligatoire** : utiliser systématiquement `127.0.0.1` (et non un mélange `localhost` / `127.0.0.1`), car les navigateurs isolent le cookie `JSESSIONID` et le jeton CSRF par nom d’hôte exact.
+2. **Déploiement intégré (Docker Compose + Nginx)** : Nginx écoute sur `http://127.0.0.1:8080` (origine unique), sert le build React sous `/admin/` (`app.csr.url=/admin/`) et relaie les routes SSR, `/api/**` et `/logout` vers le backend `backend:8081`.
+
+Dans les deux modes, les appels React utilisent des URL relatives et `credentials: "same-origin"`. Le lien vers l’interface Thymeleaf pointe vers `/dashboard` (via `appConfig.js`), et la navigation dans React s’appuie sur le rôle renvoyé par `/api/me` tandis que Spring Security contrôle chaque accès côté serveur.
 
 ## Conventions HTTP et JSON
 
@@ -46,6 +51,25 @@ Pour un déploiement de même origine, servir l’application React et les route
 ## Ressources administratives
 
 Toutes les opérations de cette section sont réservées à `ADMIN`.
+
+### Comptes pédagogiques
+
+Seul ADMIN administre les profils et comptes. Les requêtes d’écriture exigent la session et le jeton obtenu par `GET /api/session/csrf`. Les routes ci-dessous utilisent `{groupe}` pour `etudiants` ou `enseignants`. L’identifiant numérique est celui de la fiche.
+
+- `POST /api/{groupe}` crée ensemble la fiche et son compte actif. Ajouter aux champs de la fiche les chaînes obligatoires `motDePasse` et `confirmationMotDePasse`. Minimum 12 points de code, maximum 72 octets UTF-8, valeurs identiques et non blanches, espaces conservés. Le serveur fixe le rôle. L’adresse de connexion est normalisée en minuscules, sans espaces périphériques, et limitée à 100 caractères.
+- `GET`, `POST` et `PUT` des profils renvoient aussi `compteActif` qui vaut `true`, `false` ou `null` en l’absence de compte. Aucun secret ni hash dans les réponses.
+- `PUT /api/{groupe}/{id}` reçoit les seuls champs du profil. Il conserve le secret et synchronise le login uniquement si celui-ci correspondait exactement à l’ancienne adresse. Une adresse indépendante du login peut atteindre 255 caractères.
+- `DELETE /api/{groupe}/{id}?confirmer=true` supprime fiche et compte lié si aucune dépendance pédagogique ne les protège. Sans confirmation, une fiche avec compte renvoie `409`.
+- `POST /api/etudiants/{id}/compte` et `POST /api/enseignants/{id}/compte` acceptent un objet JSON contenant `action` et les champs indiqués ci-dessous. Leur réponse de succès est vide.
+
+| action | Autres champs | Statut |
+| --- | --- | --- |
+| `creer` | `email`, `motDePasse`, `confirmationMotDePasse` | 201 |
+| `reinitialiser` | `motDePasse`, `confirmationMotDePasse` | 204 |
+| `identifiant` | `email` de connexion uniquement | 204 |
+| `activer`, `desactiver` | Aucun | 204 |
+
+Les erreurs possibles sont 400 (validation), 401 (session absente), 403 (rôle ou CSRF), 404 (fiche ou compte absent) et 409 (doublon ou dépendance). Après validation de la transaction, les sessions existantes sont révoquées au changement de login, à la réinitialisation, à la désactivation et à la suppression. La prochaine requête impose une reconnexion.
 
 ### Étudiants
 
@@ -68,16 +92,16 @@ Toutes les opérations de cette section sont réservées à `ADMIN`.
 
 La création et la modification renvoient `400` si un champ dépasse la longueur autorisée. `EtudiantResponse` contient les mêmes champs, avec la même nullabilité, et un `id` entier généré par le serveur. Un matricule ou un email déjà utilisé produit un `409` lorsqu’il est détecté par le service. La modification et la suppression exigent un `id` strictement positif.
 
-La suppression renvoie `409` si un stage, un compte utilisateur ou une autre clé étrangère référence encore l’étudiant. Cette réponse couvre également un rattachement enregistré pendant la suppression. Le refus préserve l’étudiant et les données qui le référencent.
+La suppression renvoie `409` si un stage ou une autre dépendance pédagogique référence encore l’étudiant. Cette réponse couvre également un rattachement enregistré pendant la suppression. Le refus préserve l’étudiant et les données qui le référencent.
 
 ```json
-{"matricule":"001234","nom":"Diallo","prenom":"Amina","email":"amina@example.test","filiere":"Informatique"}
+{"matricule":"001234","nom":"Diallo","prenom":"Amina","email":"amina@example.test","filiere":"Informatique","motDePasse":"<saisie privée>","confirmationMotDePasse":"<même saisie>"}
 ```
 
-Après création, la réponse ajoute l’identifiant.
+Après création, la réponse ajoute l’identifiant et le statut du compte.
 
 ```json
-{"id":12,"matricule":"001234","nom":"Diallo","prenom":"Amina","email":"amina@example.test","filiere":"Informatique"}
+{"id":12,"compteActif":true,"matricule":"001234","nom":"Diallo","prenom":"Amina","email":"amina@example.test","filiere":"Informatique"}
 ```
 
 ### Enseignants
@@ -92,13 +116,13 @@ Après création, la réponse ajoute l’identifiant.
 
 `EnseignantRequest` contient `nom`, `prenom` et `email`, trois chaînes obligatoires non blanches de 255 caractères au maximum. `email` doit avoir le format d’une adresse email et être unique. `specialite` est une chaîne facultative de 255 caractères au maximum. `EnseignantResponse` reprend ces quatre champs et un `id` entier généré par le serveur.
 
-Un doublon d’email produit un `409`. La suppression d’un enseignant affecté à un stage ou associé à un compte utilisateur produit également un `409`.
+Un doublon d’email produit un `409`. La suppression d’un enseignant affecté à un stage produit également un `409`.
 
 ```json
-{"nom":"Salah","prenom":"Alex","email":"alex@example.test","specialite":"Génie logiciel"}
+{"nom":"Salah","prenom":"Alex","email":"alex@example.test","specialite":"Génie logiciel","motDePasse":"<saisie privée>","confirmationMotDePasse":"<même saisie>"}
 ```
 
-Les lectures de collection renvoient un tableau, par exemple `[{"id":7,"nom":"Salah","prenom":"Alex","email":"alex@example.test","specialite":"Génie logiciel"}]`.
+Les lectures de collection renvoient un tableau, par exemple `[{"id":7,"compteActif":true,"nom":"Salah","prenom":"Alex","email":"alex@example.test","specialite":"Génie logiciel"}]`.
 
 ### Entreprises
 

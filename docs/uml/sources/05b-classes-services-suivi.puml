@@ -34,7 +34,7 @@ package "tn.iit.gestionstages.service (Suivi & Portails)" {
         + chercherStageAccessible(username : String, stageId : Long) : Stage
         + verifierAccesStageEtudiant(username : String, stageId : Long) : void
         + consulterSuivi(username : String, stageId : Long) : SuiviStage
-        + soumettreLivrable(username : String, stageId : Long, form : LivrableForm) : Livrable
+        + soumettreLivrable(username : String, stageId : Long, donnees : LivrableDonnees) : Livrable
         + declarerAvancement(username : String, stageId : Long, etapeId : Long, commentaire : String) : EtapeStage
         - verrouillerStageEtudiant(username : String, stageId : Long) : void
         - etudiantAuthentifie(username : String) : Etudiant
@@ -61,11 +61,17 @@ package "tn.iit.gestionstages.service (Suivi & Portails)" {
     class EtapeStageService <<Service>> {
         + listerEtapes(stageId : Long) : List<EtapeStage>
         + chercherEtape(stageId : Long, id : Long) : EtapeStage
-        + ajouterEtape(stageId : Long, form : EtapeStageForm) : EtapeStage
-        + modifierDefinitionEtape(stageId : Long, id : Long, form : EtapeStageForm) : EtapeStage
+        + ajouterEtape(stageId : Long, donnees : EtapeStageDonnees) : EtapeStage
+        + modifierDefinitionEtape(stageId : Long, id : Long, donnees : EtapeStageDonnees) : EtapeStage
         + supprimerEtape(stageId : Long, id : Long) : void
         ~ declarerAvancement(stageId : Long, etapeId : Long, commentaire : String) : EtapeStage
         + validerEtape(username : String, stageId : Long, etapeId : Long) : EtapeStage
+    }
+
+    class "EtapeStageService.EtapeStageDonnees" as EtapeStageDonnees <<record>> {
+        + titre : String
+        + description : String
+        + ordre : Integer
     }
 
     class ReunionService <<Service>> {
@@ -88,21 +94,25 @@ package "tn.iit.gestionstages.service (Suivi & Portails)" {
     class LivrableService <<Service>> {
         + listerLivrables(stageId : Long) : List<Livrable>
         + chercherLivrable(stageId : Long, livrableId : Long) : Livrable
-        + ajouterLivrable(stageId : Long, form : LivrableForm) : Livrable
-        + modifierLivrable(stageId : Long, livrableId : Long, form : LivrableForm) : Livrable
+        + ajouterLivrable(stageId : Long, donnees : LivrableDonnees) : Livrable
+        + modifierLivrable(stageId : Long, livrableId : Long, donnees : LivrableDonnees) : Livrable
         + supprimerLivrable(stageId : Long, livrableId : Long) : void
+    }
+
+    class "LivrableService.LivrableDonnees" as LivrableDonnees <<record>> {
+        + titre : String
+        + description : String
+        + lien : String
     }
 }
 
-package "Dépendances Persistance & Formulaires" {
+package "Dépendances Persistance" {
     interface StageRepository
     interface UtilisateurRepository
     interface EtapeStageRepository
     interface ReunionRepository
     interface ObservationRepository
     interface LivrableRepository
-    class EtapeStageForm <<form>>
-    class LivrableForm <<form>>
 }
 
 hide StageRepository members
@@ -111,10 +121,10 @@ hide EtapeStageRepository members
 hide ReunionRepository members
 hide ObservationRepository members
 hide LivrableRepository members
-hide EtapeStageForm members
-hide LivrableForm members
 
 EspaceEtudiantService +-- SuiviStageRecord
+EtapeStageService +-- EtapeStageDonnees
+LivrableService +-- LivrableDonnees
 
 SuiviStageService --> MesStagesService : - mesStages
 SuiviStageService --> EspaceEtudiantService : - espaceEtudiant
@@ -128,12 +138,11 @@ EspaceEtudiantService --> StageRepository
 EspaceEtudiantService --> LivrableService
 EspaceEtudiantService --> EtapeStageService
 EspaceEtudiantService --> ObservationService
-EspaceEtudiantService ..> LivrableForm
+EspaceEtudiantService ..> LivrableDonnees
 
 EtapeStageService --> EtapeStageRepository
 EtapeStageService --> StageRepository
 EtapeStageService --> MesStagesService
-EtapeStageService ..> EtapeStageForm
 
 ReunionService --> ReunionRepository
 ReunionService --> StageRepository
@@ -145,7 +154,6 @@ ObservationService --> MesStagesService
 
 LivrableService --> LivrableRepository
 LivrableService --> StageRepository
-LivrableService ..> LivrableForm
 
 MesStagesService --> StageRepository
 MesStagesService --> UtilisateurRepository

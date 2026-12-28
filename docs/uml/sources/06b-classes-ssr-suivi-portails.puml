@@ -23,11 +23,19 @@ title Diagramme de classes — Couche SSR (Suivi pédagogique et portails)
 
 package "tn.iit.gestionstages.controller.mvc" {
 
+    class SuiviStageMvc <<Component>> {
+        + chargerStage(stageId : Long, model : Model, flash : RedirectAttributes) : boolean
+        + preparerVue(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : boolean
+        + urlRetour(authentication : Authentication) : String
+        + estAdmin(authentication : Authentication) : boolean
+    }
+
     class EtapeStageMvcController <<Controller>> {
         + liste(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
         + valider(stageId : Long, id : Long, authentication : Authentication, flash : RedirectAttributes) : String
         + nouveau(stageId : Long, model : Model, flash : RedirectAttributes) : String
         + ajouter(stageId : Long, form : EtapeStageForm, errors : BindingResult, model : Model, flash : RedirectAttributes) : String
+        + formulaireModification(stageId : Long, id : Long, model : Model, flash : RedirectAttributes) : String
         + modifier(stageId : Long, id : Long, form : EtapeStageForm, errors : BindingResult, model : Model, flash : RedirectAttributes) : String
         + supprimer(stageId : Long, id : Long, flash : RedirectAttributes) : String
     }
@@ -36,6 +44,7 @@ package "tn.iit.gestionstages.controller.mvc" {
         + liste(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
         + nouveau(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
         + ajouter(stageId : Long, form : ReunionForm, errors : BindingResult, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + formulaireModification(stageId : Long, id : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
         + modifier(stageId : Long, id : Long, form : ReunionForm, errors : BindingResult, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
         + supprimer(stageId : Long, id : Long, authentication : Authentication, flash : RedirectAttributes) : String
     }
@@ -44,6 +53,7 @@ package "tn.iit.gestionstages.controller.mvc" {
         + liste(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
         + nouveau(stageId : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
         + ajouter(stageId : Long, form : ObservationForm, errors : BindingResult, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
+        + formulaireModification(stageId : Long, id : Long, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
         + modifier(stageId : Long, id : Long, form : ObservationForm, errors : BindingResult, authentication : Authentication, model : Model, flash : RedirectAttributes) : String
         + supprimer(stageId : Long, id : Long, flash : RedirectAttributes) : String
     }
@@ -52,6 +62,7 @@ package "tn.iit.gestionstages.controller.mvc" {
         + liste(stageId : Long, model : Model, flash : RedirectAttributes) : String
         + nouveau(stageId : Long, model : Model, flash : RedirectAttributes) : String
         + ajouter(stageId : Long, form : LivrableForm, errors : BindingResult, model : Model, flash : RedirectAttributes) : String
+        + formulaireModification(stageId : Long, id : Long, model : Model, flash : RedirectAttributes) : String
         + modifier(stageId : Long, id : Long, form : LivrableForm, errors : BindingResult, model : Model, flash : RedirectAttributes) : String
         + supprimer(stageId : Long, id : Long, flash : RedirectAttributes) : String
     }
@@ -119,20 +130,21 @@ package "Vues Thymeleaf (templates/)" {
     artifact "etudiant/{mon-stage,stage-detail,livrable-form}.html" as V_EtuEspace
 }
 
+SuiviStageMvc --> StageService
 EtapeStageMvcController --> EtapeStageService
-EtapeStageMvcController --> StageService
+EtapeStageMvcController --> SuiviStageMvc
 EtapeStageMvcController --> MesStagesService
 
 ReunionMvcController --> ReunionService
-ReunionMvcController --> StageService
+ReunionMvcController --> SuiviStageMvc
 ReunionMvcController --> MesStagesService
 
 ObservationMvcController --> ObservationService
-ObservationMvcController --> StageService
+ObservationMvcController --> SuiviStageMvc
 ObservationMvcController --> MesStagesService
 
 LivrableMvcController --> LivrableService
-LivrableMvcController --> StageService
+LivrableMvcController --> SuiviStageMvc
 
 MesStagesMvcController --> MesStagesService
 EspaceEtudiantMvcController --> EspaceEtudiantService

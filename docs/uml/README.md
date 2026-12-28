@@ -4,18 +4,20 @@ Ces diagrammes décrivent l’application de gestion des stages et du suivi des 
 
 Les fichiers `sources/` sont éditables. Les rendus `svg/` sont recommandés pour le rapport et l’impression. Les fichiers `png/` sont générés en haute définition avec le paramètre PlantUML `dpi 300`. La taille du texte à l’impression dépend des dimensions choisies dans le rapport.
 
-## Inventaire du code
+## Inventaire du code avant la gestion automatique des comptes
+
+Ces vues décrivent le suivi pédagogique et la navigation. Pour les ajouts ultérieurs (CompteService, contrôleurs, formulaires et composants de gestion des comptes), consulter le [rapport technique](../RAPPORT_COMPTES_STAGEFLOW.md).
 
 | Ensemble | Décompte |
 | --- | --- |
 | Domaine | 9 entités JPA et 2 énumérations, dont `EtapeStage.StatutEtape` |
 | Persistance | 9 interfaces spécialisant `JpaRepository<Entité, Long>` |
 | Services | 13 classes, réparties entre 6 services administratifs, statistiques ou de sécurité et 7 services de suivi ou de portail |
-| SSR | 13 contrôleurs MVC et 8 formulaires |
+| SSR | 13 contrôleurs MVC, 1 composant de présentation (`SuiviStageMvc`), 1 `@ControllerAdvice` (`CsrNavigationAdvice`) et 8 formulaires |
 | REST | 11 contrôleurs et 51 couples méthode HTTP / chemin explicites, y compris les deux chemins de l’opération CSRF |
-| DTO | 18 records de premier niveau dans `dto`, 3 records imbriqués dans `StageResponse` et 2 records imbriqués dans leurs contrôleurs (`CsrfResponse`, `SessionResponse`). Le record `ApiError` est déclaré dans le gestionnaire d’exceptions. |
+| DTO | 18 records de premier niveau dans `dto`, 3 records imbriqués dans `StageResponse` et 2 records imbriqués dans leurs contrôleurs (`CsrfResponse`, `SessionResponse`). `ApiError` est déclaré dans `GlobalExceptionHandler` ; `EtapeStageDonnees` et `LivrableDonnees` sont déclarés dans leurs services respectifs. |
 | Configuration et exceptions | 5 classes dans `config` et 4 dans `exception`, dont `GlobalExceptionHandler` |
-| React | 29 modules représentés dans la vue 07c (17 composants JSX, 2 hooks, 2 utilitaires, 8 modules HTTP et de configuration) |
+| React | 30 modules représentés dans la vue 07c (17 composants JSX, 2 hooks, 3 utilitaires, 8 modules HTTP et de configuration) |
 | Déploiement | 3 services Compose, `frontend`, `backend` et `db` |
 
 ## Diagrammes et commentaires
@@ -34,7 +36,7 @@ Les fichiers `sources/` sont éditables. Les rendus `svg/` sont recommandés pou
 
 **Objectif.** Montrer les dépendances entre les neuf paquetages Java représentés et les deux interfaces. Les contrôleurs MVC préparent les pages Thymeleaf. React appelle l’API REST et partage la même logique métier et la même persistance que le SSR.
 
-**Choix de représentation.** Les flèches Java suivent les imports. `EtapeStageService`, `LivrableService`, `EspaceEtudiantService`, `EtapeStageRequest` et `LivrableRequest` réutilisent des types de `controller.mvc.form`. Les liens de rendu Thymeleaf et d’appel HTTP sont annotés.
+**Choix de représentation.** Les flèches Java suivent les imports. La couche métier (`service`) et les DTO (`dto`) sont découplés des formulaires MVC (`controller.mvc.form`) via des records de commande (`EtapeStageDonnees`, `LivrableDonnees`). Les liens de rendu Thymeleaf et d’appel HTTP sont annotés.
 
 ### 03 — Classes métier
 
@@ -80,7 +82,7 @@ Les fichiers `sources/` sont éditables. Les rendus `svg/` sont recommandés pou
 
 [Source PlantUML](sources/06b-classes-ssr-suivi-portails.puml) · [SVG](svg/06b-classes-ssr-suivi-portails.svg) · [PNG](png/06b-classes-ssr-suivi-portails.png)
 
-**Objectif.** Présenter les six contrôleurs de suivi et de portail et les quatre autres formulaires. Les pages du suivi sont reliées à leurs services, dont les services de résolution de l’enseignant et de l’étudiant.
+**Objectif.** Présenter les six contrôleurs de suivi et de portail et les quatre autres formulaires. Après les contrôles d’accès, `SuiviStageMvc` prépare le stage et la navigation pour les vues. Les pages du suivi sont reliées à leurs services, dont les services de résolution de l’enseignant et de l’étudiant.
 
 **Choix de représentation.** La séparation d’avec la vue 06 met en évidence les liens entre formulaires, contrôles d’affectation et vues propres à chaque espace. Les liens « rend » indiquent les familles de templates servies par chaque contrôleur.
 
@@ -106,7 +108,7 @@ Les fichiers `sources/` sont éditables. Les rendus `svg/` sont recommandés pou
 
 **Objectif.** Décrire l’interface React servie sous `/admin/`, depuis `App.jsx` et le contrôle de session jusqu’au tableau de bord et aux quatre écrans de gestion.
 
-**Choix de représentation.** La vue distingue les composants JSX, les hooks, la configuration et les services HTTP. Les formulaires réutilisent `ModalDialog.jsx`. Les utilitaires `focus.js` et `formatters.js` gèrent respectivement le focus et le formatage. `apiClient.js` met en commun les requêtes de même origine, la récupération du jeton pour les mutations et le traitement des réponses de sécurité. Les interfaces côté serveur représentent des points d’entrée HTTP. `POST /logout` relève de Spring Security.
+**Choix de représentation.** La vue distingue les composants JSX, les hooks, la configuration et les services HTTP. Les formulaires réutilisent `ModalDialog.jsx`. Les utilitaires `focus.js`, `formatters.js` et `preferences.js` gèrent respectivement le focus, le formatage et la synchronisation des préférences d’affichage. `apiClient.js` met en commun les requêtes de même origine, la récupération du jeton pour les mutations et le traitement des réponses de sécurité. Les interfaces côté serveur représentent des points d’entrée HTTP. `POST /logout` relève de Spring Security.
 
 ### 08 — Séquence SSR de consultation des stages affectés
 
