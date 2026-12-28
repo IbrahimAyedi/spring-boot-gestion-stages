@@ -45,12 +45,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import tn.iit.gestionstages.config.PostgresTestConfiguration;
-import tn.iit.gestionstages.controller.mvc.form.LivrableForm;
 import tn.iit.gestionstages.service.EspaceEtudiantService;
+import tn.iit.gestionstages.service.LivrableService;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(properties = {
-    "spring.jpa.hibernate.ddl-auto=create-drop",
+    "spring.jpa.hibernate.ddl-auto=update",
     "spring.jpa.open-in-view=false",
     "spring.sql.init.mode=never"
 })
@@ -110,8 +110,9 @@ class SuiviRestPostgresTest {
     @AfterEach
     void retirerFixtures() {
         jdbc.execute("""
-            truncate etapes_stage, reunions, observations, livrables, stages, utilisateurs,
-                     etudiants, enseignants, entreprises restart identity
+            delete from etapes_stage; delete from livrables; delete from observations;
+            delete from reunions; delete from stages; delete from utilisateurs;
+            delete from etudiants; delete from enseignants; delete from entreprises;
             """);
     }
 
@@ -392,9 +393,7 @@ class SuiviRestPostgresTest {
     @Test
     void unDepotEnCoursEmpecheLaReaffectationDuStage() throws Exception {
         var admin = connexion(ADMIN);
-        var livrable = new LivrableForm();
-        livrable.setTitre("Rapport concurrent");
-        livrable.setDescription("Texte du titulaire initial");
+        var livrable = new LivrableService.LivrableDonnees("Rapport concurrent", "Texte du titulaire initial", null);
         erreur(pendantTransaction(() -> espaceEtudiantService.soumettreLivrable(ETUDIANT, 101L, livrable),
                 () -> mutation(put(STAGE), admin, affectation(102))), 409);
 

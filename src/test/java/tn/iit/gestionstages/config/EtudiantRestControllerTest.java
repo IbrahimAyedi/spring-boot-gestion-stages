@@ -56,15 +56,18 @@ import tn.iit.gestionstages.service.EtudiantService;
 class EtudiantRestControllerTest {
     private static final String USERNAME = "csr-test-admin";
     private static final String VALID_PASSWORD = UUID.randomUUID().toString();
+    private static final String SECRET_CREATION = UUID.randomUUID().toString();
     private static final String VALID_ETUDIANT = """
             {
               "matricule": "241508",
+              "motDePasse": "%1$s",
+              "confirmationMotDePasse": "%1$s",
               "nom": "Test",
               "prenom": "Etudiant",
               "email": "csr-test@example.test",
               "filiere": "Informatique"
             }
-            """;
+            """.formatted(SECRET_CREATION);
 
     @Autowired
     private MockMvc mvc;
@@ -72,6 +75,7 @@ class EtudiantRestControllerTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @MockitoBean private tn.iit.gestionstages.service.CompteService comptes;
     @MockitoBean
     private UtilisateurRepository utilisateurs;
 
@@ -91,7 +95,7 @@ class EtudiantRestControllerTest {
         CsrfValues response = lireValeursCsrf(result.getResponse().getContentAsString());
         assertThat(response.headerName()).isNotBlank();
         assertThat(response.token()).isNotBlank();
-        verifyNoInteractions(etudiantService);
+        verifyNoInteractions(etudiantService, comptes);
     }
 
     @ParameterizedTest
@@ -106,7 +110,7 @@ class EtudiantRestControllerTest {
                 .andExpect(jsonPath("$.message").isNotEmpty())
                 .andExpect(jsonPath("$.timestamp").exists());
 
-        verifyNoInteractions(etudiantService);
+        verifyNoInteractions(etudiantService, comptes);
     }
 
     @Test
@@ -139,7 +143,7 @@ class EtudiantRestControllerTest {
         mvc.perform(post("/api/etudiants").contentType(MediaType.APPLICATION_JSON).content(VALID_ETUDIANT))
                 .andExpect(status().isForbidden());
 
-        verifyNoInteractions(etudiantService);
+        verifyNoInteractions(etudiantService, comptes);
     }
 
     @ParameterizedTest
@@ -147,12 +151,12 @@ class EtudiantRestControllerTest {
     void adminPeutCreerEtModifierUnMatriculeValide(String matricule) throws Exception {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
-        when(etudiantService.ajouterEtudiant(any(Etudiant.class))).thenAnswer(invocation -> {
+        when(comptes.ajouterEtudiant(any(Etudiant.class), any(), any())).thenAnswer(invocation -> {
             Etudiant etudiant = invocation.getArgument(0);
             etudiant.setId(41L);
             return etudiant;
         });
-        when(etudiantService.modifierEtudiant(eq(41L), any(Etudiant.class)))
+        when(comptes.modifierEtudiant(eq(41L), any(Etudiant.class)))
                 .thenAnswer(invocation -> {
                     Etudiant etudiant = invocation.getArgument(1);
                     etudiant.setId(41L);
@@ -199,7 +203,7 @@ class EtudiantRestControllerTest {
                     .andExpect(jsonPath("$.message").value(message));
         }
 
-        verifyNoInteractions(etudiantService);
+        verifyNoInteractions(etudiantService, comptes);
     }
 
     @ParameterizedTest
@@ -218,7 +222,7 @@ class EtudiantRestControllerTest {
                 .andExpect(view().name("etudiants/form"))
                 .andExpect(model().attributeHasFieldErrorCode("etudiantForm", "matricule", "Pattern"));
 
-        verifyNoInteractions(etudiantService);
+        verifyNoInteractions(etudiantService, comptes);
     }
 
     @Test
@@ -236,7 +240,7 @@ class EtudiantRestControllerTest {
                         .content(VALID_ETUDIANT))
                 .andExpect(status().isForbidden());
 
-        verifyNoInteractions(etudiantService);
+        verifyNoInteractions(etudiantService, comptes);
     }
 
     @Test
@@ -251,7 +255,7 @@ class EtudiantRestControllerTest {
                         .content(VALID_ETUDIANT))
                 .andExpect(status().isForbidden());
 
-        verifyNoInteractions(etudiantService);
+        verifyNoInteractions(etudiantService, comptes);
     }
 
     @Test
@@ -276,7 +280,7 @@ class EtudiantRestControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").isNotEmpty());
 
-        verifyNoInteractions(etudiantService);
+        verifyNoInteractions(etudiantService, comptes);
     }
 
     @Test
@@ -299,14 +303,14 @@ class EtudiantRestControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("email")));
 
-        verifyNoInteractions(etudiantService);
+        verifyNoInteractions(etudiantService, comptes);
     }
 
     @Test
     void retourne409PourUnEtudiantEnDoublon() throws Exception {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
-        when(etudiantService.ajouterEtudiant(any(Etudiant.class)))
+        when(comptes.ajouterEtudiant(any(Etudiant.class), any(), any()))
                 .thenThrow(new DuplicateResourceException("Ce matricule existe déjà"));
 
         mvc.perform(post("/api/etudiants")
@@ -317,7 +321,7 @@ class EtudiantRestControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Ce matricule existe déjà"));
 
-        verify(etudiantService).ajouterEtudiant(any(Etudiant.class));
+        verify(comptes).ajouterEtudiant(any(Etudiant.class), any(), any());
     }
 
     @ParameterizedTest
@@ -325,7 +329,7 @@ class EtudiantRestControllerTest {
     void putRetourne409PourUnDoublon(String message) throws Exception {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
-        when(etudiantService.modifierEtudiant(eq(41L), any(Etudiant.class)))
+        when(comptes.modifierEtudiant(eq(41L), any(Etudiant.class)))
                 .thenThrow(new DuplicateResourceException(message));
 
         mvc.perform(putJsonAvecCsrf(session, csrf, VALID_ETUDIANT))
@@ -338,7 +342,7 @@ class EtudiantRestControllerTest {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
         String message = "Étudiant introuvable avec l'ID : 41";
-        when(etudiantService.modifierEtudiant(eq(41L), any(Etudiant.class)))
+        when(comptes.modifierEtudiant(eq(41L), any(Etudiant.class)))
                 .thenThrow(new ResourceNotFoundException(message));
 
         mvc.perform(putJsonAvecCsrf(session, csrf, VALID_ETUDIANT))
@@ -368,7 +372,7 @@ class EtudiantRestControllerTest {
         mvc.perform(avecCsrf(put("/api/etudiants/41"), session))
                 .andExpect(status().isForbidden());
 
-        verifyNoInteractions(etudiantService);
+        verifyNoInteractions(etudiantService, comptes);
     }
 
     private MockHttpServletRequestBuilder avecCsrf(

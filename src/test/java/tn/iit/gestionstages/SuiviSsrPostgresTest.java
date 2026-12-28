@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tn.iit.gestionstages.config.PostgresTestConfiguration;
 
 @SpringBootTest(properties = {
-    "spring.jpa.hibernate.ddl-auto=create-drop",
+    "spring.jpa.hibernate.ddl-auto=update",
     "spring.jpa.open-in-view=false",
     "spring.sql.init.mode=never"
 })

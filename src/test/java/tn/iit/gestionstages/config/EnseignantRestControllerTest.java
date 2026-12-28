@@ -58,14 +58,17 @@ class EnseignantRestControllerTest {
 
     private static final String USERNAME = "rest-enseignant-admin";
     private static final String VALID_PASSWORD = UUID.randomUUID().toString();
+    private static final String SECRET_CREATION = UUID.randomUUID().toString();
     private static final String VALID_ENSEIGNANT = """
             {
+              "motDePasse": "%1$s",
+              "confirmationMotDePasse": "%1$s",
               "nom": "Trabelsi",
               "prenom": "Sami",
               "email": "sami.trabelsi@example.test",
               "specialite": "Génie Logiciel"
             }
-            """;
+            """.formatted(SECRET_CREATION);
 
     @Autowired
     private MockMvc mvc;
@@ -73,6 +76,7 @@ class EnseignantRestControllerTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @MockitoBean private tn.iit.gestionstages.service.CompteService comptes;
     @MockitoBean
     private UtilisateurRepository utilisateurs;
 
@@ -91,7 +95,7 @@ class EnseignantRestControllerTest {
                 .andExpect(jsonPath("$.message").isNotEmpty())
                 .andExpect(jsonPath("$.timestamp").exists());
 
-        verifyNoInteractions(enseignantService);
+        verifyNoInteractions(enseignantService, comptes);
     }
 
     @Test
@@ -145,7 +149,7 @@ class EnseignantRestControllerTest {
     void adminPeutCreerUnEnseignantValide() throws Exception {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
-        when(enseignantService.ajouterEnseignant(any(Enseignant.class))).thenAnswer(invocation -> {
+        when(comptes.ajouterEnseignant(any(Enseignant.class), any(), any())).thenAnswer(invocation -> {
             Enseignant enseignant = invocation.getArgument(0);
             enseignant.setId(15L);
             return enseignant;
@@ -164,7 +168,7 @@ class EnseignantRestControllerTest {
                 .andExpect(jsonPath("$.email").value("sami.trabelsi@example.test"))
                 .andExpect(jsonPath("$.specialite").value("Génie Logiciel"));
 
-        verify(enseignantService).ajouterEnseignant(any(Enseignant.class));
+        verify(comptes).ajouterEnseignant(any(Enseignant.class), any(), any());
     }
 
     @Test
@@ -199,7 +203,7 @@ class EnseignantRestControllerTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("email")));
 
-        verifyNoInteractions(enseignantService);
+        verifyNoInteractions(enseignantService, comptes);
     }
 
     @Test
@@ -217,14 +221,14 @@ class EnseignantRestControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("specialite")));
         }
-        verifyNoInteractions(enseignantService);
+        verifyNoInteractions(enseignantService, comptes);
     }
 
     @Test
     void postRetourne409PourEmailEnDoublon() throws Exception {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
-        when(enseignantService.ajouterEnseignant(any(Enseignant.class)))
+        when(comptes.ajouterEnseignant(any(Enseignant.class), any(), any()))
                 .thenThrow(new DuplicateResourceException("Cet email est déjà utilisé"));
 
         mvc.perform(post("/api/enseignants")
@@ -241,7 +245,7 @@ class EnseignantRestControllerTest {
     void adminPeutModifierUnEnseignantValide() throws Exception {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
-        when(enseignantService.modifierEnseignant(eq(12L), any(Enseignant.class))).thenAnswer(invocation -> {
+        when(comptes.modifierEnseignant(eq(12L), any(Enseignant.class))).thenAnswer(invocation -> {
             Enseignant enseignant = invocation.getArgument(1);
             enseignant.setId(12L);
             return enseignant;
@@ -259,7 +263,7 @@ class EnseignantRestControllerTest {
                 .andExpect(jsonPath("$.email").value("sami.trabelsi@example.test"))
                 .andExpect(jsonPath("$.specialite").value("Génie Logiciel"));
 
-        verify(enseignantService).modifierEnseignant(eq(12L), any(Enseignant.class));
+        verify(comptes).modifierEnseignant(eq(12L), any(Enseignant.class));
     }
 
     @Test
@@ -277,14 +281,14 @@ class EnseignantRestControllerTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("email")));
 
-        verifyNoInteractions(enseignantService);
+        verifyNoInteractions(enseignantService, comptes);
     }
 
     @Test
     void putRetourne404PourUnEnseignantInexistant() throws Exception {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
-        when(enseignantService.modifierEnseignant(eq(99L), any(Enseignant.class)))
+        when(comptes.modifierEnseignant(eq(99L), any(Enseignant.class)))
                 .thenThrow(new ResourceNotFoundException("Enseignant introuvable"));
 
         mvc.perform(put("/api/enseignants/99")
@@ -301,7 +305,7 @@ class EnseignantRestControllerTest {
     void putRetourne409PourEmailEnDoublon() throws Exception {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
-        when(enseignantService.modifierEnseignant(eq(12L), any(Enseignant.class)))
+        when(comptes.modifierEnseignant(eq(12L), any(Enseignant.class)))
                 .thenThrow(new DuplicateResourceException("Cet email est déjà utilisé"));
 
         mvc.perform(put("/api/enseignants/12")
@@ -318,7 +322,7 @@ class EnseignantRestControllerTest {
     void adminPeutSupprimerUnEnseignantSansRelations() throws Exception {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
-        doNothing().when(enseignantService).supprimerEnseignant(12L);
+        doNothing().when(comptes).supprimerEnseignant(12L, false);
 
         mvc.perform(delete("/api/enseignants/12")
                         .session(session)
@@ -326,7 +330,7 @@ class EnseignantRestControllerTest {
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
-        verify(enseignantService).supprimerEnseignant(12L);
+        verify(comptes).supprimerEnseignant(12L, false);
     }
 
     @Test
@@ -334,7 +338,7 @@ class EnseignantRestControllerTest {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
         doThrow(new ResourceNotFoundException("Enseignant introuvable"))
-                .when(enseignantService).supprimerEnseignant(99L);
+                .when(comptes).supprimerEnseignant(99L, false);
 
         mvc.perform(delete("/api/enseignants/99")
                         .session(session)
@@ -353,7 +357,7 @@ class EnseignantRestControllerTest {
         MockHttpSession session = ouvrirSession(RoleUtilisateur.ADMIN);
         CsrfValues csrf = obtenirJetonCsrf(session);
         doThrow(new BusinessConflictException(message))
-                .when(enseignantService).supprimerEnseignant(12L);
+                .when(comptes).supprimerEnseignant(12L, false);
 
         mvc.perform(delete("/api/enseignants/12")
                         .session(session)
@@ -391,7 +395,7 @@ class EnseignantRestControllerTest {
                         .content(VALID_ENSEIGNANT))
                 .andExpect(status().isForbidden());
 
-        verifyNoInteractions(enseignantService);
+        verifyNoInteractions(enseignantService, comptes);
     }
 
     @ParameterizedTest
@@ -412,7 +416,7 @@ class EnseignantRestControllerTest {
         mvc.perform(avecCsrf(delete("/api/enseignants/12"), session))
                 .andExpect(status().isForbidden());
 
-        verifyNoInteractions(enseignantService);
+        verifyNoInteractions(enseignantService, comptes);
     }
 
     private Enseignant creerEnseignant(Long id, String nom, String prenom, String email, String specialite) {

@@ -371,4 +371,17 @@ class EtudiantServiceTest {
         verify(repository, never())
                 .delete(any(Etudiant.class));
     }
+
+    @Test
+    void testRefuseChampDepassant255Caracteres() {
+        Etudiant etudiant = createEtudiant();
+        etudiant.setNom("x".repeat(256));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.ajouterEtudiant(etudiant)
+        );
+
+        verify(repository, never()).save(any(Etudiant.class));
+    }
 }

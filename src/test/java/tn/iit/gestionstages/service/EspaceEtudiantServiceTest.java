@@ -15,7 +15,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 
-import tn.iit.gestionstages.controller.mvc.form.LivrableForm;
 import tn.iit.gestionstages.entity.Etudiant;
 import tn.iit.gestionstages.entity.Livrable;
 import tn.iit.gestionstages.entity.RoleUtilisateur;
@@ -45,26 +44,24 @@ class EspaceEtudiantServiceTest {
     @Test
     void submitsOnlyAfterLoadingTheAuthenticatedStudentsOwnedStage() {
         Utilisateur utilisateur = activeStudent();
-        LivrableForm form = new LivrableForm();
-        form.setTitre("Rapport");
-        form.setDescription("Final report");
+        var donnees = new LivrableService.LivrableDonnees("Rapport", "Final report", null);
         Livrable livrable = new Livrable();
 
         when(utilisateurRepository.findByUsername(USERNAME))
                 .thenReturn(Optional.of(utilisateur));
         when(stageRepository.verrouillerStageEtudiant(STAGE_ID, STUDENT_ID))
                 .thenReturn(Optional.of(stage()));
-        when(livrableService.ajouterLivrable(STAGE_ID, form))
+        when(livrableService.ajouterLivrable(STAGE_ID, donnees))
                 .thenReturn(livrable);
 
         assertSame(
                 livrable,
-                espaceEtudiantService.soumettreLivrable(USERNAME, STAGE_ID, form));
+                espaceEtudiantService.soumettreLivrable(USERNAME, STAGE_ID, donnees));
 
         var order = inOrder(utilisateurRepository, stageRepository, livrableService);
         order.verify(utilisateurRepository).findByUsername(USERNAME);
         order.verify(stageRepository).verrouillerStageEtudiant(STAGE_ID, STUDENT_ID);
-        order.verify(livrableService).ajouterLivrable(STAGE_ID, form);
+        order.verify(livrableService).ajouterLivrable(STAGE_ID, donnees);
     }
 
     @Test
@@ -79,7 +76,7 @@ class EspaceEtudiantServiceTest {
                 () -> espaceEtudiantService.soumettreLivrable(
                         USERNAME,
                         STAGE_ID,
-                        new LivrableForm()));
+                        new LivrableService.LivrableDonnees("Rapport", "Texte", null)));
 
         verifyNoInteractions(livrableService);
     }
