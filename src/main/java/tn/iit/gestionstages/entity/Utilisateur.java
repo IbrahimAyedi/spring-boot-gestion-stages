@@ -65,6 +65,7 @@ public class Utilisateur {
         this.username = username;
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public String getPasswordHash() {
         return passwordHash;
     }

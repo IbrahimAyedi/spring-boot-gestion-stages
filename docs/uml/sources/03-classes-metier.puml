@@ -27,11 +27,11 @@ package "tn.iit.gestionstages.entity" {
 
     class Etudiant <<Entity>> {
         - id : Long {id}
-        - matricule : String {not null, unique}
-        - nom : String {not null}
-        - prenom : String {not null}
-        - email : String {not null, unique}
-        - filiere : String
+        - matricule : String {not null, unique, max. 255}
+        - nom : String {not null, max. 255}
+        - prenom : String {not null, max. 255}
+        - email : String {not null, unique, max. 255}
+        - filiere : String {max. 255}
     }
 
     class Enseignant <<Entity>> {
@@ -60,7 +60,7 @@ package "tn.iit.gestionstages.entity" {
 
     class EtapeStage <<Entity>> {
         - id : Long {id}
-        - titre : String {not null}
+        - titre : String {not null, max. 255}
         - description : String {max. 2000}
         - ordre : Integer {not null}
         - statut : StatutEtape = A_FAIRE {not null}
@@ -82,7 +82,7 @@ package "tn.iit.gestionstages.entity" {
 
     class Reunion <<Entity>> {
         - id : Long {id}
-        - sujet : String {not null}
+        - sujet : String {not null, max. 255}
         - dateReunion : LocalDateTime {not null}
         - compteRendu : String {max. 2000}
     }
@@ -96,7 +96,7 @@ package "tn.iit.gestionstages.entity" {
 
     class Livrable <<Entity>> {
         - id : Long {id}
-        - titre : String {not null}
+        - titre : String {not null, max. 255}
         - description : String {max. 2000}
         - lien : String {max. 1000}
         - dateDepot : LocalDateTime {not null}

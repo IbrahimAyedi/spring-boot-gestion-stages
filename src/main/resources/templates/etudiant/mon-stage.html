@@ -8,7 +8,9 @@
 
     <section class="sf-card sf-empty sf-management-empty sf-portal-empty sf-reveal sf-delay-1"
              th:if="${#lists.isEmpty(stages)}">
-      <span class="sf-page-head-icon"><svg th:replace="~{fragments/icons :: icon('stages')}"></svg></span>
+      <img class="sf-empty-illustration"
+           th:src="@{/images/illustrations/empty-stages.svg}"
+           alt="" width="240" height="180" loading="lazy" decoding="async">
       <h2>Aucun stage ne vous est attribué pour le moment.</h2>
       <p>Votre sujet et votre suivi pédagogique seront disponibles ici dès qu’un stage vous sera affecté.</p>
       <a th:replace="~{fragments/management :: actionLink(@{/dashboard}, 'Retour au tableau de bord', 'dashboard', 'secondary')}"></a>
@@ -21,7 +23,11 @@
           <h2 th:text="${stage.sujet}"></h2>
           <a th:replace="~{fragments/management :: actionLink(@{/mon-stage/{id}(id=${stage.id})}, 'Consulter le suivi', 'arrow-right', 'primary')}"></a>
         </div>
-        <img class="sf-portal-art" th:src="@{/images/stageflow-hero-3d.svg}" width="320" height="240" alt="">
+        <div class="sf-portal-art-frame" aria-hidden="true">
+          <img class="sf-portal-art"
+               th:src="@{/images/illustrations/student-progression.webp}"
+               width="720" height="540" loading="lazy" decoding="async" alt="">
+        </div>
       </div>
       <dl th:replace="~{fragments/portals :: stageFacts(${stage})}"></dl>
     </article>

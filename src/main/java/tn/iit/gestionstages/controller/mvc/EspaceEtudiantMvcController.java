@@ -18,6 +18,7 @@ import tn.iit.gestionstages.controller.mvc.form.LivrableForm;
 import tn.iit.gestionstages.entity.Stage;
 import tn.iit.gestionstages.exception.BusinessConflictException;
 import tn.iit.gestionstages.service.EspaceEtudiantService;
+import tn.iit.gestionstages.service.LivrableService;
 
 @Controller
 @RequestMapping("/mon-stage")
@@ -99,7 +100,7 @@ public class EspaceEtudiantMvcController {
         }
 
         try {
-            espaceEtudiantService.soumettreLivrable(username, stageId, form);
+            espaceEtudiantService.soumettreLivrable(username, stageId, toDonnees(form));
             redirectAttributes.addFlashAttribute(
                     "succes",
                     "Livrable déposé avec succès");
@@ -122,5 +123,12 @@ public class EspaceEtudiantMvcController {
         model.addAttribute("stage", stage);
         model.addAttribute("stageId", stageId);
         model.addAttribute("livrableForm", form);
+    }
+
+    private LivrableService.LivrableDonnees toDonnees(LivrableForm form) {
+        return new LivrableService.LivrableDonnees(
+                form.getTitre(),
+                form.getDescription(),
+                form.getLien());
     }
 }

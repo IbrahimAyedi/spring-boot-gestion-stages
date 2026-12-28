@@ -51,31 +51,13 @@ public class EtudiantService {
 
     // 3. Ajouter un etudiant
     @Transactional
-    public Etudiant ajouterEtudiant(Etudiant etudiant) {
+    Etudiant ajouterEtudiant(Etudiant etudiant) {
 
-        if (etudiant == null) {
-            throw new IllegalArgumentException(
-                "Les données de l'étudiant sont obligatoires"
-            );
-        }
+        validerChampsEtudiant(etudiant);
 
         if (etudiant.getId() != null) {
             throw new IllegalArgumentException(
                 "Un nouvel étudiant ne doit pas avoir d'ID"
-            );
-        }
-
-        if (etudiant.getMatricule() == null
-                || etudiant.getMatricule().isBlank()
-                || etudiant.getNom() == null
-                || etudiant.getNom().isBlank()
-                || etudiant.getPrenom() == null
-                || etudiant.getPrenom().isBlank()
-                || etudiant.getEmail() == null
-                || etudiant.getEmail().isBlank()) {
-
-            throw new IllegalArgumentException(
-                "Les champs obligatoires doivent être renseignés"
             );
         }
 
@@ -97,12 +79,12 @@ public class EtudiantService {
             );
         }
 
-        return etudiantRepository.save(etudiant);
+        return enregistrer(etudiant);
     }
 
     // 4. Modifier un etudiant
     @Transactional
-    public Etudiant modifierEtudiant(
+    Etudiant modifierEtudiant(
             Long id, Etudiant modifications) {
 
         if (id == null || id <= 0) {
@@ -131,20 +113,8 @@ public class EtudiantService {
                 "Étudiant introuvable avec l'ID : " + id
             ));
 
-        // Verification des champs obligatoires
-        if (modifications.getMatricule() == null
-                || modifications.getMatricule().isBlank()
-                || modifications.getNom() == null
-                || modifications.getNom().isBlank()
-                || modifications.getPrenom() == null
-                || modifications.getPrenom().isBlank()
-                || modifications.getEmail() == null
-                || modifications.getEmail().isBlank()) {
-
-            throw new IllegalArgumentException(
-                "Les champs obligatoires doivent être renseignés"
-            );
-        }
+        // Verification des champs obligatoires et longueurs
+        validerChampsEtudiant(modifications);
 
         // Verifier l'unicite du matricule
         if (etudiantRepository.existsByMatriculeAndIdNot(
@@ -171,12 +141,12 @@ public class EtudiantService {
         etudiantExistant.setEmail(modifications.getEmail());
         etudiantExistant.setFiliere(modifications.getFiliere());
 
-        return etudiantRepository.save(etudiantExistant);
+        return enregistrer(etudiantExistant);
     }
 
     // 5. Supprimer un etudiant
     @Transactional
-    public void supprimerEtudiant(Long id) {
+    void supprimerEtudiant(Long id) {
 
         if (id == null || id <= 0) {
             throw new IllegalArgumentException(
@@ -209,6 +179,52 @@ public class EtudiantService {
             throw ex;
         } catch (OptimisticLockingFailureException ex) {
             throw new ResourceNotFoundException("Étudiant introuvable avec l'ID : " + id);
+        }
+    }
+
+    private Etudiant enregistrer(Etudiant etudiant) {
+        try {
+            var resultat = etudiantRepository.save(etudiant);
+            etudiantRepository.flush();
+            return resultat;
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getMostSpecificCause() instanceof SQLException cause && "23505".equals(cause.getSQLState())) {
+                throw new DuplicateResourceException("Matricule ou email déjà utilisé.");
+            }
+            throw ex;
+        }
+    }
+
+    private void validerChampsEtudiant(Etudiant etudiant) {
+        if (etudiant == null) {
+            throw new IllegalArgumentException(
+                "Les données de l'étudiant sont obligatoires"
+            );
+        }
+
+        if (etudiant.getMatricule() == null
+                || etudiant.getMatricule().isBlank()
+                || etudiant.getNom() == null
+                || etudiant.getNom().isBlank()
+                || etudiant.getPrenom() == null
+                || etudiant.getPrenom().isBlank()
+                || etudiant.getEmail() == null
+                || etudiant.getEmail().isBlank()) {
+
+            throw new IllegalArgumentException(
+                "Les champs obligatoires doivent être renseignés"
+            );
+        }
+
+        if (etudiant.getMatricule().length() > 255
+                || etudiant.getNom().length() > 255
+                || etudiant.getPrenom().length() > 255
+                || etudiant.getEmail().length() > 255
+                || (etudiant.getFiliere() != null && etudiant.getFiliere().length() > 255)) {
+
+            throw new IllegalArgumentException(
+                "Les champs de l'étudiant ne doivent pas dépasser 255 caractères"
+            );
         }
     }
 }

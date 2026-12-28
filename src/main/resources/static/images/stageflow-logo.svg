@@ -1,17 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none" role="img" aria-label="StageFlow — Gestion des stages IIT">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 64" fill="none" role="img" aria-label="StageFlow — Gestion des stages IIT">
   <defs>
-    <linearGradient id="sf-logo-grad" x1="8" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2563EB"/>
-      <stop offset="52%" stop-color="#6366F1"/>
-      <stop offset="100%" stop-color="#A855F7"/>
+    <linearGradient id="sfl-frame" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="48%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <linearGradient id="sfl-top" x1="18" y1="14" x2="46" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFF"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
     </linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="#0D1528" stroke="#243653" stroke-width="2"/>
-  <path d="M32 13L48 22.5V41.5L32 51L16 41.5V22.5L32 13Z" fill="#111D35" stroke="url(#sf-logo-grad)" stroke-width="2"/>
-  <path d="M22 25.5L32 20L42 25.5L32 31L22 25.5Z" fill="#38BDF8"/>
-  <path d="M22 28.5L31 33.5V44.5L22 39.5V28.5Z" fill="#2563EB"/>
-  <path d="M42 28.5L33 33.5V44.5L42 39.5V28.5Z" fill="#A855F7"/>
-  <circle cx="46" cy="19" r="4" fill="#38BDF8"/>
-  <text x="74" y="34" fill="#F1F5FF" font-family="Space Grotesk, Inter, Segoe UI, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.5">Stage<tspan fill="#38BDF8">Flow</tspan></text>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="#0B1328" stroke="url(#sfl-frame)" stroke-width="2"/>
+  <path d="M32 13L46.5 21.5L32 30L17.5 21.5L32 13Z" fill="url(#sfl-top)"/>
+  <path d="M17.5 23.8L30.8 31.5V48L17.5 40.4V23.8Z" fill="#2563EB"/>
+  <path d="M46.5 23.8L33.2 31.5V48L46.5 40.4V23.8Z" fill="#7C3AED"/>
+  <path d="M22.5 39C25.5 34.5 29.5 33 35.5 30.2C40.5 27.8 43 24.5 45.2 19.8" stroke="#F8FAFF" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="45.8" cy="18.8" r="3.8" fill="#38BDF8"/>
+  <text x="74" y="34" fill="#F8FAFF" font-family="Space Grotesk, Inter, Segoe UI, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.6">Stage<tspan fill="#A5B4FC">Flow</tspan></text>
   <text x="75" y="50" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600" letter-spacing="1.4">IIT · 2026 / 2027</text>
 </svg>

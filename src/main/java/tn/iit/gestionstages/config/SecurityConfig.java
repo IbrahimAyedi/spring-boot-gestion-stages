@@ -1,9 +1,18 @@
 
 package tn.iit.gestionstages.config;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -19,10 +28,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.filter.OncePerRequestFilter;
 import tn.iit.gestionstages.exception.GlobalExceptionHandler.ApiError;
 
 import tn.iit.gestionstages.repository.UtilisateurRepository;
@@ -33,14 +48,40 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    @Bean
+    SessionRegistry sessions() {
+        return new SessionRegistryImpl();
+    }
+
+    @Bean
+    HttpSessionEventPublisher sessionEvents() {
+        return new HttpSessionEventPublisher();
+    }
+
     // ===== CONFIGURATION DES ACCES =====
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http, JsonMapper json) throws Exception {
-        var routesApi = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
+            HttpSecurity http, JsonMapper json, SessionRegistry registry) throws Exception {
+        var matcher = PathPatternRequestMatcher.withDefaults();
+        var routesApi = matcher.matcher("/api/**");
+        var pageAccueil = matcher.matcher("/");
+        var ressourcesStatiques = new OrRequestMatcher(
+            matcher.matcher("/css/**"),
+            matcher.matcher("/js/**"),
+            matcher.matcher("/images/**"),
+            matcher.matcher("/favicon.ico")
+        );
         var refusSsr = new AccessDeniedHandlerImpl();
         http
+            .sessionManagement(s -> s.maximumSessions(-1).sessionRegistry(registry)
+                .expiredSessionStrategy(event -> {
+                    if (routesApi.matches(event.getRequest())) {
+                        event.getResponse().sendError(401);
+                    } else {
+                        event.getResponse().sendRedirect("/login");
+                    }
+                }))
             .authorizeHttpRequests(auth -> auth
 
                 // Ressources publiques
@@ -154,6 +195,13 @@ public class SecurityConfig {
                 })
             )
 
+            // Protection CSRF conservée (XorCsrfTokenRequestAttributeHandler) avec matérialisation avant commit SSR
+            .csrf(csrf -> csrf
+                .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
+            )
+            .addFilterAfter(initialiserCsrfAvantRendu(routesApi, ressourcesStatiques, pageAccueil),
+                AuthorizationFilter.class)
+
             // Login fourni par Spring Security
                 .formLogin(form -> form
                 .loginPage("/login")
@@ -171,6 +219,36 @@ public class SecurityConfig {
             return http.build();
 
 
+    }
+
+    private static OncePerRequestFilter initialiserCsrfAvantRendu(
+            RequestMatcher routesApi,
+            RequestMatcher ressourcesStatiques,
+            RequestMatcher pageAccueil) {
+        return new OncePerRequestFilter() {
+            @Override
+            protected boolean shouldNotFilter(HttpServletRequest request) {
+                return (!HttpMethod.GET.matches(request.getMethod())
+                            && !HttpMethod.HEAD.matches(request.getMethod()))
+                        || ressourcesStatiques.matches(request)
+                        || routesApi.matches(request)
+                        || pageAccueil.matches(request);
+            }
+
+            @Override
+            protected void doFilterInternal(
+                    HttpServletRequest request,
+                    HttpServletResponse response,
+                    FilterChain filterChain)
+                    throws ServletException, IOException {
+                // Garantit la création de session et l'écriture du cookie avant le tampon Tomcat (8 Ko).
+                CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+                if (csrfToken != null && !response.isCommitted()) {
+                    csrfToken.getToken();
+                }
+                filterChain.doFilter(request, response);
+            }
+        };
     }
 
     // ===== ENCODAGE DES MOTS DE PASSE =====

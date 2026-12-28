@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import tn.iit.gestionstages.controller.mvc.SuiviStageMvc;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,7 +36,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import tn.iit.gestionstages.controller.mvc.EspaceEtudiantMvcController;
 import tn.iit.gestionstages.controller.mvc.LivrableMvcController;
-import tn.iit.gestionstages.controller.mvc.form.LivrableForm;
 import tn.iit.gestionstages.entity.Enseignant;
 import tn.iit.gestionstages.entity.Entreprise;
 import tn.iit.gestionstages.entity.EtapeStage;
@@ -54,7 +54,7 @@ import tn.iit.gestionstages.service.ObservationService;
 import tn.iit.gestionstages.service.StageService;
 
 @WebMvcTest({EspaceEtudiantMvcController.class, LivrableMvcController.class})
-@Import({SecurityConfig.class, EspaceEtudiantService.class})
+@Import({SecurityConfig.class, SuiviStageMvc.class, EspaceEtudiantService.class})
 class EspaceEtudiantSecurityTest {
     private static final String STUDENT_USERNAME = "etudiant-test";
     private static final Long STUDENT_ID = 10L;
@@ -251,7 +251,7 @@ class EspaceEtudiantSecurityTest {
         verify(stageRepository).verrouillerStageEtudiant(STAGE_ID, STUDENT_ID);
         verify(livrableService).ajouterLivrable(
                 eq(STAGE_ID),
-                any(LivrableForm.class));
+                any(LivrableService.LivrableDonnees.class));
     }
 
     @Test
@@ -312,7 +312,7 @@ class EspaceEtudiantSecurityTest {
                 .thenReturn(Optional.of(stage()));
         when(stageRepository.findByIdAndEtudiant_Id(STAGE_ID, STUDENT_ID))
                 .thenReturn(Optional.of(stage()));
-        when(livrableService.ajouterLivrable(eq(STAGE_ID), any(LivrableForm.class)))
+        when(livrableService.ajouterLivrable(eq(STAGE_ID), any(LivrableService.LivrableDonnees.class)))
                 .thenThrow(new IllegalArgumentException("Le lien doit utiliser HTTP ou HTTPS"));
 
         mvc.perform(withCsrf(
@@ -324,7 +324,7 @@ class EspaceEtudiantSecurityTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString(
                         "Le lien doit utiliser HTTP ou HTTPS")));
 
-        verify(livrableService).ajouterLivrable(eq(STAGE_ID), any(LivrableForm.class));
+        verify(livrableService).ajouterLivrable(eq(STAGE_ID), any(LivrableService.LivrableDonnees.class));
     }
 
     @Test
@@ -346,7 +346,7 @@ class EspaceEtudiantSecurityTest {
 
         verify(livrableService).ajouterLivrable(
                 eq(STAGE_ID),
-                any(LivrableForm.class));
+                any(LivrableService.LivrableDonnees.class));
     }
 
     @Test

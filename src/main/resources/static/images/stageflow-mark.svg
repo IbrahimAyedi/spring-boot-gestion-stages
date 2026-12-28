@@ -1,21 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Logo StageFlow">
   <defs>
-    <linearGradient id="sf-mark-bg" x1="8" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+    <linearGradient id="sfm-frame" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="48%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <linearGradient id="sfm-base" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1328"/>
+      <stop offset="100%" stop-color="#131F42"/>
+    </linearGradient>
+    <linearGradient id="sfm-top" x1="18" y1="14" x2="46" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFF"/>
+      <stop offset="55%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="sfm-left" x1="16" y1="25" x2="32" y2="49" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#2563EB"/>
-      <stop offset="52%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="sfm-right" x1="32" y1="25" x2="48" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
       <stop offset="100%" stop-color="#A855F7"/>
     </linearGradient>
-    <linearGradient id="sf-mark-facet" x1="18" y1="14" x2="46" y2="50" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="100%" stop-color="#F1F5FF" stop-opacity="0.9"/>
-    </linearGradient>
   </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="#0D1528" stroke="#243653" stroke-width="2"/>
-  <rect x="7" y="7" width="50" height="50" rx="13" fill="url(#sf-mark-bg)" fill-opacity="0.16"/>
-  <!-- Prism / Isometric flow facets -->
-  <path d="M32 13L48 22.5V41.5L32 51L16 41.5V22.5L32 13Z" fill="#111D35" fill-opacity="0.85" stroke="url(#sf-mark-bg)" stroke-width="2"/>
-  <path d="M22 25.5L32 20L42 25.5L32 31L22 25.5Z" fill="url(#sf-mark-facet)"/>
-  <path d="M22 28.5L31 33.5V44.5L22 39.5V28.5Z" fill="#2563EB" fill-opacity="0.85"/>
-  <path d="M42 28.5L33 33.5V44.5L42 39.5V28.5Z" fill="#A855F7" fill-opacity="0.82"/>
-  <circle cx="46" cy="19" r="4" fill="#38BDF8"/>
+  <rect x="3" y="3" width="58" height="58" rx="17" fill="url(#sfm-base)" stroke="url(#sfm-frame)" stroke-width="2"/>
+  <ellipse cx="32" cy="18" rx="18" ry="8" fill="#4F46E5" fill-opacity="0.22"/>
+  <!-- Isometric faceted prism -->
+  <path d="M32 13L47 21.5L32 30L17 21.5L32 13Z" fill="url(#sfm-top)"/>
+  <path d="M17 23.8L30.8 31.6V48.5L17 40.6V23.8Z" fill="url(#sfm-left)"/>
+  <path d="M47 23.8L33.2 31.6V48.5L47 40.6V23.8Z" fill="url(#sfm-right)"/>
+  <!-- Upward flow ribbon & milestone node -->
+  <path d="M22.5 39.5C25.5 34.5 29.5 33 35.5 30.2C40.5 27.8 43.2 24.5 45.5 19.5" stroke="#F8FAFF" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="46" cy="18.5" r="4" fill="#38BDF8" stroke="#0B1328" stroke-width="1.5"/>
 </svg>

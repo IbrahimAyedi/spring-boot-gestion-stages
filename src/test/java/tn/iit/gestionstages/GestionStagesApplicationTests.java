@@ -13,7 +13,7 @@ import org.springframework.test.context.ActiveProfiles;
 import tn.iit.gestionstages.config.PostgresTestConfiguration;
 
 @SpringBootTest(properties = {
-    "spring.jpa.hibernate.ddl-auto=create-drop",
+    "spring.jpa.hibernate.ddl-auto=update",
     "spring.sql.init.mode=never"
 })
 @ActiveProfiles("test")
@@ -30,7 +30,7 @@ class GestionStagesApplicationTests {
             .isEqualTo("gestion_stages_test");
         assertThat(jdbc.queryForObject("select current_user", String.class))
             .isEqualTo("gestion_stages_test_app");
-        assertThat(jdbc.queryForObject("select count(*) from public.stages", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from stages", Long.class)).isZero();
     }
 
 }

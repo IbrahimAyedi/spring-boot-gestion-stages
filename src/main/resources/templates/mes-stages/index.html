@@ -11,11 +11,18 @@
         <p>Retrouvez les étudiants que vous encadrez et accédez à leurs étapes, réunions et observations.</p>
         <p class="sf-portal-account">Compte enseignant <strong th:text="${username}"></strong></p>
       </div>
-      <div class="sf-portal-assigned">
-        <span class="sf-module-icon is-violet"><svg th:replace="~{fragments/icons :: icon('stages')}"></svg></span>
-        <div>
-          <strong th:text="${#lists.size(stages)}"></strong>
-          <span th:text="${#lists.size(stages) == 1 ? 'Stage affecté' : 'Stages affectés'}"></span>
+      <div class="sf-portal-assigned-wrap">
+        <div class="sf-portal-art-frame is-compact" aria-hidden="true">
+          <img class="sf-portal-art"
+               th:src="@{/images/illustrations/teacher-mentorship.webp}"
+               width="720" height="540" decoding="async" alt="">
+        </div>
+        <div class="sf-portal-assigned">
+          <span class="sf-module-icon is-violet"><svg th:replace="~{fragments/icons :: icon('stages')}"></svg></span>
+          <div>
+            <strong th:text="${#lists.size(stages)}"></strong>
+            <span th:text="${#lists.size(stages) == 1 ? 'Stage affecté' : 'Stages affectés'}"></span>
+          </div>
         </div>
       </div>
     </header>

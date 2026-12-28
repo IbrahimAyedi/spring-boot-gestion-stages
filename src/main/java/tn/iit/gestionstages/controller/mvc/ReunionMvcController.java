@@ -16,7 +16,6 @@ import tn.iit.gestionstages.entity.Reunion;
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
 
 import tn.iit.gestionstages.service.ReunionService;
-import tn.iit.gestionstages.service.StageService;
 import tn.iit.gestionstages.service.MesStagesService;
 
 @Controller
@@ -26,18 +25,18 @@ public class ReunionMvcController {
     // ===== DEPENDENCIES =====
 
     private final ReunionService reunionService;
-    private final StageService stageService;
+    private final SuiviStageMvc suivi;
     private final MesStagesService mesStagesService;
 
     // ===== CONSTRUCTOR =====
 
     public ReunionMvcController(
             ReunionService reunionService,
-            StageService stageService,
+            SuiviStageMvc suivi,
             MesStagesService mesStagesService) {
 
         this.reunionService = reunionService;
-        this.stageService = stageService;
+        this.suivi = suivi;
         this.mesStagesService = mesStagesService;
     }
 
@@ -53,24 +52,12 @@ public class ReunionMvcController {
             RedirectAttributes flash) {
 
         // Vérification des autorisations
-        mesStagesService.verifierAccesSuiviStage(
-                authentication,
-                stageId
-        );
-        ajouterNavigation(model, authentication);
-
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                    "erreur",
-                    "Stage introuvable"
-            );
-            return "redirect:" + returnUrl(authentication);
+        mesStagesService.verifierAccesSuiviStage(authentication, stageId);
+        if (!suivi.preparerVue(stageId, authentication, model, flash)) {
+            return "redirect:" + suivi.urlRetour(authentication);
         }
 
-        model.addAttribute(
-                "reunions",
-                reunionService.listerReunions(stageId)
-        );
+        model.addAttribute("reunions", reunionService.listerReunions(stageId));
 
         return "reunions/list";
     }
@@ -86,24 +73,12 @@ public class ReunionMvcController {
             RedirectAttributes flash) {
 
         // Vérification avant accès au formulaire
-        mesStagesService.verifierAccesSuiviStage(
-                authentication,
-                stageId
-        );
-        ajouterNavigation(model, authentication);
-
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                    "erreur",
-                    "Stage introuvable"
-            );
-            return "redirect:" + returnUrl(authentication);
+        mesStagesService.verifierAccesSuiviStage(authentication, stageId);
+        if (!suivi.preparerVue(stageId, authentication, model, flash)) {
+            return "redirect:" + suivi.urlRetour(authentication);
         }
 
-        model.addAttribute(
-                "reunionForm",
-                new ReunionForm()
-        );
+        model.addAttribute("reunionForm", new ReunionForm());
 
         return "reunions/form";
     }
@@ -122,18 +97,9 @@ public class ReunionMvcController {
             RedirectAttributes flash) {
 
         // Vérification avant toute modification
-        mesStagesService.verifierAccesSuiviStage(
-                authentication,
-                stageId
-        );
-        ajouterNavigation(model, authentication);
-
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                    "erreur",
-                    "Stage introuvable"
-            );
-            return "redirect:" + returnUrl(authentication);
+        mesStagesService.verifierAccesSuiviStage(authentication, stageId);
+        if (!suivi.preparerVue(stageId, authentication, model, flash)) {
+            return "redirect:" + suivi.urlRetour(authentication);
         }
 
         if (errors.hasErrors()) {
@@ -148,25 +114,18 @@ public class ReunionMvcController {
                     toEntity(form)
             );
 
-            flash.addFlashAttribute(
-                    "succes",
-                    "Réunion ajoutée avec succès"
-            );
+            flash.addFlashAttribute("succes", "Réunion ajoutée avec succès");
 
-            return "redirect:/stages/"
-                    + stageId + "/reunions";
+            return "redirect:/stages/" + stageId + "/reunions";
 
         } catch (IllegalArgumentException ex) {
 
-            errors.reject(
-                    "business",
-                    ex.getMessage()
-            );
+            errors.reject("business", ex.getMessage());
 
             return "reunions/form";
         } catch (ResourceNotFoundException ex) {
             flash.addFlashAttribute("erreur", ex.getMessage());
-            return "redirect:" + returnUrl(authentication);
+            return "redirect:" + suivi.urlRetour(authentication);
         }
     }
 
@@ -181,14 +140,8 @@ public class ReunionMvcController {
             RedirectAttributes flash) {
 
         mesStagesService.verifierAccesSuiviStage(authentication, stageId);
-        ajouterNavigation(model, authentication);
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute(
-                    "erreur",
-                    "Stage introuvable"
-            );
-
-            return "redirect:" + returnUrl(authentication);
+        if (!suivi.preparerVue(stageId, authentication, model, flash)) {
+            return "redirect:" + suivi.urlRetour(authentication);
         }
 
         try {
@@ -199,10 +152,7 @@ public class ReunionMvcController {
                             id
                     );
 
-            model.addAttribute(
-                    "reunionForm",
-                    toForm(reunion)
-            );
+            model.addAttribute("reunionForm", toForm(reunion));
 
             model.addAttribute("editId", id);
 
@@ -227,15 +177,8 @@ public class ReunionMvcController {
             RedirectAttributes flash) {
 
         mesStagesService.verifierAccesSuiviStage(authentication, stageId);
-        ajouterNavigation(model, authentication);
-        if (!chargerStage(stageId, model)) {
-
-            flash.addFlashAttribute(
-                    "erreur",
-                    "Stage introuvable"
-            );
-
-            return "redirect:" + returnUrl(authentication);
+        if (!suivi.preparerVue(stageId, authentication, model, flash)) {
+            return "redirect:" + suivi.urlRetour(authentication);
         }
 
         model.addAttribute("editId", id);
@@ -253,20 +196,13 @@ public class ReunionMvcController {
                     toEntity(form)
             );
 
-            flash.addFlashAttribute(
-                    "succes",
-                    "Réunion modifiée avec succès"
-            );
+            flash.addFlashAttribute("succes", "Réunion modifiée avec succès");
 
-            return "redirect:/stages/"
-                    + stageId + "/reunions";
+            return "redirect:/stages/" + stageId + "/reunions";
 
         } catch (IllegalArgumentException ex) {
 
-            errors.reject(
-                    "business",
-                    ex.getMessage()
-            );
+            errors.reject("business", ex.getMessage());
 
             return "reunions/form";
 
@@ -293,62 +229,18 @@ public class ReunionMvcController {
                     id
             );
 
-            flash.addFlashAttribute(
-                    "succes",
-                    "Réunion supprimée avec succès"
-            );
+            flash.addFlashAttribute("succes", "Réunion supprimée avec succès");
 
         } catch (ResourceNotFoundException ex) {
             return reunionIntrouvable(authentication, stageId, flash, ex);
         }
 
-        return "redirect:/stages/"
-                + stageId + "/reunions";
-    }
-
-    // ===== CHARGER LE STAGE =====
-
-    private boolean chargerStage(
-            Long stageId,
-            Model model) {
-
-        var stage = stageService.chercherStage(
-                stageId
-        );
-
-        if (stage.isEmpty()) {
-            return false;
-        }
-
-        model.addAttribute(
-                "stage",
-                stage.get()
-        );
-
-        model.addAttribute(
-                "stageId",
-                stageId
-        );
-
-        return true;
-    }
-
-    private void ajouterNavigation(Model model, Authentication authentication) {
-        model.addAttribute("returnUrl", returnUrl(authentication));
-    }
-
-    private String returnUrl(Authentication authentication) {
-        return isAdmin(authentication) ? "/stages" : "/mes-stages";
-    }
-
-    private boolean isAdmin(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        return "redirect:/stages/" + stageId + "/reunions";
     }
 
     private String reunionIntrouvable(Authentication authentication, Long stageId,
             RedirectAttributes flash, ResourceNotFoundException exception) {
-        if (!isAdmin(authentication)) {
+        if (!suivi.estAdmin(authentication)) {
             throw new AccessDeniedException("Cette réunion est inaccessible pour ce stage", exception);
         }
         flash.addFlashAttribute("erreur", exception.getMessage());
@@ -362,17 +254,11 @@ public class ReunionMvcController {
 
         Reunion reunion = new Reunion();
 
-        reunion.setSujet(
-                form.getSujet()
-        );
+        reunion.setSujet(form.getSujet());
 
-        reunion.setDateReunion(
-                form.getDateReunion()
-        );
+        reunion.setDateReunion(form.getDateReunion());
 
-        reunion.setCompteRendu(
-                form.getCompteRendu()
-        );
+        reunion.setCompteRendu(form.getCompteRendu());
 
         return reunion;
     }
@@ -384,17 +270,11 @@ public class ReunionMvcController {
 
         ReunionForm form = new ReunionForm();
 
-        form.setSujet(
-                reunion.getSujet()
-        );
+        form.setSujet(reunion.getSujet());
 
-        form.setDateReunion(
-                reunion.getDateReunion()
-        );
+        form.setDateReunion(reunion.getDateReunion());
 
-        form.setCompteRendu(
-                reunion.getCompteRendu()
-        );
+        form.setCompteRendu(reunion.getCompteRendu());
 
         return form;
     }

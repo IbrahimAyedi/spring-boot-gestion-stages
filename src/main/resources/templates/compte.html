@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:with="managementPage=true">
+<head th:replace="~{fragments/layout :: head('Compte — StageFlow')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: managementShell(
+     ${groupe}, 'Accès à la plateforme', ${groupe}, ${'/' + groupe}, 'Compte', ~{::mainContent})}">
+  <th:block th:fragment="mainContent">
+    <h2 th:text="|${fiche.prenom} ${fiche.nom} · ${fiche.email}|"></h2>
+    <p role="alert" class="sf-alert sf-alert-error" th:if="${messageCompte}" th:text="${messageCompte}"></p>
+    <form th:each="action : ${fiche.compteActif == null ? {'creer'} : {'reinitialiser','identifiant',fiche.compteActif ? 'desactiver' : 'activer'}}"
+          method="post" th:action="@{/{g}/{id}/compte(g=${groupe},id=${fiche.id})}"
+          class="sf-card sf-management-form" data-sf-submit-once>
+      <input type="hidden" name="action" th:value="${action}">
+      <fieldset class="sf-management-fieldset">
+        <legend th:switch="${action}">
+          <span th:case="'creer'">Créer un compte</span>
+          <span th:case="'reinitialiser'">Réinitialiser le mot de passe</span>
+          <span th:case="'identifiant'">Modifier l’identifiant de connexion</span>
+          <span th:case="'activer'">Activer le compte</span>
+          <span th:case="'desactiver'">Désactiver le compte</span>
+        </legend>
+        <div class="sf-management-form-grid">
+          <div class="sf-management-field" th:if="${action == 'creer' or action == 'identifiant'}">
+            <label for="email">Email de connexion *</label>
+            <input id="email" name="email" type="email" maxlength="100" required th:value="${emailSaisi ?: fiche.email}">
+            <small>L’adresse de la fiche reste inchangée.</small>
+          </div>
+          <th:block th:if="${action == 'creer' or action == 'reinitialiser'}">
+            <div th:replace="~{fragments/management :: secrets}"></div>
+          </th:block>
+        </div>
+      </fieldset>
+      <div th:replace="~{fragments/management :: formActions(${'/' + groupe})}"></div>
+    </form>
+  </th:block>
+</div>
+</body>
+</html>

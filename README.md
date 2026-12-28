@@ -1,6 +1,8 @@
 # spring-boot-gestion-stages
 Mini-projet Spring Boot - Gestion des stages et suivi des étudiants - IIT 2026/2027
 
+Voir le [rapport technique des comptes](docs/RAPPORT_COMPTES_STAGEFLOW.md) et le [contrat REST](docs/API_REST.md).
+
 ## Développement local et tests PostgreSQL
 
 Utilisez le JDK 21 et `mvnw.cmd` sous Windows. Le POM conserve une cible Java 17.
@@ -82,7 +84,7 @@ Utiliser les [comptes de démonstration](docs/DEPLOIEMENT_DOCKER.md#comptes-de-d
 
 Le jeu de démonstration crée les fiches et leurs liens dans une transaction sur une base vide. Si des données existent, utiliser un nouveau projet Compose pour un essai propre. Ne pas supprimer le volume existant. La commande `docker compose -p stageflow-demo down` conserve le volume.
 
-**SSR et React séparés** — Lancer Spring avec le profil local décrit plus haut. Se connecter sur `http://127.0.0.1:8081/login`. Dans un second terminal, depuis `frontend`, exécuter `npm ci` puis `npm run dev -- --host 127.0.0.1`. Ouvrir l’adresse Vite affichée, généralement `http://127.0.0.1:5173/`, dans le même navigateur avec le même nom d’hôte. Le proxy Vite relaie les requêtes API, la déconnexion, les CSS et les images. Les liens SSR vers `/admin/` supposent Nginx. En lancement séparé, ouvrir directement Vite. Pour contrôler le frontend, exécuter `npm run lint` et `npm run build`. Les avertissements Vite sur les deux CSS StageFlow sont attendus car Spring les sert à l’exécution.
+**SSR et React séparés** — Lancer Spring avec le profil `local` décrit plus haut (`app.csr.url=http://127.0.0.1:5173/`). Se connecter sur `http://127.0.0.1:8081/login`. Dans un second terminal, depuis `frontend`, exécuter `npm ci` puis `npm run dev -- --host 127.0.0.1`. Ouvrir `http://127.0.0.1:5173/` (ou utiliser le bouton « Basculer vers React CSR » depuis le dashboard ADMIN) dans le même navigateur en conservant impérativement le même nom d’hôte `127.0.0.1` (sans mélanger `localhost` et `127.0.0.1`, afin de partager `JSESSIONID` et le jeton CSRF). Le proxy Vite relaie `/api`, `/logout`, `/css` et `/images` vers `127.0.0.1:8081`. Vite DevTools est désactivé par défaut (`VITE_DEVTOOLS_ENABLED=true` pour l’activer avec son code OTP). Pour contrôler le frontend, exécuter `npm run lint` et `npm run build`. Les avertissements Vite sur les deux CSS StageFlow sont attendus car Spring les sert à l’exécution.
 
 ## Exécuter le serveur sous Windows
 

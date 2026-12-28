@@ -59,6 +59,7 @@ class SecurityConfigTest {
     @Autowired
     private PasswordEncoder encoder;
 
+    @MockitoBean private tn.iit.gestionstages.service.CompteService comptes;
     @MockitoBean
     private UtilisateurRepository utilisateurs;
 
@@ -161,14 +162,16 @@ class SecurityConfigTest {
         mvc.perform(get("/etudiants").session(session)).andExpect(status().isOk());
         mvc.perform(get("/etudiants/nouveau").session(session)).andExpect(status().isOk());
         mvc.perform(get("/etudiants/7/modifier").session(session)).andExpect(status().isOk());
-        mvc.perform(formulaireEtudiant(post("/etudiants"), session)).andExpect(redirectedUrl("/etudiants"));
+        String secret = UUID.randomUUID().toString();
+        mvc.perform(formulaireEtudiant(post("/etudiants"), session).param("motDePasse", secret)
+                .param("confirmationMotDePasse", secret)).andExpect(redirectedUrl("/etudiants"));
         mvc.perform(formulaireEtudiant(post("/etudiants/7/modifier"), session))
                 .andExpect(redirectedUrl("/etudiants"));
         mvc.perform(avecCsrf(post("/etudiants/7/supprimer"), session)).andExpect(redirectedUrl("/etudiants"));
 
-        verify(etudiants).ajouterEtudiant(any(Etudiant.class));
-        verify(etudiants).modifierEtudiant(eq(7L), any(Etudiant.class));
-        verify(etudiants).supprimerEtudiant(7L);
+        verify(comptes).ajouterEtudiant(any(Etudiant.class), eq(secret), eq(secret));
+        verify(comptes).modifierEtudiant(eq(7L), any(Etudiant.class));
+        verify(comptes).supprimerEtudiant(7L, false);
     }
 
     @ParameterizedTest
@@ -178,7 +181,7 @@ class SecurityConfigTest {
 
         mvc.perform(get("/etudiants").session(session)).andExpect(status().isForbidden());
         mvc.perform(avecCsrf(post("/etudiants/7/supprimer"), session)).andExpect(status().isForbidden());
-        verifyNoInteractions(etudiants);
+        verifyNoInteractions(etudiants, comptes);
     }
 
     @Test

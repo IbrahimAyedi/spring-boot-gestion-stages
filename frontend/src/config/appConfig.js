@@ -20,6 +20,7 @@ export function getBackendUrl(path = "/") {
   return normalizedPath;
 }
 
+export const PUBLIC_HOME_URL = getBackendUrl("/");
 export const LOGIN_URL = getBackendUrl("/login");
 export const LOGOUT_REDIRECT_URL = getBackendUrl("/login?logout");
 export const SSR_DASHBOARD_URL = getBackendUrl("/dashboard");

@@ -12,6 +12,10 @@ public interface UtilisateurRepository
 
     Optional<Utilisateur> findByUsername(String username);
 
+    Optional<Utilisateur> findByEtudiant_Id(Long id);
+    Optional<Utilisateur> findByEnseignant_Id(Long id);
+    boolean existsByUsernameIgnoreCase(String username);
+
     boolean existsByUsername(String username);
 
     boolean existsByEnseignant_Id(Long enseignantId);

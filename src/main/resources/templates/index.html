@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/layout :: publicHead('StageFlow — Gestion des stages et suivi des étudiants')}"></head>
+<head th:replace="~{fragments/layout :: publicHead('StageFlow — Plateforme académique de gestion et de suivi des stages')}"></head>
 
 <body class="sf-pub-page" th:attr="data-sf-server-message=${message}">
 
@@ -21,19 +21,33 @@
 
       <nav class="sf-pub-links" aria-label="Navigation publique">
         <a class="sf-pub-link is-active" data-sf-pub-link href="#accueil">Accueil</a>
+        <a class="sf-pub-link" data-sf-pub-link href="#apercu">Aperçu</a>
         <a class="sf-pub-link" data-sf-pub-link href="#fonctionnalites">Fonctionnalités</a>
-        <a class="sf-pub-link" data-sf-pub-link href="#espaces">Espaces utilisateurs</a>
-        <a class="sf-pub-link" data-sf-pub-link href="#apropos">À propos du projet</a>
+        <a class="sf-pub-link" data-sf-pub-link href="#cycle-suivi">Cycle de suivi</a>
+        <a class="sf-pub-link" data-sf-pub-link href="#espaces">Espaces</a>
+        <a class="sf-pub-link" data-sf-pub-link href="#apropos">À propos</a>
       </nav>
 
       <div class="sf-pub-actions">
+        <button type="button"
+                class="sf-theme-btn"
+                data-sf-theme-toggle
+                aria-pressed="false"
+                title="Passer au thème sombre"
+                aria-label="Passer au thème sombre">
+          <span data-sf-theme-sun hidden><svg th:replace="~{fragments/icons :: icon('sun')}"></svg></span>
+          <span data-sf-theme-moon><svg th:replace="~{fragments/icons :: icon('moon')}"></svg></span>
+          <span data-sf-theme-label>Sombre</span>
+        </button>
+
         <button type="button"
                 class="sf-motion-btn"
                 data-sf-motion-toggle
                 aria-pressed="false"
                 title="Suspendre les animations décoratives"
                 aria-label="Suspendre les animations décoratives">
-          <svg th:replace="~{fragments/icons :: icon('motion')}"></svg>
+          <span data-sf-motion-pause><svg th:replace="~{fragments/icons :: icon('motion')}"></svg></span>
+          <span data-sf-motion-play hidden><svg th:replace="~{fragments/icons :: icon('play-circle')}"></svg></span>
         </button>
 
         <a class="sf-btn sf-btn-primary" th:href="@{/login}">
@@ -70,13 +84,22 @@
 
     <nav class="sf-pub-drawer-links" aria-label="Sections de la page">
       <a href="#accueil">Accueil</a>
+      <a href="#apercu">Aperçu de l’application</a>
       <a href="#fonctionnalites">Fonctionnalités</a>
-      <a href="#espaces">Espaces utilisateurs</a>
       <a href="#cycle-suivi">Cycle de suivi</a>
+      <a href="#espaces">Espaces utilisateurs</a>
       <a href="#apropos">À propos du projet</a>
     </nav>
 
     <div class="sf-pub-drawer-foot">
+      <button type="button"
+              class="sf-theme-btn sf-pub-drawer-theme"
+              data-sf-theme-toggle
+              aria-pressed="false">
+        <span data-sf-theme-sun hidden><svg th:replace="~{fragments/icons :: icon('sun')}"></svg></span>
+        <span data-sf-theme-moon><svg th:replace="~{fragments/icons :: icon('moon')}"></svg></span>
+        <span data-sf-theme-label>Sombre</span>
+      </button>
       <a class="sf-btn sf-btn-primary" th:href="@{/login}">
         <span>Se connecter</span>
         <svg th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
@@ -92,62 +115,64 @@
         <div class="sf-pub-hero-copy sf-reveal">
           <span class="sf-pub-kicker">
             <svg th:replace="~{fragments/icons :: icon('sparkles')}"></svg>
-            <span>Plateforme de suivi académique</span>
+            <span>Plateforme SaaS universitaire · IIT 2026 / 2027</span>
           </span>
 
           <h1 class="sf-pub-hero-title">
-            Simplifiez la gestion et le suivi de <span class="sf-text-gradient">vos stages.</span>
+            Orchestrez chaque stage académique,
+            <span class="sf-text-gradient">de l’affectation à la validation.</span>
           </h1>
 
           <p class="sf-pub-hero-desc">
-            StageFlow réunit dans une interface claire l'administration pédagogique, l'encadrement
-            enseignant et le suivi des étudiants stagiaires : affectations, étapes, réunions,
-            observations et livrables.
+            StageFlow réunit l’administration pédagogique, les enseignants encadrants et les étudiants
+            stagiaires autour d’un suivi structuré : affectations, étapes, réunions, observations
+            et livrables dans une interface claire et sécurisée.
           </p>
 
           <div class="sf-pub-hero-ctas">
             <a class="sf-btn sf-btn-primary sf-pub-cta-lg" th:href="@{/login}">
-              <span>Se connecter</span>
+              <span>Accéder à mon espace</span>
               <svg th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
             </a>
-            <a class="sf-btn sf-btn-secondary sf-pub-cta-lg" href="#fonctionnalites">
+            <a class="sf-btn sf-btn-secondary sf-pub-cta-lg" href="#apercu">
               <svg th:replace="~{fragments/icons :: icon('compass')}"></svg>
-              <span>Découvrir la plateforme</span>
+              <span>Explorer les interfaces</span>
             </a>
           </div>
 
           <div class="sf-pub-highlights">
             <div class="sf-pub-highlight-item">
-              <strong>3 espaces dédiés</strong>
-              <span>Admin, Enseignant, Étudiant</span>
+              <strong>3 portails dédiés</strong>
+              <span>Admin, Enseignant &amp; Étudiant</span>
             </div>
             <div class="sf-pub-highlight-item">
-              <strong>Suivi structuré</strong>
+              <strong>Suivi traçable</strong>
               <span>Étapes, réunions &amp; livrables</span>
             </div>
             <div class="sf-pub-highlight-item">
-              <strong>Accès maîtrisé</strong>
-              <span>Sessions &amp; protection CSRF</span>
+              <strong>Architecture hybride</strong>
+              <span>Thymeleaf SSR &amp; React CSR</span>
             </div>
           </div>
         </div>
 
         <div class="sf-pub-hero-visual sf-reveal sf-delay-1">
           <div class="sf-pub-stage-card">
-            <img class="sf-pub-stage-svg"
-                 th:src="@{/images/stageflow-landing-3d.svg}"
-                 alt="Illustration 3D géométrique StageFlow représentant les modules et le suivi des stages"
-                 width="480"
-                 height="400">
+            <img class="sf-pub-stage-img"
+                 th:src="@{/images/illustrations/hero-journey.webp}"
+                 alt="Illustration 3D isométrique représentant le parcours de l’étudiant vers le monde professionnel sur StageFlow"
+                 width="960"
+                 height="720"
+                 decoding="async">
 
             <div class="sf-pub-float-pill pill-top-left" aria-hidden="true">
               <svg th:replace="~{fragments/icons :: icon('etapes')}"></svg>
-              <span>Suivi des étapes</span>
+              <span>Jalons pédagogiques</span>
             </div>
 
             <div class="sf-pub-float-pill pill-top-right" aria-hidden="true">
               <svg th:replace="~{fragments/icons :: icon('reunions')}"></svg>
-              <span>Réunions &amp; retours</span>
+              <span>Encadrement continu</span>
             </div>
 
             <div class="sf-pub-float-pill pill-bottom" aria-hidden="true">
@@ -159,15 +184,169 @@
       </div>
     </section>
 
-    <!-- ===== FONCTIONNALITÉS (BENTO GRID) ===== -->
+    <!-- ===== APERÇU RÉEL DES INTERFACES STAGEFLOW ===== -->
+    <section id="apercu" class="sf-pub-section" data-sf-reveal>
+      <div class="sf-pub-container">
+        <div class="sf-pub-section-head">
+          <span class="sf-pub-eyebrow">Aperçu du produit</span>
+          <h2>Un environnement unifié entre SSR et React</h2>
+          <p>
+            Explorez les véritables écrans des espaces Administrateur, Enseignant et Étudiant avec
+            les données de démonstration, ainsi que l’accueil en modes clair et sombre.
+          </p>
+        </div>
+
+        <div class="sf-preview-shell" data-sf-preview>
+          <div class="sf-preview-toolbar">
+            <div class="sf-preview-tabs" role="tablist" aria-label="Vues StageFlow">
+              <button type="button" role="tab" class="sf-preview-tab is-active"
+                      aria-selected="true" data-sf-preview-tab="admin">
+                <svg th:replace="~{fragments/icons :: icon('dashboard')}"></svg>
+                <span>Espace Admin (CSR)</span>
+              </button>
+              <button type="button" role="tab" class="sf-preview-tab"
+                      aria-selected="false" data-sf-preview-tab="enseignant">
+                <svg th:replace="~{fragments/icons :: icon('enseignants')}"></svg>
+                <span>Espace Enseignant</span>
+              </button>
+              <button type="button" role="tab" class="sf-preview-tab"
+                      aria-selected="false" data-sf-preview-tab="etudiant">
+                <svg th:replace="~{fragments/icons :: icon('etudiants')}"></svg>
+                <span>Espace Étudiant</span>
+              </button>
+              <button type="button" role="tab" class="sf-preview-tab"
+                      aria-selected="false" data-sf-preview-tab="accueil">
+                <svg th:replace="~{fragments/icons :: icon('sun')}"></svg>
+                <span>Accueil (Clair)</span>
+              </button>
+              <button type="button" role="tab" class="sf-preview-tab"
+                      aria-selected="false" data-sf-preview-tab="sombre">
+                <svg th:replace="~{fragments/icons :: icon('moon')}"></svg>
+                <span>Accueil (Sombre)</span>
+              </button>
+              <button type="button" role="tab" class="sf-preview-tab"
+                      aria-selected="false" data-sf-preview-tab="login">
+                <svg th:replace="~{fragments/icons :: icon('shield')}"></svg>
+                <span>Connexion</span>
+              </button>
+            </div>
+
+            <div class="sf-preview-address" aria-hidden="true">
+              <span class="sf-preview-dot"></span>
+              <span data-sf-preview-url>stageflow.iit.tn /admin/</span>
+            </div>
+          </div>
+
+          <div class="sf-preview-stage">
+            <div class="sf-preview-pane is-active" role="tabpanel" data-sf-preview-panel="admin">
+              <img th:src="@{/images/previews/preview-admin-csr.webp}"
+                   alt="Capture réelle de l’espace Administrateur React CSR StageFlow avec les indicateurs de démonstration"
+                   width="1280"
+                   height="800"
+                   loading="lazy"
+                   decoding="async">
+              <div class="sf-preview-caption">
+                <div>
+                  <strong>Administration React CSR &amp; pilotage global</strong>
+                  <p>Indicateurs consolidés en temps réel, gestion CRUD complète et passerelle directe vers Thymeleaf SSR.</p>
+                </div>
+                <span class="sf-badge sf-badge-info">React 19 · CSR</span>
+              </div>
+            </div>
+
+            <div class="sf-preview-pane" role="tabpanel" data-sf-preview-panel="enseignant" hidden>
+              <img th:src="@{/images/previews/preview-enseignant.webp}"
+                   alt="Capture réelle de l’espace Enseignant StageFlow (/mes-stages) avec les stages fictifs affectés"
+                   width="1280"
+                   height="800"
+                   loading="lazy"
+                   decoding="async">
+              <div class="sf-preview-caption">
+                <div>
+                  <strong>Encadrement pédagogique (/mes-stages)</strong>
+                  <p>Vue filtrée des stagiaires encadrés avec accès direct aux étapes, réunions et observations.</p>
+                </div>
+                <span class="sf-badge sf-badge-info">Enseignant · SSR</span>
+              </div>
+            </div>
+
+            <div class="sf-preview-pane" role="tabpanel" data-sf-preview-panel="etudiant" hidden>
+              <img th:src="@{/images/previews/preview-etudiant.webp}"
+                   alt="Capture réelle de l’espace Étudiant StageFlow (/mon-stage) avec jauge de progression pédagogique"
+                   width="1280"
+                   height="800"
+                   loading="lazy"
+                   decoding="async">
+              <div class="sf-preview-caption">
+                <div>
+                  <strong>Suivi individuel &amp; progression (/mon-stage)</strong>
+                  <p>Jauge de validation des étapes, déclaration d’avancement, dépôt de livrables et observations reçues.</p>
+                </div>
+                <span class="sf-badge sf-badge-success">Étudiant · SSR</span>
+              </div>
+            </div>
+
+            <div class="sf-preview-pane" role="tabpanel" data-sf-preview-panel="accueil" hidden>
+              <img th:src="@{/images/previews/preview-landing.webp}"
+                   alt="Capture réelle de la page d’accueil StageFlow en mode clair"
+                   width="1280"
+                   height="800"
+                   loading="lazy"
+                   decoding="async">
+              <div class="sf-preview-caption">
+                <div>
+                  <strong>Accueil institutionnel &amp; thème clair</strong>
+                  <p>Navigation claire, présentation des trois rôles et synchronisation multi-ports du thème.</p>
+                </div>
+                <span class="sf-badge sf-badge-info">Thymeleaf SSR</span>
+              </div>
+            </div>
+
+            <div class="sf-preview-pane" role="tabpanel" data-sf-preview-panel="sombre" hidden>
+              <img th:src="@{/images/previews/preview-landing-dark.webp}"
+                   alt="Capture réelle de la page d’accueil StageFlow en mode sombre"
+                   width="1280"
+                   height="800"
+                   loading="lazy"
+                   decoding="async">
+              <div class="sf-preview-caption">
+                <div>
+                  <strong>Mode sombre obsidienne &amp; contraste élevé</strong>
+                  <p>Synchronisé entre Thymeleaf SSR et React CSR sur navigation, actualisation et ports multiples.</p>
+                </div>
+                <span class="sf-badge sf-badge-info">Dark Mode</span>
+              </div>
+            </div>
+
+            <div class="sf-preview-pane" role="tabpanel" data-sf-preview-panel="login" hidden>
+              <img th:src="@{/images/previews/preview-login.webp}"
+                   alt="Capture réelle de l’écran de connexion split-screen StageFlow"
+                   width="1280"
+                   height="800"
+                   loading="lazy"
+                   decoding="async">
+              <div class="sf-preview-caption">
+                <div>
+                  <strong>Connexion split-screen sécurisée</strong>
+                  <p>Composition visuelle épurée et authentification protégée par Spring Security et jeton CSRF.</p>
+                </div>
+                <span class="sf-badge sf-badge-success">Spring Security</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FONCTIONNALITÉS (BENTO GRID DIFFÉRENCIÉE) ===== -->
     <section id="fonctionnalites" class="sf-pub-section" data-sf-reveal>
       <div class="sf-pub-container">
         <div class="sf-pub-section-head">
           <span class="sf-pub-eyebrow">Fonctionnalités</span>
           <h2>Tous les outils du suivi académique réunis</h2>
           <p>
-            Huit modules complémentaires pour orchestrer les conventions, l'encadrement et
-            l'avancement réel tout au long du stage.
+            Huit modules complémentaires pour orchestrer les affectations, l’encadrement et
+            l’avancement réel tout au long du stage.
           </p>
         </div>
 
@@ -179,9 +358,21 @@
             </div>
             <h3>Affectation des stages</h3>
             <p>
-              Associez chaque étudiant à une entreprise d'accueil et à un enseignant encadrant avec
+              Associez chaque étudiant à une entreprise d’accueil et à un enseignant encadrant avec
               suivi des périodes, sujets et statuts.
             </p>
+            <div class="sf-bento-mini-ui" aria-hidden="true">
+              <div class="sf-mini-row">
+                <span class="sf-mini-dot is-indigo"></span>
+                <span class="sf-mini-label">Étudiant · Entreprise · Encadrant</span>
+                <span class="sf-badge sf-badge-success">Affecté</span>
+              </div>
+              <div class="sf-mini-row">
+                <span class="sf-mini-dot is-lavender"></span>
+                <span class="sf-mini-label">Période &amp; sujet de stage</span>
+                <span class="sf-badge sf-badge-info">Planifié</span>
+              </div>
+            </div>
           </article>
 
           <article class="sf-bento-card is-wide" data-accent="indigo">
@@ -189,11 +380,18 @@
               <span class="sf-bento-icon"><svg th:replace="~{fragments/icons :: icon('etapes')}"></svg></span>
               <span class="sf-bento-tag">Progression</span>
             </div>
-            <h3>Suivi pédagogique</h3>
+            <h3>Suivi pédagogique par étapes</h3>
             <p>
-              Structurez le parcours en étapes ordonnées, suivez les déclarations d'avancement des
-              étudiants et pilotez leur validation.
+              Structurez le parcours en jalons ordonnés, suivez les déclarations d’avancement des
+              étudiants et pilotez leur validation officielle.
             </p>
+            <div class="sf-bento-mini-ui" aria-hidden="true">
+              <div class="sf-mini-progress-head">
+                <span>Progression des jalons</span>
+                <strong>À faire → En cours → Validée</strong>
+              </div>
+              <div class="sf-mini-bar"><span style="width: 72%"></span></div>
+            </div>
           </article>
 
           <article class="sf-bento-card">
@@ -203,8 +401,8 @@
             </div>
             <h3>Gestion des étudiants</h3>
             <p>
-              Centralisez les fiches étudiants, matricules, filières et affectations avec recherche
-              rapide et contrôles de cohérence.
+              Centralisez les fiches étudiants, matricules uniques, filières et affectations avec
+              recherche instantanée.
             </p>
           </article>
 
@@ -227,7 +425,7 @@
             </div>
             <h3>Gestion des entreprises</h3>
             <p>
-              Enregistrez les structures d'accueil, secteurs d'activité, villes et coordonnées pour
+              Enregistrez les structures d’accueil, secteurs d’activité, villes et coordonnées pour
               fiabiliser les affectations.
             </p>
           </article>
@@ -239,7 +437,7 @@
             </div>
             <h3>Gestion des réunions</h3>
             <p>
-              Planifiez les points d'avancement entre encadrant et stagiaire et conservez un
+              Planifiez les points d’avancement entre encadrant et stagiaire et conservez un
               historique structuré des séances.
             </p>
           </article>
@@ -251,7 +449,7 @@
             </div>
             <h3>Observations et recommandations</h3>
             <p>
-              Formalisez les remarques pédagogiques et axes d'amélioration afin que l'étudiant
+              Formalisez les remarques pédagogiques et axes d’amélioration afin que l’étudiant
               puisse les consulter en toute clarté.
             </p>
           </article>
@@ -267,6 +465,64 @@
               horodatage et accès encadré.
             </p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CYCLE DE SUIVI (TIMELINE INTERACTIVE) ===== -->
+    <section id="cycle-suivi" class="sf-pub-section" data-sf-reveal>
+      <div class="sf-pub-container">
+        <div class="sf-pub-section-head">
+          <span class="sf-pub-eyebrow">Cycle de suivi</span>
+          <h2>Du démarrage à la validation du stage</h2>
+          <p>
+            Une continuité claire entre la mise en place administrative et l’accompagnement
+            pédagogique. Sélectionnez une étape pour explorer son rôle.
+          </p>
+        </div>
+
+        <div class="sf-cycle-wrap" data-sf-cycle>
+          <div class="sf-cycle-grid">
+            <button type="button" class="sf-cycle-step is-active" data-sf-cycle-step="0" aria-pressed="true">
+              <span class="sf-cycle-num">01</span>
+              <h3>Affectation du stage</h3>
+              <p>
+                L’administration relie l’étudiant, l’entreprise d’accueil et l’enseignant encadrant.
+              </p>
+            </button>
+
+            <button type="button" class="sf-cycle-step" data-sf-cycle-step="1" aria-pressed="false">
+              <span class="sf-cycle-num">02</span>
+              <h3>Déclaration d’avancement</h3>
+              <p>
+                L’étudiant consulte ses étapes pédagogiques et déclare sa progression au fil des travaux.
+              </p>
+            </button>
+
+            <button type="button" class="sf-cycle-step" data-sf-cycle-step="2" aria-pressed="false">
+              <span class="sf-cycle-num">03</span>
+              <h3>Suivi pédagogique</h3>
+              <p>
+                Réunions, livrables et observations assurent un échange régulier et traçable.
+              </p>
+            </button>
+
+            <button type="button" class="sf-cycle-step" data-sf-cycle-step="3" aria-pressed="false">
+              <span class="sf-cycle-num">04</span>
+              <h3>Validation des étapes</h3>
+              <p>
+                L’enseignant vérifie les réalisations déclarées et valide officiellement les jalons.
+              </p>
+            </button>
+          </div>
+
+          <div class="sf-cycle-detail" aria-live="polite" data-sf-cycle-detail>
+            <span class="sf-badge sf-badge-info" data-sf-cycle-actor>Administrateur</span>
+            <strong data-sf-cycle-heading>Étape 01 · Configuration du dossier de stage</strong>
+            <p data-sf-cycle-text>
+              Création du stage avec vérification des identifiants, définition des dates et ouverture du suivi pour l’encadrant et le stagiaire.
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -311,7 +567,7 @@
             </ul>
             <div class="sf-space-foot">
               <a class="sf-space-link" th:href="@{/login}">
-                <span>Se connecter à l'espace Admin</span>
+                <span>Se connecter à l’espace Admin</span>
                 <svg th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
               </a>
             </div>
@@ -335,16 +591,16 @@
               </li>
               <li>
                 <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
-                <span>Suivi des réunions et rédaction d'observations ciblées</span>
+                <span>Suivi des réunions et rédaction d’observations ciblées</span>
               </li>
               <li>
                 <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
-                <span>Vérification de l'avancement et validation officielle des étapes</span>
+                <span>Vérification de l’avancement et validation officielle des étapes</span>
               </li>
             </ul>
             <div class="sf-space-foot">
               <a class="sf-space-link" th:href="@{/login}">
-                <span>Se connecter à l'espace Enseignant</span>
+                <span>Se connecter à l’espace Enseignant</span>
                 <svg th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
               </a>
             </div>
@@ -359,16 +615,16 @@
               </div>
             </div>
             <p class="sf-space-desc">
-              Consultation du stage, déclaration d'avancement, dépôt des livrables et consultation des retours.
+              Consultation du stage, déclaration d’avancement, dépôt des livrables et consultation des retours.
             </p>
             <ul class="sf-space-list">
               <li>
                 <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
-                <span>Accès direct à sa fiche stage, entreprise d'accueil et encadrant</span>
+                <span>Accès direct à sa fiche stage, entreprise d’accueil et encadrant</span>
               </li>
               <li>
                 <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
-                <span>Déclaration de l'avancement étape par étape</span>
+                <span>Déclaration de l’avancement étape par étape</span>
               </li>
               <li>
                 <svg th:replace="~{fragments/icons :: icon('check')}"></svg>
@@ -377,7 +633,7 @@
             </ul>
             <div class="sf-space-foot">
               <a class="sf-space-link" th:href="@{/login}">
-                <span>Se connecter à l'espace Étudiant</span>
+                <span>Se connecter à l’espace Étudiant</span>
                 <svg th:replace="~{fragments/icons :: icon('arrow-right')}"></svg>
               </a>
             </div>
@@ -386,108 +642,104 @@
       </div>
     </section>
 
-    <!-- ===== CYCLE DE SUIVI ===== -->
-    <section id="cycle-suivi" class="sf-pub-section" data-sf-reveal>
-      <div class="sf-pub-container">
-        <div class="sf-pub-section-head">
-          <span class="sf-pub-eyebrow">Cycle de suivi</span>
-          <h2>Du démarrage à la validation du stage</h2>
-          <p>
-            Une continuité claire entre la mise en place administrative et l'accompagnement
-            pédagogique.
-          </p>
-        </div>
-
-        <div class="sf-cycle-wrap">
-          <div class="sf-cycle-grid">
-            <article class="sf-cycle-step">
-              <span class="sf-cycle-num">01</span>
-              <h3>Affectation du stage</h3>
-              <p>
-                L'administration configure le stage en reliant l'étudiant, l'entreprise et
-                l'enseignant encadrant.
-              </p>
-            </article>
-
-            <article class="sf-cycle-step">
-              <span class="sf-cycle-num">02</span>
-              <h3>Déclaration d'avancement</h3>
-              <p>
-                L'étudiant consulte ses étapes pédagogiques et déclare sa progression au fil des
-                travaux.
-              </p>
-            </article>
-
-            <article class="sf-cycle-step">
-              <span class="sf-cycle-num">03</span>
-              <h3>Suivi pédagogique</h3>
-              <p>
-                Les réunions, les livrables déposés et les observations assurent un échange régulier
-                et traçable.
-              </p>
-            </article>
-
-            <article class="sf-cycle-step">
-              <span class="sf-cycle-num">04</span>
-              <h3>Validation des étapes</h3>
-              <p>
-                L'enseignant vérifie les réalisations déclarées et valide officiellement les étapes
-                du parcours.
-              </p>
-            </article>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== À PROPOS DU PROJET ===== -->
+    <!-- ===== BANDEAU MÉTRIQUES D'ARCHITECTURE & À PROPOS ===== -->
     <section id="apropos" class="sf-pub-section" data-sf-reveal>
       <div class="sf-pub-container">
-        <article class="sf-about-card">
-          <div>
-            <span class="sf-pub-eyebrow">À propos du projet</span>
-            <h2>Gestion des stages et du suivi des étudiants</h2>
-            <p>
-              Projet universitaire développé à l'Institut International de Technologie (IIT) pour
-              l'année universitaire 2026/2027 par Ibrahim Ayedi et Noor Ksaier. Conçu autour d'une
-              architecture hybride Spring Boot (SSR Thymeleaf &amp; API REST / React) sécurisée par
-              session et protection CSRF.
-            </p>
+        <div class="sf-arch-band">
+          <div class="sf-arch-kpis">
+            <div class="sf-arch-kpi">
+              <strong>3</strong>
+              <span>Portails par rôle</span>
+            </div>
+            <div class="sf-arch-kpi">
+              <strong>8</strong>
+              <span>Modules de suivi</span>
+            </div>
+            <div class="sf-arch-kpi">
+              <strong>SSR + CSR</strong>
+              <span>Bascule Admin native</span>
+            </div>
+            <div class="sf-arch-kpi">
+              <strong>RBAC</strong>
+              <span>Sessions &amp; CSRF</span>
+            </div>
           </div>
-          <div class="sf-about-stack">
-            <span class="sf-badge sf-badge-info">Spring Boot</span>
-            <span class="sf-badge sf-badge-info">Spring Security</span>
-            <span class="sf-badge">PostgreSQL 17</span>
-            <span class="sf-badge">Thymeleaf SSR</span>
-            <span class="sf-badge">React &amp; Vite</span>
-            <span class="sf-badge sf-badge-success">IIT 2026/2027</span>
-          </div>
-        </article>
+
+          <article class="sf-about-card">
+            <div>
+              <span class="sf-pub-eyebrow">À propos du projet</span>
+              <h2>Gestion des stages et du suivi des étudiants</h2>
+              <p>
+                Projet universitaire développé à l’Institut International de Technologie (IIT) pour
+                l’année universitaire 2026/2027 par Ibrahim Ayedi et Noor Ksaier. Architecture
+                hybride Spring Boot (Thymeleaf SSR &amp; API REST / React) avec persistance
+                PostgreSQL 17 et sécurité par session.
+              </p>
+            </div>
+            <div class="sf-about-stack">
+              <span class="sf-badge sf-badge-info">Spring Boot 4</span>
+              <span class="sf-badge sf-badge-info">Spring Security</span>
+              <span class="sf-badge">PostgreSQL 17</span>
+              <span class="sf-badge">Thymeleaf SSR</span>
+              <span class="sf-badge">React 19 &amp; Vite</span>
+              <span class="sf-badge sf-badge-success">IIT 2026/2027</span>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
   </main>
 
-  <!-- ===== FOOTER ===== -->
+  <!-- ===== FOOTER PROFESSIONNEL ===== -->
   <footer class="sf-pub-footer">
     <div class="sf-pub-container">
-      <div class="sf-pub-footer-top">
+      <div class="sf-pub-footer-grid">
         <div class="sf-pub-footer-brand">
-          <img th:src="@{/images/stageflow-logo.svg}" alt="StageFlow — IIT 2026/2027" width="190" height="50">
+          <a class="sf-pub-brand" href="#accueil" aria-label="StageFlow — Haut de page">
+            <img class="sf-pub-brand-mark" th:src="@{/images/stageflow-mark.svg}" alt="" width="38" height="38">
+            <span class="sf-pub-brand-text">
+              <span class="sf-pub-brand-name">Stage<span>Flow</span></span>
+              <span class="sf-pub-brand-sub">IIT · 2026 / 2027</span>
+            </span>
+          </a>
           <p>
-            StageFlow — Plateforme académique de gestion des stages et du suivi pédagogique des
+            Plateforme académique de gestion des stages, d’encadrement pédagogique et de suivi des
             étudiants.
           </p>
+          <span class="sf-pub-status-pill">
+            <span class="sf-status-dot" aria-hidden="true"></span>
+            <span>Année universitaire 2026 / 2027</span>
+          </span>
         </div>
 
-        <nav class="sf-pub-footer-links" aria-label="Liens de pied de page">
+        <nav class="sf-pub-footer-col" aria-label="Navigation du site">
+          <h3>Plateforme</h3>
           <a href="#accueil">Accueil</a>
+          <a href="#apercu">Aperçu</a>
           <a href="#fonctionnalites">Fonctionnalités</a>
-          <a href="#espaces">Espaces utilisateurs</a>
           <a href="#cycle-suivi">Cycle de suivi</a>
+        </nav>
+
+        <nav class="sf-pub-footer-col" aria-label="Espaces et accès">
+          <h3>Accès</h3>
+          <a href="#espaces">Espaces utilisateurs</a>
           <a href="#apropos">À propos du projet</a>
           <a th:href="@{/login}">Se connecter</a>
         </nav>
+
+        <div class="sf-pub-footer-col">
+          <h3>Apparence</h3>
+          <button type="button"
+                  class="sf-theme-btn"
+                  data-sf-theme-toggle
+                  aria-pressed="false"
+                  title="Passer au thème sombre">
+            <span data-sf-theme-sun hidden><svg th:replace="~{fragments/icons :: icon('sun')}"></svg></span>
+            <span data-sf-theme-moon><svg th:replace="~{fragments/icons :: icon('moon')}"></svg></span>
+            <span data-sf-theme-label>Sombre</span>
+          </button>
+        </div>
       </div>
 
       <div class="sf-pub-footer-bottom">

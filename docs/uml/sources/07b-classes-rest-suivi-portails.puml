@@ -75,7 +75,7 @@ package "tn.iit.gestionstages.dto" {
         + titre : String
         + description : String
         + ordre : Integer
-        + versFormulaire() : EtapeStageForm
+        + versDonnees() : EtapeStageDonnees
     }
     class EtapeStageResponse <<record>> {
         + id : Long
@@ -117,7 +117,7 @@ package "tn.iit.gestionstages.dto" {
         + titre : String
         + description : String
         + lien : String
-        + versFormulaire() : LivrableForm
+        + versDonnees() : LivrableDonnees
     }
     class LivrableResponse <<record>> {
         + id : Long

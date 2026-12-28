@@ -1,6 +1,8 @@
 
 package tn.iit.gestionstages.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,6 +25,8 @@ import tn.iit.gestionstages.repository.UtilisateurRepository;
     havingValue = "true"
 )
 public class InitialUsersBootstrap implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(InitialUsersBootstrap.class);
 
     private final UtilisateurRepository repository;
     private final PasswordEncoder passwordEncoder;
@@ -59,9 +63,7 @@ public class InitialUsersBootstrap implements ApplicationRunner {
     public void run(ApplicationArguments args) {
 
         if (repository.count() != 0) {
-            System.out.println(
-                "Bootstrap ignoré : table utilisateurs non vide."
-            );
+            log.info("Bootstrap ignoré : table utilisateurs non vide.");
             return;
         }
 
@@ -88,9 +90,7 @@ public class InitialUsersBootstrap implements ApplicationRunner {
         repository.save(encadrant);
         repository.save(stagiaire);
 
-        System.out.println(
-            "Bootstrap terminé : 3 utilisateurs créés."
-        );
+        log.info("Bootstrap terminé : 3 utilisateurs créés.");
     }
 
     private void verifierPassword(

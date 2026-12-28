@@ -11,6 +11,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import tn.iit.gestionstages.controller.mvc.form.EtudiantForm;
 import tn.iit.gestionstages.entity.Etudiant;
+import tn.iit.gestionstages.service.CompteService;
 import tn.iit.gestionstages.service.EtudiantService;
 import tn.iit.gestionstages.exception.DuplicateResourceException;
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
@@ -20,9 +21,11 @@ import tn.iit.gestionstages.exception.BusinessConflictException;
 @RequestMapping("/etudiants")
 public class EtudiantMvcController {
 
+    private final CompteService comptes;
     private final EtudiantService etudiantService;
 
-    public EtudiantMvcController(EtudiantService etudiantService) {
+    public EtudiantMvcController(EtudiantService etudiantService, CompteService comptes) {
+        this.comptes = comptes;
         this.etudiantService = etudiantService;
     }
 
@@ -49,6 +52,9 @@ public class EtudiantMvcController {
     public String ajouterEtudiant(
             @Valid @ModelAttribute("etudiantForm") EtudiantForm form,
             BindingResult errors,
+            Model model,
+            @RequestParam(required = false) String motDePasse,
+            @RequestParam(required = false) String confirmationMotDePasse,
             RedirectAttributes redirectAttributes) {
 
         if (errors.hasErrors()) {
@@ -56,19 +62,22 @@ public class EtudiantMvcController {
         }
 
         try {
-            etudiantService.ajouterEtudiant(toEntity(form));
+            comptes.ajouterEtudiant(toEntity(form), motDePasse, confirmationMotDePasse);
 
             redirectAttributes.addFlashAttribute(
                 "succes",
-                "Étudiant ajouté avec succès"
+                "Étudiant et compte utilisateur créés avec succès."
             );
 
             return "redirect:/etudiants";
 
+        } catch (CompteService.SecretInvalide ex) {
+            model.addAttribute("champSecret", ex.champ());
+            model.addAttribute("erreurSecret", ex.getMessage());
         } catch (DuplicateResourceException | IllegalArgumentException ex) {
-            errors.reject("business", ex.getMessage());
-            return "etudiants/form";
+            errors.rejectValue(ex.getMessage().contains("matricule") ? "matricule" : "email", "business", ex.getMessage());
         }
+        return "etudiants/form";
     }
 
     // FORMULAIRE MODIFICATION
@@ -111,7 +120,7 @@ public class EtudiantMvcController {
         }
 
         try {
-            etudiantService.modifierEtudiant(id, toEntity(form));
+            comptes.modifierEtudiant(id, toEntity(form));
 
             redirectAttributes.addFlashAttribute(
                 "succes",
@@ -134,29 +143,30 @@ public class EtudiantMvcController {
 
     // SUPPRIMER ETUDIANT
 
-@PostMapping("/{id}/supprimer")
-public String supprimerEtudiant(
-        @PathVariable Long id,
-        RedirectAttributes redirectAttributes) {
+    @PostMapping("/{id}/supprimer")
+    public String supprimerEtudiant(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "false") boolean confirmer,
+            RedirectAttributes redirectAttributes) {
 
-    try {
-        etudiantService.supprimerEtudiant(id);
+        try {
+            comptes.supprimerEtudiant(id, confirmer);
 
-        redirectAttributes.addFlashAttribute(
-            "succes",
-            "Étudiant supprimé avec succès"
-        );
+            redirectAttributes.addFlashAttribute(
+                "succes",
+                "Étudiant supprimé avec succès"
+            );
 
-    } catch (BusinessConflictException | ResourceNotFoundException ex) {
+        } catch (BusinessConflictException | ResourceNotFoundException ex) {
 
-        redirectAttributes.addFlashAttribute(
-            "erreur",
-            ex.getMessage()
-        );
+            redirectAttributes.addFlashAttribute(
+                "erreur",
+                ex.getMessage()
+            );
+        }
+
+        return "redirect:/etudiants";
     }
-
-    return "redirect:/etudiants";
-}
 
     // CONVERSION FORMULAIRE -> ENTITE
     private Etudiant toEntity(EtudiantForm form) {

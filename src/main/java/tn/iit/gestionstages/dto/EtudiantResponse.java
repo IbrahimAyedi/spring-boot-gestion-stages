@@ -8,7 +8,7 @@ public record EtudiantResponse(
     String nom,
     String prenom,
     String email,
-    String filiere
-
+    String filiere,
+    Boolean compteActif
 ) {
 }

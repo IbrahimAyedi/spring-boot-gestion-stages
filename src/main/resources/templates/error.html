@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Erreur — StageFlow')}"></head>
+
+<body class="sf-error-page">
+  <header class="sf-error-topbar">
+    <a class="sf-pub-brand" th:href="@{/}" aria-label="StageFlow — Accueil">
+      <img class="sf-pub-brand-mark" th:src="@{/images/stageflow-mark.svg}" alt="" width="40" height="40">
+      <span class="sf-brand-text">
+        <span class="sf-brand-name">Stage<span>Flow</span></span>
+        <span class="sf-brand-space">IIT · 2026 / 2027</span>
+      </span>
+    </a>
+
+    <div class="sf-topbar-right">
+      <button type="button" class="sf-theme-btn" data-sf-theme-toggle
+              aria-pressed="false" title="Passer au thème sombre"
+              aria-label="Passer au thème sombre">
+        <span data-sf-theme-sun hidden><svg width="16" height="16" th:replace="~{fragments/icons :: icon('sun')}"></svg></span>
+        <span data-sf-theme-moon><svg width="16" height="16" th:replace="~{fragments/icons :: icon('moon')}"></svg></span>
+        <span data-sf-theme-label>Sombre</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="sf-error-main">
+    <section class="sf-error-card sf-reveal" aria-labelledby="sf-err-gen-title">
+      <div class="sf-error-copy">
+        <span class="sf-eyebrow">
+          <svg th:replace="~{fragments/icons :: icon('alert-circle')}"></svg>
+          <span>Incident technique</span>
+        </span>
+        <span class="sf-error-code" aria-hidden="true" th:text="${status != null ? status : 'Erreur'}">Erreur</span>
+        <h1 id="sf-err-gen-title">Impossible d’afficher la page demandée</h1>
+        <p th:text="${message != null and !#strings.isEmpty(message) ? message : 'Une erreur inattendue est survenue lors du traitement de votre requête.'}">
+          Une erreur inattendue est survenue lors du traitement de votre requête.
+        </p>
+        <div class="sf-error-actions">
+          <a class="sf-btn sf-btn-primary" th:href="@{/dashboard}">
+            <svg th:replace="~{fragments/icons :: icon('dashboard')}"></svg>
+            <span>Tableau de bord</span>
+          </a>
+          <a class="sf-btn sf-btn-secondary" th:href="@{/}">
+            <svg th:replace="~{fragments/icons :: icon('home')}"></svg>
+            <span>Accueil StageFlow</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="sf-error-visual">
+        <img th:src="@{/images/illustrations/error-404.svg}"
+             alt="Illustration de boussole StageFlow"
+             width="320"
+             height="240">
+      </div>
+    </section>
+  </main>
+</body>
+</html>

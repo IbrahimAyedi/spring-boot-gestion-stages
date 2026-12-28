@@ -9,7 +9,6 @@ import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import tn.iit.gestionstages.controller.mvc.form.LivrableForm;
 import tn.iit.gestionstages.entity.Livrable;
 import tn.iit.gestionstages.entity.Stage;
 
@@ -20,6 +19,9 @@ import tn.iit.gestionstages.exception.ResourceNotFoundException;
 
 @Service
 public class LivrableService {
+
+    public record LivrableDonnees(String titre, String description, String lien) {
+    }
 
     private final LivrableRepository livrableRepository;
     private final StageRepository stageRepository;
@@ -72,15 +74,15 @@ public class LivrableService {
     @Transactional
     public Livrable ajouterLivrable(
             Long stageId,
-            LivrableForm form) {
+            LivrableDonnees donnees) {
 
-        valider(form);
+        valider(donnees);
 
         Stage stage = verrouillerStage(stageId);
 
         Livrable livrable = new Livrable();
 
-        remplir(livrable, form);
+        remplir(livrable, donnees);
 
         livrable.setStage(stage);
 
@@ -96,15 +98,15 @@ public class LivrableService {
     public Livrable modifierLivrable(
             Long stageId,
             Long livrableId,
-            LivrableForm form) {
+            LivrableDonnees donnees) {
 
         verrouillerStage(stageId);
         Livrable existant =
                 chercherLivrable(stageId, livrableId);
 
-        valider(form);
+        valider(donnees);
 
-        remplir(existant, form);
+        remplir(existant, donnees);
 
         // La date de dépôt originale est conservée
         return livrableRepository.save(existant);
@@ -128,12 +130,12 @@ public class LivrableService {
 
     private void remplir(
             Livrable livrable,
-            LivrableForm form) {
+            LivrableDonnees donnees) {
 
-        livrable.setTitre(form.getTitre().trim());
-        livrable.setDescription(form.getDescription());
+        livrable.setTitre(donnees.titre().trim());
+        livrable.setDescription(donnees.description());
 
-        String lien = form.getLien();
+        String lien = donnees.lien();
 
         if (lien == null || lien.isBlank()) {
             livrable.setLien(null);
@@ -146,40 +148,40 @@ public class LivrableService {
 
     // ===== VALIDATION METIER =====
 
-    private void valider(LivrableForm form) {
+    private void valider(LivrableDonnees donnees) {
 
-        if (form == null
-                || form.getTitre() == null
-                || form.getTitre().isBlank()) {
+        if (donnees == null
+                || donnees.titre() == null
+                || donnees.titre().isBlank()) {
 
             throw new IllegalArgumentException(
                 "Le titre du livrable est obligatoire"
             );
         }
 
-        if (form.getTitre().length() > 255) {
+        if (donnees.titre().length() > 255) {
             throw new IllegalArgumentException(
                 "Le titre ne doit pas dépasser 255 caractères"
             );
         }
 
-        if ((form.getDescription() == null || form.getDescription().isBlank())
-                && (form.getLien() == null || form.getLien().isBlank())) {
+        if ((donnees.description() == null || donnees.description().isBlank())
+                && (donnees.lien() == null || donnees.lien().isBlank())) {
             throw new IllegalArgumentException(
                 "Une description ou un lien est obligatoire"
             );
         }
 
-        if (form.getDescription() != null
-                && form.getDescription().length() > 2000) {
+        if (donnees.description() != null
+                && donnees.description().length() > 2000) {
 
             throw new IllegalArgumentException(
                 "La description est trop longue"
             );
         }
 
-        if (form.getLien() != null
-                && form.getLien().length() > 1000) {
+        if (donnees.lien() != null
+                && donnees.lien().length() > 1000) {
 
             throw new IllegalArgumentException(
                 "Le lien est trop long"
@@ -187,11 +189,11 @@ public class LivrableService {
         }
 
         // Accepter seulement des liens HTTP ou HTTPS
-        if (form.getLien() != null
-                && !form.getLien().isBlank()) {
+        if (donnees.lien() != null
+                && !donnees.lien().isBlank()) {
 
             try {
-                URI uri = URI.create(form.getLien().trim());
+                URI uri = URI.create(donnees.lien().trim());
 
                 String scheme = uri.getScheme();
 

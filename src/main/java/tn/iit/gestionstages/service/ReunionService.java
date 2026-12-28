@@ -140,5 +140,18 @@ public class ReunionService {
                 "Sujet et date de réunion sont obligatoires"
             );
         }
+
+        if (reunion.getSujet().length() > 255) {
+            throw new IllegalArgumentException(
+                "Le sujet de la réunion ne doit pas dépasser 255 caractères"
+            );
+        }
+
+        if (reunion.getCompteRendu() != null
+                && reunion.getCompteRendu().length() > 2000) {
+            throw new IllegalArgumentException(
+                "Le compte rendu ne doit pas dépasser 2000 caractères"
+            );
+        }
     }
 }

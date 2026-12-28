@@ -57,6 +57,7 @@ const colonnes = [
 export default function EnseignantsPage() {
   return (
     <GestionRessource
+      groupe="enseignants"
       service={enseignantApi}
       libelles={libelles}
       champs={champs}

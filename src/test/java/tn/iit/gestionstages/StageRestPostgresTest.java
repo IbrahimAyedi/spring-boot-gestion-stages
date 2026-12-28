@@ -51,7 +51,7 @@ import tn.iit.gestionstages.config.PostgresTestConfiguration;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(properties = {
-    "spring.jpa.hibernate.ddl-auto=create-drop",
+    "spring.jpa.hibernate.ddl-auto=update",
     "spring.jpa.open-in-view=false",
     "spring.sql.init.mode=never"
 })
@@ -96,8 +96,9 @@ class StageRestPostgresTest {
     @AfterEach
     void retirerFixtures() {
         jdbc.execute("""
-            truncate etapes_stage, livrables, observations, reunions, stages, utilisateurs,
-                     etudiants, enseignants, entreprises restart identity
+            delete from etapes_stage; delete from livrables; delete from observations;
+            delete from reunions; delete from stages; delete from utilisateurs;
+            delete from etudiants; delete from enseignants; delete from entreprises;
             """);
     }
 
@@ -406,7 +407,7 @@ class StageRestPostgresTest {
     void conserveLEtudiantReferenceEtAfficheLeConflitEnRestEtSsr(boolean avecCompte) throws Exception {
         String message;
         if (avecCompte) {
-            message = "Impossible de supprimer un étudiant associé à un compte utilisateur";
+            message = "Confirmez la suppression de la fiche et du compte.";
         } else {
             jdbc.update("delete from utilisateurs where etudiant_id = 101");
             insererStage("Stage de l'étudiant", "2027-02-01");
@@ -435,13 +436,24 @@ class StageRestPostgresTest {
         String limite = champ.equals("email")
                 ? "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(62)
                 : "a".repeat(255);
-        donnees.put(champ, limite);
+        if (!champ.equals("email")) donnees.put(champ, limite);
+        String secret = java.util.UUID.randomUUID().toString();
+        donnees.put("motDePasse", secret);
+        donnees.put("confirmationMotDePasse", secret);
         mutation(post("/api/etudiants"), admin, donnees).andExpect(status().isCreated())
-                .andExpect(jsonPath("$." + champ).value(limite))
+                .andExpect(jsonPath("$." + champ).value(donnees.get(champ)))
                 .andExpect(jsonPath("$.matricule").value("001234"));
         long id = jdbc.queryForObject("select id from etudiants where matricule = '001234'", Long.class);
         String rest = "/api/etudiants/" + id;
         String ssr = "/etudiants/" + id + "/modifier";
+        donnees.remove("motDePasse");
+        donnees.remove("confirmationMotDePasse");
+        if (champ.equals("email")) {
+            // L'adresse de fiche peut atteindre 255 caractères si le login est indépendant.
+            mutation(post(rest + "/compte"), admin, Map.of("action", "identifiant", "email", "login@example.test"))
+                    .andExpect(status().isNoContent());
+            donnees.put(champ, limite);
+        }
         mutation(put(rest), admin, donnees).andExpect(status().isOk());
         mutation(formulaireEtudiant(ssr, donnees), admin, null).andExpect(redirectedUrl("/etudiants"));
 
@@ -557,6 +569,146 @@ class StageRestPostgresTest {
         var liens = jdbc.queryForMap("select etudiant_id, enseignant_id, entreprise_id from stages where id = ?", id);
         assertThat(liens).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "etudiant_id", affectation, "enseignant_id", affectation, "entreprise_id", affectation));
+    }
+
+    @Autowired private org.springframework.security.crypto.password.PasswordEncoder encoder;
+
+    @Test
+    void conflitConcurrentDeLoginAnnuleLaFiche() throws Exception {
+        String secret = java.util.UUID.randomUUID().toString();
+        pendantTransaction(() -> jdbc.update("""
+                insert into utilisateurs(username,password_hash,actif,role)
+                values ('reserve@example.com','fixture',true,'ADMIN')
+                """), () -> mutation(post("/api/enseignants"), admin, Map.of("email", "reserve@example.com",
+                        "prenom", "Test", "nom", "Test", "motDePasse", secret, "confirmationMotDePasse", secret)))
+                .andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select count(*) from enseignants where email='reserve@example.com'",
+                Long.class)).isZero();
+    }
+
+    @Test
+    void interditLaGestionDunAdminMemeSiUneAncienneLiaisonEstIncoherente() throws Exception {
+        jdbc.update("update utilisateurs set role='ADMIN' where enseignant_id=101");
+        String url = "/api/enseignants/101";
+        mutation(post(url + "/compte"), admin, Map.of("action", "desactiver")).andExpect(status().isConflict());
+        mutation(delete(url).param("confirmer", "true"), admin, null).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select actif from utilisateurs where enseignant_id=101", Boolean.class)).isTrue();
+    }
+
+    @Test
+    void erreurSsrConserveLaFicheSaisieSansRenvoyerLesSecrets() throws Exception {
+        String secret = java.util.UUID.randomUUID().toString();
+        var retour = mutation(post("/enseignants").param("nom", "Exemple").param("prenom", "Test")
+                .param("email", "ssr@example.com").param("motDePasse", secret)
+                .param("confirmationMotDePasse", secret + "x"), admin, null)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(retour.contains(secret)).isFalse();
+        assertThat(retour).contains("ssr@example.com", "Les mots de passe ne correspondent pas.");
+    }
+
+    @Test
+    void cycleCompteEtudiant() throws Exception {
+        String secret = " " + java.util.UUID.randomUUID() + " ";
+        String nouveau = java.util.UUID.randomUUID().toString();
+        String email = "ahmed.trabelsi@example.com";
+        var data = new HashMap<String, Object>(Map.of("nom", "Trabelsi", "prenom", "Ahmed",
+                "email", " AHMED.Trabelsi@example.com ", "matricule", "000010", "filiere", "GLID",
+                "motDePasse", secret, "confirmationMotDePasse", secret, "role", "ADMIN"));
+        String url = "/api/etudiants";
+        mvc.perform(post(url).session(admin)).andExpect(status().isForbidden());
+        mutation(post(url), session("enseignant-alpha", "ENSEIGNANT"), data).andExpect(status().isForbidden());
+        var creation = mutation(post(url), admin, data).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value(email)).andExpect(jsonPath("$.compteActif").value(true))
+                .andReturn().getResponse();
+        assertThat(creation.getContentAsString().contains(secret)).isFalse();
+        assertThat(creation.getContentAsString()).doesNotContain("motDePasse", "confirmationMotDePasse", "password");
+        String fiche = creation.getHeader("Location");
+        String compte = fiche + "/compte";
+        String sql = "select password_hash from utilisateurs where username=? and role='ETUDIANT' and enseignant_id is null";
+        String hash = jdbc.queryForObject(sql, String.class, email);
+        assertThat(encoder.matches(secret, hash)).isTrue();
+        var eleve = connecter(email, secret);
+        mutation(post(compte), eleve, Map.of("action", "desactiver")).andExpect(status().isForbidden());
+        mutation(post(compte), admin, Map.of("action", "creer")).andExpect(status().isConflict());
+        mutation(post(url), admin, data).andExpect(status().isConflict());
+        data.put("matricule", "000011");
+        data.put("email", "invalide");
+        mutation(post(url), admin, data).andExpect(status().isBadRequest());
+        data.put("email", "nouveau@example.com");
+        data.remove("motDePasse");
+        data.remove("confirmationMotDePasse");
+        mutation(put(fiche), admin, data).andExpect(status().isOk());
+        assertThat(hash.equals(jdbc.queryForObject(sql, String.class, data.get("email")))).isTrue();
+        mvc.perform(get("/api/me").session(eleve)).andExpect(status().isUnauthorized());
+        var session = connecter("nouveau@example.com", secret);
+        mutation(post(compte), admin, Map.of("action", "reinitialiser", "motDePasse", nouveau,
+                "confirmationMotDePasse", nouveau)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+        mutation(post("/login").param("username", "nouveau@example.com").param("password", secret),
+                new MockHttpSession(), null).andExpect(redirectedUrl("/login?error"));
+        connecter("nouveau@example.com", nouveau);
+        mutation(delete(fiche).param("confirmer", "true"), admin, null).andExpect(status().isNoContent());
+        mvc.perform(get(fiche).session(admin)).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select count(*) from utilisateurs where username='nouveau@example.com'", Long.class)).isZero();
+    }
+
+    private MockHttpSession connecter(String login, String secret) throws Exception {
+        return (MockHttpSession) mutation(post("/login").param("username", login).param("password", secret),
+                new MockHttpSession(), null).andExpect(redirectedUrl("/dashboard")).andReturn().getRequest().getSession();
+    }
+
+    @Test
+    void compteEnseignantEtRollback() throws Exception {
+        String secret = java.util.UUID.randomUUID().toString();
+        String login = "sami.benali@example.com";
+        var data = new HashMap<String, Object>(Map.of("nom", "Ben Ali", "prenom", "Sami",
+                "email", login, "specialite", "Génie logiciel", "motDePasse", secret, "confirmationMotDePasse", secret));
+        String url = "/api/enseignants";
+        mutation(post(url), admin, data).andExpect(status().isCreated());
+        var session = connecter(login.toUpperCase(java.util.Locale.ROOT), secret);
+        mvc.perform(get("/api/me").session(session)).andExpect(jsonPath("$.role").value("ENSEIGNANT"));
+        var id = jdbc.queryForObject("select enseignant_id from utilisateurs where username=?", Long.class, login);
+        assertThat(jdbc.queryForObject("select id from utilisateurs where username=?", Long.class, login)).isNotEqualTo(id);
+        long stage = insererStage("Réaffectation", "2027-02-01");
+        String portail = "/api/enseignant/stages/" + stage;
+        mvc.perform(get(portail).session(session)).andExpect(status().isForbidden());
+        var affectation = requete(101);
+        affectation.put("enseignantId", id);
+        mutation(put(API + "/" + stage), admin, affectation).andExpect(status().isOk());
+        mvc.perform(get(portail).session(session)).andExpect(status().isOk());
+        mutation(delete(url + "/" + id).param("confirmer", "true"), admin, null).andExpect(status().isConflict());
+        mutation(put(API + "/" + stage), admin, requete(101)).andExpect(status().isOk());
+        mvc.perform(get(portail).session(session)).andExpect(status().isForbidden());
+        mutation(delete(url + "/" + id).param("confirmer", "true"), admin, null).andExpect(status().isNoContent());
+        mvc.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+        mutation(post(url), admin, data).andExpect(status().isCreated());
+        var autre = Map.<String, Object>of("nom", "Test", "prenom", "Test", "matricule", "000012",
+                "email", login, "motDePasse", secret, "confirmationMotDePasse", secret);
+        mutation(post("/api/etudiants"), admin, autre).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select count(*) from etudiants where matricule='000012'", Long.class)).isZero();
+        data.put("email", "incomplet@example.com");
+        data.remove("confirmationMotDePasse");
+        mutation(post(url), admin, data).andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("select count(*) from enseignants where email='incomplet@example.com'", Long.class)).isZero();
+    }
+
+    @Test
+    void rattacheUneFicheSansPerdreSonStage() throws Exception {
+        jdbc.update("delete from utilisateurs where etudiant_id=101");
+        long stage = insererStage("Stage conservé", "2027-02-01");
+        String secret = java.util.UUID.randomUUID().toString();
+        String url = "/api/etudiants/101";
+        mutation(post(url + "/compte"), admin, Map.of("action", "creer", "email", "test@example.com",
+                "motDePasse", secret, "confirmationMotDePasse", secret)).andExpect(status().isCreated());
+        var session = connecter("test@example.com", secret);
+        mutation(put(url), admin, Map.of("nom", "Fictif", "prenom", "Camille", "email", "autre@example.test",
+                "matricule", "991101")).andExpect(status().isOk());
+        mutation(delete(url).param("confirmer", "true"), admin, null).andExpect(status().isConflict());
+        mvc.perform(get("/api/etudiant/stages/" + stage).session(session)).andExpect(status().isOk());
+        mutation(post(url + "/compte"), admin, Map.of("action", "desactiver")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+        mutation(post(url + "/compte"), admin, Map.of("action", "activer")).andExpect(status().isNoContent());
+        connecter("test@example.com", secret);
     }
 
     private long nombreStages() {

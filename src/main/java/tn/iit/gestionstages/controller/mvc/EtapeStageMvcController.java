@@ -14,7 +14,6 @@ import tn.iit.gestionstages.controller.mvc.form.EtapeStageForm;
 import tn.iit.gestionstages.entity.EtapeStage;
 import tn.iit.gestionstages.service.EtapeStageService;
 import tn.iit.gestionstages.service.MesStagesService;
-import tn.iit.gestionstages.service.StageService;
 import tn.iit.gestionstages.exception.BusinessConflictException;
 import tn.iit.gestionstages.exception.ResourceNotFoundException;
 
@@ -23,16 +22,16 @@ import tn.iit.gestionstages.exception.ResourceNotFoundException;
 public class EtapeStageMvcController {
 
     private final EtapeStageService etapeService;
-    private final StageService stageService;
+    private final SuiviStageMvc suivi;
     private final MesStagesService mesStagesService;
 
     public EtapeStageMvcController(
             EtapeStageService etapeService,
-            StageService stageService,
+            SuiviStageMvc suivi,
             MesStagesService mesStagesService) {
 
         this.etapeService = etapeService;
-        this.stageService = stageService;
+        this.suivi = suivi;
         this.mesStagesService = mesStagesService;
     }
 
@@ -45,21 +44,16 @@ public class EtapeStageMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        boolean admin = authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        boolean admin = suivi.estAdmin(authentication);
         if (!admin) {
             model.addAttribute("stage", mesStagesService.chercherStageEnseignant(authentication.getName(), stageId));
             model.addAttribute("stageId", stageId);
-        } else if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute("erreur", "Stage introuvable");
+        } else if (!suivi.chargerStage(stageId, model, flash)) {
             return "redirect:/stages";
         }
 
         model.addAttribute("admin", admin);
-        model.addAttribute(
-            "etapes",
-            etapeService.listerEtapes(stageId)
-        );
+        model.addAttribute("etapes", etapeService.listerEtapes(stageId));
 
         return "etapes/list";
     }
@@ -87,8 +81,7 @@ public class EtapeStageMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute("erreur", "Stage introuvable");
+        if (!suivi.chargerStage(stageId, model, flash)) {
             return "redirect:/stages";
         }
 
@@ -108,8 +101,7 @@ public class EtapeStageMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute("erreur", "Stage introuvable");
+        if (!suivi.chargerStage(stageId, model, flash)) {
             return "redirect:/stages";
         }
 
@@ -118,12 +110,9 @@ public class EtapeStageMvcController {
         }
 
         try {
-            etapeService.ajouterEtape(stageId, form);
+            etapeService.ajouterEtape(stageId, toDonnees(form));
 
-            flash.addFlashAttribute(
-                "succes",
-                "Étape ajoutée avec succès"
-            );
+            flash.addFlashAttribute("succes", "Étape ajoutée avec succès");
 
             return "redirect:/stages/" + stageId + "/etapes";
 
@@ -142,8 +131,7 @@ public class EtapeStageMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute("erreur", "Stage introuvable");
+        if (!suivi.chargerStage(stageId, model, flash)) {
             return "redirect:/stages";
         }
 
@@ -181,8 +169,7 @@ public class EtapeStageMvcController {
             Model model,
             RedirectAttributes flash) {
 
-        if (!chargerStage(stageId, model)) {
-            flash.addFlashAttribute("erreur", "Stage introuvable");
+        if (!suivi.chargerStage(stageId, model, flash)) {
             return "redirect:/stages";
         }
 
@@ -191,7 +178,7 @@ public class EtapeStageMvcController {
         try {
             if (!errors.hasErrors()) {
                 try {
-                    etapeService.modifierDefinitionEtape(stageId, id, form);
+                    etapeService.modifierDefinitionEtape(stageId, id, toDonnees(form));
                     flash.addFlashAttribute("succes", "Étape modifiée avec succès");
                     return "redirect:/stages/" + stageId + "/etapes";
                 } catch (IllegalArgumentException ex) {
@@ -218,10 +205,7 @@ public class EtapeStageMvcController {
         try {
             etapeService.supprimerEtape(stageId, id);
 
-            flash.addFlashAttribute(
-                "succes",
-                "Étape supprimée avec succès"
-            );
+            flash.addFlashAttribute("succes", "Étape supprimée avec succès");
 
         } catch (ResourceNotFoundException ex) {
             flash.addFlashAttribute("erreur", ex.getMessage());
@@ -230,19 +214,11 @@ public class EtapeStageMvcController {
         return "redirect:/stages/" + stageId + "/etapes";
     }
 
-    // ===== CHARGER LE STAGE =====
-
-    private boolean chargerStage(Long stageId, Model model) {
-
-        var stage = stageService.chercherStage(stageId);
-
-        if (stage.isEmpty()) {
-            return false;
-        }
-
-        model.addAttribute("stage", stage.get());
-        model.addAttribute("stageId", stageId);
-
-        return true;
+    private EtapeStageService.EtapeStageDonnees toDonnees(EtapeStageForm form) {
+        return new EtapeStageService.EtapeStageDonnees(
+                form.getTitre(),
+                form.getDescription(),
+                form.getOrdre()
+        );
     }
 }

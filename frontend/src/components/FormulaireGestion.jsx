@@ -1,3 +1,5 @@
+import Secrets from "./Secrets";
+import { lireSecrets } from "../utils/acces";
 import { useId, useState } from "react";
 import { PencilLine, PlusCircle, Save } from "lucide-react";
 import useSoumission from "../hooks/useSoumission";
@@ -14,6 +16,7 @@ export default function FormulaireGestion({
   onSave,
   onSaved,
   validerDates,
+  avecCompte = false,
 }) {
   const [valeurs, setValeurs] = useState(() =>
     Object.fromEntries(champs.map(({ nom }) => [nom, String(fiche?.[nom] ?? "")]))
@@ -66,6 +69,10 @@ export default function FormulaireGestion({
     ) {
       erreursChamps.dateFin =
         "La date de fin doit être égale ou postérieure à la date de début.";
+    }
+    if (avecCompte) {
+      if (saisie.email?.length > 100) erreursChamps.email = "100 caractères maximum pour le login.";
+      lireSecrets(formulaire, saisie, erreursChamps);
     }
     setErreurs(erreursChamps);
     const premierInvalide = Object.keys(erreursChamps)[0];
@@ -154,6 +161,7 @@ export default function FormulaireGestion({
                     />
                   )}
 
+                  {avecCompte && nom === "email" && <small>Cette adresse email sera utilisée comme identifiant de connexion.</small>}
                   {erreurs[nom] && (
                     <small className="field-error" id={`${champId}-erreur`}>
                       {erreurs[nom]}
@@ -163,6 +171,7 @@ export default function FormulaireGestion({
               );
             }
           )}
+          {avecCompte && <Secrets erreurs={erreurs} bloque={enCours} />}
         </div>
 
         {erreur && <ErreurEtudiant erreur={erreur} />}

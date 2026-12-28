@@ -52,7 +52,7 @@ public class EtapeStageRestController {
     @PostMapping(ETAPES)
     public ResponseEntity<EtapeStageResponse> ajouter(@PathVariable Long stageId,
             @Valid @RequestBody EtapeStageRequest request) {
-        var resultat = etapes.ajouterEtape(stageId, request.versFormulaire());
+        var resultat = etapes.ajouterEtape(stageId, request.versDonnees());
         return ResponseEntity.created(URI.create("/api/stages/" + stageId + "/etapes/" + resultat.getId()))
                 .body(EtapeStageResponse.depuis(resultat));
     }
@@ -60,7 +60,7 @@ public class EtapeStageRestController {
     @PutMapping(ETAPES + "/{id}")
     public EtapeStageResponse modifier(@PathVariable Long stageId, @PathVariable Long id,
             @Valid @RequestBody EtapeStageRequest request) {
-        return EtapeStageResponse.depuis(etapes.modifierDefinitionEtape(stageId, id, request.versFormulaire()));
+        return EtapeStageResponse.depuis(etapes.modifierDefinitionEtape(stageId, id, request.versDonnees()));
     }
 
     @DeleteMapping(ETAPES + "/{id}")

@@ -11,6 +11,7 @@ import org.springframework.context.annotation.DependsOn;
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgresTestConfiguration {
 
+    private final String schema = "sf_test_" + java.util.UUID.randomUUID().toString().replace("-", "");
     private static final String BASE = "gestion_stages_test";
     private static final String ROLE = "gestion_stages_test_app";
 
@@ -30,7 +31,7 @@ public class PostgresTestConfiguration {
                  var resultat = requete.executeQuery("""
                      select exists (
                          select 1 from pg_namespace
-                         where nspname not in ('public', 'information_schema') and nspname !~ '^pg_'
+                         where nspname not in ('public', 'information_schema') and nspname !~ '^pg_' and nspname !~ '^sf_test_[a-f0-9]{32}$'
                      ) or exists (
                          select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
                          where n.nspname = 'public'
@@ -46,6 +47,9 @@ public class PostgresTestConfiguration {
                     throw new IllegalStateException("La base de test doit être vide avant l'initialisation JPA.");
                 }
             }
+            try (var requete = connexion.createStatement()) {
+                requete.execute("create schema " + schema);
+            }
             return connexion;
         } catch (SQLException | RuntimeException exception) {
             try {
@@ -60,10 +64,16 @@ public class PostgresTestConfiguration {
     @Bean
     @DependsOn("verrouPostgresTest")
     DataSource dataSource() {
-        return sourceDeTest();
+        var source = sourceDeTest();
+        source.setSchema(schema);
+        return source;
     }
 
-    private DataSource sourceDeTest() {
-        return PostgresLocalConfiguration.sourceLocale(BASE, ROLE, "GESTION_STAGES_TEST_DB_PASSWORD");
+    private org.springframework.jdbc.datasource.DriverManagerDataSource sourceDeTest() {
+        var source = (org.springframework.jdbc.datasource.DriverManagerDataSource)
+                PostgresLocalConfiguration.sourceLocale(BASE, ROLE, "GESTION_STAGES_TEST_DB_PASSWORD");
+        int port = Integer.parseInt(System.getenv().getOrDefault("STAGEFLOW_TEST_PORT", "5432"));
+        source.setUrl("jdbc:postgresql://127.0.0.1:" + port + "/" + BASE);
+        return source;
     }
 }

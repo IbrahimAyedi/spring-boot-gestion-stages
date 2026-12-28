@@ -5,6 +5,7 @@ import ModalDialog from "./ModalDialog";
 
 export default function ConfirmationSuppression({
   libelle,
+  pedagogique,
   onClose,
   onDelete,
   onDeleted,
@@ -34,6 +35,7 @@ export default function ConfirmationSuppression({
           </p>
           <strong className="sf-confirm-target">{libelle}</strong>
           <span className="sf-confirm-note">
+            {pedagogique && "Le compte associé sera supprimé. En présence de stages, désactivez le compte. "}
             Les contraintes d’intégrité et dépendances associées restent contrôlées par le serveur.
           </span>
         </div>

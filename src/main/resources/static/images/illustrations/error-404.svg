@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <radialGradient id="e404-halo" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#C4B5FD" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0B1328" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="e404-card" x1="88" y1="62" x2="232" y2="178" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E2B58"/>
+      <stop offset="100%" stop-color="#111A38"/>
+    </linearGradient>
+    <linearGradient id="e404-compass" x1="126" y1="78" x2="194" y2="146" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFF"/>
+      <stop offset="55%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="160" cy="204" rx="102" ry="15" fill="#4F46E5" fill-opacity="0.22"/>
+  <circle cx="160" cy="116" r="102" fill="url(#e404-halo)"/>
+  <!-- Broken trajectory path -->
+  <path d="M52 152C82 126 102 120 120 120" stroke="#A5B4FC" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="6 6"/>
+  <path d="M202 104C224 98 246 84 268 68" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="6 6"/>
+  <!-- Floating frosted map frame -->
+  <rect x="86" y="54" width="148" height="114" rx="22" fill="url(#e404-card)" stroke="#818CF8" stroke-opacity="0.6" stroke-width="2"/>
+  <!-- Soft compass orb -->
+  <circle cx="160" cy="111" r="36" fill="#4F46E5" fill-opacity="0.28" stroke="url(#e404-compass)" stroke-width="2.5"/>
+  <polygon points="175,96 164,117 145,126 156,105" fill="url(#e404-compass)"/>
+  <circle cx="160" cy="111" r="4.5" fill="#0B1328"/>
+  <!-- Orbiting milestone nodes -->
+  <circle cx="52" cy="152" r="7" fill="#C4B5FD" stroke="#0B1328" stroke-width="2"/>
+  <circle cx="268" cy="68" r="7" fill="#38BDF8" stroke="#0B1328" stroke-width="2"/>
+  <circle cx="98" cy="40" r="4" fill="#A5B4FC" fill-opacity="0.65"/>
+</svg>

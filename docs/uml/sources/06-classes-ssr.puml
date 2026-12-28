@@ -35,6 +35,11 @@ package "tn.iit.gestionstages.controller.mvc" {
         + afficherDashboard(authentication : Authentication, model : Model) : String
     }
 
+    class CsrNavigationAdvice <<ControllerAdvice>> {
+        - csrUrl : String
+        + csrUrl() : String
+    }
+
     class EtudiantMvcController <<Controller>> {
         + afficherEtudiants(model : Model) : String
         + formulaireAjout(model : Model) : String

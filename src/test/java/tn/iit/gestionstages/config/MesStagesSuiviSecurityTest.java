@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import tn.iit.gestionstages.controller.mvc.SuiviStageMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContext;
@@ -50,7 +51,7 @@ import tn.iit.gestionstages.service.ReunionService;
 import tn.iit.gestionstages.service.StageService;
 
 @WebMvcTest({LoginController.class, ReunionMvcController.class, ObservationMvcController.class})
-@Import({SecurityConfig.class, MesStagesService.class})
+@Import({SecurityConfig.class, SuiviStageMvc.class, MesStagesService.class})
 class MesStagesSuiviSecurityTest {
     private static final Long STAGE_ID = 42L;
     private static final Long TEACHER_ID = 7L;

@@ -71,12 +71,11 @@ config ..> exception
 "controller.rest" ..> exception
 
 dto ..> entity
-dto ..> "controller.mvc.form"
+dto ..> service
 
 service ..> repository
 service ..> entity
 service ..> exception
-service ..> "controller.mvc.form"
 
 repository ..> entity
 
@@ -86,8 +85,8 @@ note right of service
 end note
 
 note bottom of "controller.mvc.form"
-  Les services et certains DTO réutilisent
-  EtapeStageForm ou LivrableForm.
+  Les formulaires MVC restent isolés
+  dans la couche de présentation.
 end note
 
 @enduml
